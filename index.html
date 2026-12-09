@@ -96,7 +96,7 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
 
   <section>
     <h2>지적도</h2>
-    <button id="cload" style="width:100%">현재 화면 지적도 불러오기</button>
+    <div class="flex"><button id="cload" style="flex:3">현재 화면 지적도 불러오기</button><button id="cclr">지우기</button></div>
     <div class="status" id="cst">브이월드 연속지적도(필지 경계·지번)를 가져옵니다. 충분히 확대한 뒤 눌러 주세요.</div>
     <div class="chk"><label><input type="checkbox" data-k="cOn">지적선 표시</label><label><input type="checkbox" data-k="cLab">지번 표시</label></div>
     <label class="row">지적선 색<input type="color" data-k="ccol"></label>
@@ -107,7 +107,7 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
   <section>
     <h2>연속주제도</h2>
     <div class="chk"><label><input type="checkbox" data-k="t_LT_C_WKMSTRM"><b style="color:#22d3ee">■</b>하천망(국가·지방)</label><label><input type="checkbox" data-k="t_LT_C_UD801"><b style="color:#f43f5e">■</b>개발제한구역</label><label><input type="checkbox" data-k="t_LT_C_UQ111"><b style="color:#fb923c">■</b>도시지역</label><label><input type="checkbox" data-k="t_LT_C_UQ112"><b style="color:#a3e635">■</b>관리지역</label><label><input type="checkbox" data-k="t_LT_C_UQ113"><b style="color:#4ade80">■</b>농림지역</label><label><input type="checkbox" data-k="t_LT_C_UQ114"><b style="color:#c084fc">■</b>자연환경보전</label></div>
-    <button id="tload" style="width:100%">현재 화면 주제도 불러오기</button>
+    <div class="flex"><button id="tload" style="flex:3">현재 화면 주제도 불러오기</button><button id="tclr">지우기</button></div>
     <div class="status" id="tst">브이월드 연속주제도를 가져옵니다. 체크한 항목만 불러와요.</div>
     <div class="chk"><label><input type="checkbox" data-k="tOn">주제도 표시</label><label><input type="checkbox" data-k="tLab">이름 표시</label></div>
     <label class="row">경계선 굵기<input type="range" min="0.5" max="6" step="0.5" data-k="tw"></label>
@@ -289,6 +289,8 @@ const thLabels=(P,box,gap,sc=1)=>{const placed=[];if(!S.tLab)return placed;const
     else{const q=P(f.c);if(q[0]>m&&q[1]>m&&q[0]<bw-m&&q[1]<bh-m)cand={x:q[0],y:q[1],d:1,a:0}}
     if(!cand)continue;if(placed.some(p=>p.t===f.lab&&Math.hypot(p.x-cand.x,p.y-cand.y)<gap))continue;placed.push({t:f.lab,x:cand.x,y:cand.y,a:cand.a,col:thCol(f.L)})}
   return placed};
+$('cclr').onclick=()=>{parcels=[];$('cst').textContent='지적도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
+$('tclr').onclick=()=>{themes=[];$('tst').textContent='주제도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('tload').onclick=async()=>{if(M.z<13){$('tst').textContent='범위가 너무 넓어요. 13레벨 이상으로 확대한 뒤 눌러 주세요.';return}$('tload').disabled=true;
   try{await loadThemes(toLL(0,Hd()),toLL(Wd(),0));render()}catch(e){$('tst').textContent='주제도 불러오기 실패: '+e.message}
   $('tload').disabled=false};
