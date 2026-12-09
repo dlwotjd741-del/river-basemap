@@ -84,7 +84,7 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
 
   <section>
     <h2>하천</h2>
-    <button id="load" style="width:100%">현재 화면의 하천 불러오기</button>
+    <div class="flex"><button id="load" style="flex:3">현재 화면의 하천 불러오기</button><button id="rclr">지우기</button></div>
     <div class="status" id="rst">OpenStreetMap 하천 데이터를 가져옵니다.</div>
     <div class="chk"><label><input type="checkbox" data-k="kRiver">하천</label><label><input type="checkbox" data-k="kStream">소하천·수로</label><label><input type="checkbox" data-k="kCanal">운하·용수로</label><label><input type="checkbox" data-k="kWater">수면</label></div>
     <label class="row">선 색<input type="color" data-k="color"></label>
@@ -289,6 +289,7 @@ const thLabels=(P,box,gap,sc=1)=>{const placed=[];if(!S.tLab)return placed;const
     else{const q=P(f.c);if(q[0]>m&&q[1]>m&&q[0]<bw-m&&q[1]<bh-m)cand={x:q[0],y:q[1],d:1,a:0}}
     if(!cand)continue;if(placed.some(p=>p.t===f.lab&&Math.hypot(p.x-cand.x,p.y-cand.y)<gap))continue;placed.push({t:f.lab,x:cand.x,y:cand.y,a:cand.a,col:thCol(f.L)})}
   return placed};
+$('rclr').onclick=()=>{feats=[];$('rst').textContent='하천을 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('cclr').onclick=()=>{parcels=[];$('cst').textContent='지적도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('tclr').onclick=()=>{themes=[];$('tst').textContent='주제도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('tload').onclick=async()=>{if(M.z<13){$('tst').textContent='범위가 너무 넓어요. 13레벨 이상으로 확대한 뒤 눌러 주세요.';return}$('tload').disabled=true;
