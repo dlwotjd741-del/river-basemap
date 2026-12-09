@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>하천 위성빽판 (파일 버전)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f8,#0d1417);--panel:light-dark(#ffffff,#141e22);--ink:light-dark(#0f1d22,#e3eef1);--mute:light-dark(#5b6d73,#8fa3a9);--line:light-dark(#dde5e8,#24343a);--acc:#0b8fc4;--acc2:light-dark(#e6f5fb,#0f2d3a);--f:none}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Noto Sans KR",system-ui,sans-serif;height:100vh;overflow:hidden}
+.app{display:grid;grid-template-columns:330px minmax(0,1fr);height:100vh}
+.side{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:16px 16px 40px}
+h1{font-size:20px;font-weight:900;margin:0 0 2px;letter-spacing:-.02em}
+.lead{color:var(--mute);font-size:12.5px;margin:0 0 12px}
+section{border-top:1px solid var(--line);padding:14px 0 6px}
+h2{font-size:14px;margin:0 0 10px;font-weight:700}
+label.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0;font-size:13px}
+label.row input[type=range]{width:140px}
+.chk{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0}.chk label{display:flex;gap:5px;align-items:center;font-size:13px}
+input[type=text],input[type=search],select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px}
+button{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer;min-height:38px}
+button:hover{border-color:var(--acc)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;width:100%;min-height:46px;font-size:15px}
+.flex{display:flex;gap:6px}.flex>*{flex:1}
+.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}
+.modes button{padding:6px 2px;font-size:12.5px}.modes button.on{background:var(--acc2);border-color:var(--acc);font-weight:700}
+.status{font-size:12px;color:var(--mute);margin:6px 0;min-height:18px}
+.results{list-style:none;margin:6px 0 0;padding:0}.results li{padding:6px 8px;border-radius:6px;cursor:pointer;font-size:12.5px}.results li:hover{background:var(--acc2)}.results small{color:var(--mute);display:block}
+.items{list-style:none;margin:6px 0;padding:0;max-height:180px;overflow:auto}
+.items li{display:flex;gap:6px;align-items:center;margin:4px 0;font-size:12px}.items li span{width:46px;color:var(--mute)}.items li input{padding:5px 8px;font-size:13px}.items li button{min-height:30px;padding:2px 8px}
+.size{font-size:12.5px;color:var(--mute);margin:8px 0}
+.mapwrap{position:relative;height:100vh;overflow:hidden}
+#map{position:absolute;inset:0;background:#1b2327}
+#map{overflow:hidden;touch-action:none;cursor:grab;user-select:none}#map.drag{cursor:grabbing}#tiles,#ovl,#svg{position:absolute;inset:0}#tiles{filter:var(--f)}#tiles img{position:absolute;width:256px;height:256px;-webkit-user-drag:none;pointer-events:none}#svg{width:100%;height:100%;pointer-events:none;overflow:visible}#ovl>*{position:absolute}.rlab span{transform-origin:center}.zbtn{position:absolute;z-index:465;right:12px;top:12px;display:flex;flex-direction:column;gap:4px}.zbtn button{width:40px;height:40px;padding:0;font-size:20px;font-weight:700;background:#fff;color:#0f1d22;border:0;box-shadow:0 1px 4px rgba(0,0,0,.35)}.attr{position:absolute;z-index:460;right:0;bottom:0;background:rgba(255,255,255,.75);color:#333;font-size:10px;padding:1px 6px}
+.frame{position:absolute;z-index:450;pointer-events:none;outline:2px dashed rgba(255,255,255,.9);box-shadow:0 0 0 9999px rgba(0,0,0,.42)}
+.hint{position:absolute;z-index:460;left:50%;top:12px;transform:translateX(-50%);background:rgba(10,20,25,.85);color:#fff;padding:6px 12px;border-radius:20px;font-size:12.5px;pointer-events:none;white-space:nowrap}.hint:empty{display:none}
+.diag{position:absolute;z-index:470;left:12px;right:12px;bottom:12px;background:#7c2d12;color:#fff;padding:12px 14px;border-radius:10px;font-size:13.5px;line-height:1.6}.diag:empty{display:none}.diag code{background:rgba(255,255,255,.15);padding:1px 5px;border-radius:4px}
+.rlab{position:relative;width:0;height:0}.rlab span{position:absolute;white-space:nowrap;color:#fff;font-weight:700;text-shadow:0 0 3px #000,0 0 3px #000,0 0 6px #000;pointer-events:none}
+.ulab{white-space:nowrap;color:#fff;font-weight:700;text-shadow:0 0 3px #000,0 0 3px #000,0 0 6px #000;cursor:move;touch-action:none;user-select:none}
+.upt{width:26px;height:26px;border-radius:50%;background:#ef4444;border:2px solid #fff;color:#fff;font:700 11px/22px "Noto Sans KR";text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.5);cursor:move;touch-action:none;user-select:none}
+/* 프레임 안 장식 (화면에도 보여 캡처 모드에서 그대로 사용) */
+.deco{position:absolute;z-index:455;pointer-events:none;font-family:"Noto Sans KR",sans-serif;color:#0f1d22}
+.d-title{left:14px;top:14px;background:rgba(255,255,255,.93);border-radius:6px;padding:8px 14px}.d-title b{display:block;font-size:22px;font-weight:900;line-height:1.3}.d-title i{font-style:normal;font-size:13px;color:#4a5d63}
+.d-north{right:14px;top:14px;width:48px;height:56px}
+.d-scale{left:14px;bottom:14px;background:rgba(255,255,255,.93);border-radius:6px;padding:4px 14px 8px;font-size:10px;font-weight:700}
+.d-scale .bar{display:flex;height:5px;outline:1px solid #0f1d22;margin-top:2px}.d-scale .bar i{flex:1;background:#0f1d22}.d-scale .bar i:nth-child(even){background:#fff}.d-scale .lb{display:flex;justify-content:space-between;gap:20px}
+.d-leg{right:14px;bottom:26px;background:rgba(255,255,255,.93);border-radius:6px;padding:8px 12px;font-size:12px;line-height:20px}.d-leg div{display:flex;align-items:center;gap:8px}.d-leg em{width:26px;display:inline-block}
+.d-credit{right:0;bottom:0;background:rgba(255,255,255,.8);font-size:10px;padding:1px 6px;color:#333}
+.modal{position:fixed;inset:0;z-index:2000;background:rgba(5,10,12,.8);display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:12px}.modal.open{display:flex}
+.modal .pv{max-width:100%;max-height:calc(100vh - 140px);overflow:auto;background:#000;border-radius:6px}.modal canvas{display:block;max-width:min(100%,1400px);height:auto}.modal .flex{width:min(420px,100%)}
+/* 캡처 모드 */
+body.cap .side,body.cap .hint,body.cap .diag{display:none}body.shoot .frame{outline:none;box-shadow:none}body.shoot .capbar,body.shoot #decoBox{display:none}.prog{display:none;position:fixed;left:8px;top:6px;z-index:3000;background:#0f1d22;color:#fff;font-size:12px;padding:3px 10px;border-radius:12px}body.shoot .prog:not(:empty){display:block}body.cap .app{grid-template-columns:1fr}
+.capbar{display:none;position:fixed;z-index:1500;left:50%;top:10px;transform:translateX(-50%);background:#0f1d22;color:#fff;padding:8px 10px 8px 16px;border-radius:24px;font-size:13px;align-items:center;gap:10px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;background:#fff;color:#0f1d22;border:0}
+@media(max-width:820px){body{overflow:auto;height:auto}.app{grid-template-columns:1fr;height:auto}.mapwrap{height:62vh;order:-1}.side{border-right:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side">
+  <h1>하천 위성빽판</h1>
+  <p class="lead">위성·항공사진 위에 하천선·하천명·지점을 얹어 보고서용 배경도를 만듭니다. 인터넷 주소 없이 이 파일만으로 열려요. 지도는 끌어서 이동, 휠로 확대·축소. 점선 틀 안이 출력 영역이에요.</p>
+
+  
+
+  <section>
+    <h2>위치 찾기</h2>
+    <form id="sf" class="flex"><input type="search" id="q" placeholder="예: 탄천, 양재천, 서초구 양재동" style="flex:3"><button>검색</button></form>
+    <ul class="results" id="res"></ul>
+  </section>
+
+  <section>
+    <h2>배경 영상</h2>
+    
+    <label class="row">밝기<input type="range" min="50" max="150" data-k="bright"></label>
+    <label class="row">채도<input type="range" min="0" max="160" data-k="sat"></label>
+    <label class="row">대비<input type="range" min="60" max="150" data-k="contrast"></label>
+    <label class="row">어둡게<input type="range" min="0" max="70" data-k="dark"></label>
+  </section>
+
+  <section>
+    <h2>하천</h2>
+    <button id="load" style="width:100%">현재 화면의 하천 불러오기</button>
+    <div class="status" id="rst">OpenStreetMap 하천 데이터를 가져옵니다.</div>
+    <div class="chk"><label><input type="checkbox" data-k="kRiver">하천</label><label><input type="checkbox" data-k="kStream">소하천·수로</label><label><input type="checkbox" data-k="kCanal">운하·용수로</label><label><input type="checkbox" data-k="kWater">수면</label></div>
+    <label class="row">선 색<input type="color" data-k="color"></label>
+    <label class="row">하천 굵기<input type="range" min="1" max="14" data-k="wRiver"></label>
+    <label class="row">소하천 굵기<input type="range" min="1" max="8" data-k="wStream"></label>
+    <div class="chk"><label><input type="checkbox" data-k="names">하천명 표시</label><label><input type="checkbox" data-k="streamNames">소하천명도</label></div>
+    <label class="row">하천명 크기<input type="range" min="10" max="32" data-k="fs"></label>
+  </section>
+
+  <section>
+    <h2>표기 추가</h2>
+    <div class="modes" id="modes"><button data-m="">이동</button><button data-m="label">글자</button><button data-m="pt">지점</button><button data-m="arrow">흐름방향</button></div>
+    <input type="text" id="newText" value="○○교" placeholder="새 글자 내용">
+    <label class="row">글자 크기<input type="range" min="10" max="36" data-k="ls"></label>
+    <ul class="items" id="items"></ul>
+    <button id="clr" style="width:100%">표기 전체 지우기</button>
+  </section>
+
+  <section>
+    <h2>출력</h2>
+    <div class="flex">
+      <select data-k="mul"><option value="3000">가로 3000px 이상</option><option value="6000">가로 6000px 이상 (권장)</option><option value="10000">가로 10000px 이상 (인쇄용)</option><option value="max">최고 (사진 원본 19레벨)</option></select><select data-k="ratio"><option value="1.4142">A4·A3 가로</option><option value="0.7071">A4·A3 세로</option><option value="1.7778">16:9</option><option value="1.3333">4:3</option><option value="1">정사각</option><option value="full">화면 전체</option></select>
+    </div>
+    <select data-k="src" style="margin-top:6px"><option value="auto">사진: 자동 (넓은 범위 Esri · 확대 시 브이월드)</option><option value="vworld">사진: 브이월드 항공사진</option><option value="esri">사진: Esri 위성사진</option></select>
+    <div class="size" id="size"></div>
+    <button class="pri" id="go">PNG로 저장</button>
+    <div class="status">점선 틀 안을 위성·항공사진 원본으로 다시 그려 PNG로 만들어요. 사진과 하천 표기만 들어갑니다.</div>
+  </section>
+</aside>
+<div class="mapwrap" id="wrap">
+  <div id="map"><div id="tiles"></div><svg id="svg"></svg><div id="ovl"></div></div><div class="zbtn"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button></div><div class="attr" id="attr"></div>
+  <div class="frame" id="frame"></div>
+  <div id="decoBox" style="position:absolute;z-index:455;pointer-events:none"></div>
+  <div class="hint" id="hint"></div>
+  <div class="diag" id="diag"></div>
+</div>
+</div>
+<div class="prog" id="prog"></div>
+<div class="modal" id="modal"><div class="pv" id="pv"></div><div class="flex"><button class="pri" id="save">PNG 받기</button><button id="saveJ">JPG 받기 (용량 작음)</button><button id="close">닫기</button></div><div class="status" id="mst" style="color:#cfe"></div></div>
+
+<script>
+{
+const KEY='riverBaseLocal.v1';
+const D={bright:100,sat:100,contrast:100,dark:0,kRiver:true,kStream:true,kCanal:true,kWater:true,color:'#38bdf8',wRiver:5,wStream:2,names:true,streamNames:false,fs:16,ls:15,ratio:'1.4142',mul:'6000',src:'auto',view:[37.4797,127.0466,15]};
+let S={...D},items=[];
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S={...D,...s.S};items=s.items||[]}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,items}))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const diag=h=>{$('diag').innerHTML=h};
+
+/* ---------- 지도 (외부 라이브러리 없음) ---------- */
+const ES=(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+const VW=(z,x,y)=>`https://xdworld.vworld.kr/2d/Satellite/service/${z}/${x}/${y}.jpeg`;
+const merc=(lat,lng,z)=>{const n=256*2**z,q=lat*Math.PI/180;return[(lng+180)/360*n,(1-Math.log(Math.tan(q)+1/Math.cos(q))/Math.PI)/2*n]};
+const unmerc=(x,y,z)=>{const n=256*2**z,k=Math.PI-2*Math.PI*y/n;return[180/Math.PI*Math.atan(Math.sinh(k)),x/n*360-180]};
+const M={lat:S.view[0],lng:S.view[1],z:Math.min(19,Math.max(5,Math.round(S.view[2])))};
+const mapEl=$('map'),Wd=()=>mapEl.clientWidth,Hd=()=>mapEl.clientHeight;
+const TL=()=>{const c=merc(M.lat,M.lng,M.z);return[c[0]-Wd()/2,c[1]-Hd()/2]};
+const pt=(lat,lng)=>{const m=merc(lat,lng,M.z),t=TL();return[m[0]-t[0],m[1]-t[1]]};
+const toLL=(x,y)=>{const t=TL(),[a,b]=unmerc(t[0]+x,t[1]+y,M.z);return{getLat:()=>a,getLng:()=>b}};
+const dispV=()=>S.src==='vworld'||(S.src==='auto'&&M.z>=15);
+const tileEls=new Map();let tOk=0,tErr=0;
+function drawTiles(){
+  const t=TL(),z=M.z,n=2**z,useV=dispV(),A=useV?VW:ES,B=useV?ES:VW,want=new Set();
+  for(let x=Math.floor(t[0]/256);x<=Math.floor((t[0]+Wd())/256);x++)for(let y=Math.floor(t[1]/256);y<=Math.floor((t[1]+Hd())/256);y++){
+    if(y<0||y>=n)continue;const xx=((x%n)+n)%n,key=`${useV}/${z}/${xx}/${y}`;want.add(key);
+    let im=tileEls.get(key);
+    if(!im){im=new Image();im.alt='';im.onload=()=>{tOk++;if(tOk===1)diag('')};im.onerror=()=>{if(!im.dataset.fb){im.dataset.fb=1;im.src=B(z,xx,y)}else{tErr++;if(!tOk&&tErr>3)diag('위성사진 서버에 연결되지 않아요. 회사망에서 <b>xdworld.vworld.kr</b>와 <b>server.arcgisonline.com</b> 중 하나라도 열려 있어야 해요.')}};im.src=A(z,xx,y);tileEls.set(key,im);$('tiles').appendChild(im)}
+    im.style.left=Math.round(x*256-t[0])+'px';im.style.top=Math.round(y*256-t[1])+'px';
+  }
+  for(const [k,im] of tileEls)if(!want.has(k)){im.remove();tileEls.delete(k)}
+  $('attr').textContent=(useV?'영상 © 국토교통부 브이월드':'영상 © Esri, Maxar')+' · 하천 © OpenStreetMap';
+}
+let raf=0;const render=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;drawTiles();drawOverlay();updFrame()})};
+function setView(lat,lng,z){M.lat=Math.max(-85,Math.min(85,lat));M.lng=lng;if(z!=null)M.z=Math.min(19,Math.max(5,z));S.view=[M.lat,M.lng,M.z];save();render()}
+function zoomAt(dz,x=Wd()/2,y=Hd()/2){const nz=Math.min(19,Math.max(5,M.z+dz));if(nz===M.z)return;const l=toLL(x,y),c=merc(l.getLat(),l.getLng(),nz),[a,b]=unmerc(c[0]-(x-Wd()/2),c[1]-(y-Hd()/2),nz);setView(a,b,nz)}
+$('zin').onclick=()=>zoomAt(1);$('zout').onclick=()=>zoomAt(-1);
+mapEl.addEventListener('wheel',e=>{e.preventDefault();const r=mapEl.getBoundingClientRect();if(Math.abs(e.deltaY)<4)return;zoomAt(e.deltaY<0?1:-1,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+mapEl.addEventListener('dblclick',e=>{const r=mapEl.getBoundingClientRect();zoomAt(1,e.clientX-r.left,e.clientY-r.top)});
+let drag=null;
+mapEl.addEventListener('pointerdown',e=>{if(e.target.closest('.ulab,.upt'))return;drag={x:e.clientX,y:e.clientY,c:merc(M.lat,M.lng,M.z),moved:false};mapEl.setPointerCapture(e.pointerId)});
+mapEl.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4){drag.moved=true;mapEl.classList.add('drag')}
+  if(drag.moved){const[a,b]=unmerc(drag.c[0]-dx,drag.c[1]-dy,M.z);M.lat=a;M.lng=b;render()}});
+mapEl.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;mapEl.classList.remove('drag');
+  if(d.moved){S.view=[M.lat,M.lng,M.z];save();return}const r=mapEl.getBoundingClientRect();onMapClick(toLL(e.clientX-r.left,e.clientY-r.top))});
+new ResizeObserver(render).observe($('wrap'));
+
+const filt=()=>`brightness(${S.bright*(1-S.dark/100)}%) saturate(${S.sat}%) contrast(${S.contrast}%)`;
+function applyBase(){document.documentElement.style.setProperty('--f',filt());render()}
+
+/* ---------- 프레임 ---------- */
+function frameRect(){const w0=$('wrap').clientWidth,h0=$('wrap').clientHeight;if(S.ratio==='full')return{x:0,y:0,w:w0,h:h0};
+  const R=+S.ratio,mw=w0*.9,mh=h0*.9;let w=mw,h=mw/R;if(h>mh){h=mh;w=mh*R}return{x:Math.round((w0-w)/2),y:Math.round((h0-h)/2),w:Math.round(w),h:Math.round(h)}}
+function updFrame(){
+  const r=frameRect(),f=$('frame');Object.assign(f.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px',display:S.ratio==='full'?'none':'block'});
+  const g=hqGeom(r);$('size').textContent=`출력 크기 ${g.W} × ${g.H} px · ${S.src==='vworld'||(S.src==='auto'&&g.z>=15)?'브이월드':'Esri'} ${g.z}레벨`;
+}
+
+/* ---------- 하천 ---------- */
+let feats=[];const SC=1;
+const kindOf=t=>{const w=t.waterway,n=t.natural;if(w==='river')return'river';if(w==='canal')return'canal';if(w==='stream'||w==='ditch'||w==='drain')return'stream';if(n==='water'||w==='riverbank')return'water';return null};
+const on=k=>({river:S.kRiver,stream:S.kStream,canal:S.kCanal,water:S.kWater})[k];
+const wOf=k=>(k==='river'?S.wRiver:k==='canal'?Math.max(1,S.wRiver*.7):S.wStream)*SC;
+$('load').onclick=async()=>{
+  if(M.z<13){$('rst').textContent='범위가 너무 넓어요. 조금 더 확대한 뒤 다시 눌러 주세요.';return}
+  const a=toLL(0,Hd()),b=toLL(Wd(),0),bb=`${a.getLat()},${a.getLng()},${b.getLat()},${b.getLng()}`;
+  const q=`[out:json][timeout:40];(way["waterway"~"^(river|stream|canal|ditch|drain|riverbank)$"](${bb});way["natural"="water"](${bb}););out geom;`;
+  $('rst').textContent='불러오는 중… (넓은 범위는 10~30초)';$('load').disabled=true;
+  try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+    if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();
+    feats=j.elements.filter(e=>e.geometry&&kindOf(e.tags||{})).map(e=>({kind:kindOf(e.tags),name:(e.tags['name:ko']||e.tags.name||'').trim(),ll:e.geometry.map(p=>[p.lat,p.lon])}));
+    const n=k=>feats.filter(f=>f.kind===k).length;$('rst').textContent=`하천 ${n('river')} · 소하천 ${n('stream')} · 운하 ${n('canal')} · 수면 ${n('water')}개 불러옴`;render();
+  }catch(e){$('rst').textContent='불러오기 실패 ('+e.message+'). 회사망에서 overpass-api.de가 막혔을 수 있어요.'}
+  $('load').disabled=false};
+function anchors(PJ=p=>pt(p[0],p[1])){
+  const by={};for(const f of feats){if(!f.name||f.kind==='water'||!on(f.kind))continue;if(f.kind==='stream'&&!S.streamNames)continue;
+    const pts=f.ll.map(PJ);let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(!by[f.name]||by[f.name].L<L)by[f.name]={L,pts}}
+  return Object.entries(by).filter(([,v])=>v.L>40).map(([name,v])=>{let half=v.L/2,i=1;
+    for(;i<v.pts.length;i++){const d=Math.hypot(v.pts[i][0]-v.pts[i-1][0],v.pts[i][1]-v.pts[i-1][1]);if(half<=d)break;half-=d}
+    i=Math.min(i,v.pts.length-1);const a=v.pts[i-1],b=v.pts[i],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1,t=Math.min(1,half/d);
+    let ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;return{name,ang,x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t}})}
+
+/* ---------- 화면 오버레이 ---------- */
+let dragItem=null;
+function drawOverlay(){
+  const d=ll=>ll.map((p,i)=>{const q=pt(p[0],p[1]);return(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}).join('');
+  let svg='';
+  for(const k of['water','stream','canal','river'])for(const f of feats){if(f.kind!==k||!on(k))continue;
+    if(k==='water')svg+=`<path d="${d(f.ll)}Z" fill="${S.color}" fill-opacity=".35"/>`;
+    else{const pd=d(f.ll);svg+=`<path d="${pd}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="${wOf(k)+2}" stroke-linecap="round" stroke-linejoin="round"/><path d="${pd}" fill="none" stroke="${S.color}" stroke-width="${wOf(k)}" stroke-linecap="round" stroke-linejoin="round"/>`}}
+  for(const it of items)if(it.t==='arrow'){const A=pt(...it.a),B=pt(...it.b),ang=Math.atan2(B[1]-A[1],B[0]-A[0])*180/Math.PI;
+    svg+=`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#000" stroke-opacity=".4" stroke-width="7"/><line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#facc15" stroke-width="4"/><path d="M6 0L-12-9L-8 0L-12 9Z" fill="#facc15" transform="translate(${B[0]} ${B[1]}) rotate(${ang})"/>`}
+  if(pend){const q=pt(...pend);svg+=`<circle cx="${q[0]}" cy="${q[1]}" r="5" fill="#facc15"/>`}
+  $('svg').innerHTML=svg;
+  if(dragItem){const q=pt(...dragItem.it.p);Object.assign(dragItem.el.style,{left:q[0]+'px',top:q[1]+'px'});return}
+  let h='';
+  if(S.names)for(const a of anchors())h+=`<div class="rlab" style="left:${a.x}px;top:${a.y}px"><span style="font-size:${S.fs}px;transform:translate(-50%,-50%) rotate(${a.ang}deg)">${esc(a.name)}</span></div>`;
+  items.forEach((it,i)=>{if(it.t==='arrow')return;const q=pt(...it.p);
+    h+=it.t==='pt'?`<div class="upt" data-i="${i}" style="left:${q[0]}px;top:${q[1]}px;transform:translate(-50%,-50%)">${esc(it.text)}</div>`:`<div class="ulab" data-i="${i}" style="left:${q[0]}px;top:${q[1]}px;font-size:${S.ls}px;transform:translate(-50%,-50%)">${esc(it.text)}</div>`});
+  $('ovl').innerHTML=h;
+}
+$('ovl').addEventListener('pointerdown',e=>{const el=e.target.closest('.ulab,.upt');if(!el||mode)return;e.stopPropagation();e.preventDefault();
+  dragItem={el,it:items[+el.dataset.i]};const r=mapEl.getBoundingClientRect();el.setPointerCapture(e.pointerId);
+  const mv=ev=>{const l=toLL(ev.clientX-r.left,ev.clientY-r.top);dragItem.it.p=[l.getLat(),l.getLng()];render()};
+  const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);dragItem=null;save();render()};
+  el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up)});
+
+/* ---------- 사용자 표기 ---------- */
+let mode='',pend=null;
+const hints={label:'지도를 클릭하면 위 입력칸의 글자가 놓입니다',pt:'지도를 클릭해 지점(P1, P2…)을 찍으세요',arrow:'흐름 시작점을 클릭하세요'};
+function setMode(m){mode=m;pend=null;document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('hint').textContent=hints[m]||'';mapEl.style.cursor=m?'crosshair':'';render()}
+$('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
+function onMapClick(l){const p=[l.getLat(),l.getLng()];
+  if(mode==='label')items.push({t:'label',p,text:$('newText').value||'글자'});
+  else if(mode==='pt')items.push({t:'pt',p,text:'P'+(items.filter(i=>i.t==='pt').length+1)});
+  else if(mode==='arrow'){if(!pend){pend=p;$('hint').textContent='흐름 끝점(하류 쪽)을 클릭하세요';render();return}items.push({t:'arrow',a:pend,b:p});pend=null;$('hint').textContent=hints.arrow}
+  else return;save();drawItems()}
+function drawItems(){render();
+  $('items').innerHTML=items.map((it,i)=>`<li><span>${{label:'글자',pt:'지점',arrow:'흐름'}[it.t]}</span>${it.t==='arrow'?'<em style="flex:1;color:var(--mute)">화살표</em>':`<input type="text" data-i="${i}" value="${esc(it.text)}">`}<button data-d="${i}" aria-label="삭제">✕</button></li>`).join('')||'<li style="color:var(--mute)">아직 없음 · 위 버튼으로 추가</li>'}
+$('items').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null){items[i].text=e.target.value;save();drawItems()}});
+$('items').addEventListener('click',e=>{const d=e.target.dataset.d;if(d!=null){items.splice(+d,1);save();drawItems()}});
+$('clr').onclick=()=>{const b=$('clr');if(items.length&&b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 모두 지웁니다';setTimeout(()=>{b.dataset.sure='';b.textContent='표기 전체 지우기'},2500);return}
+  items=[];save();drawItems();b.dataset.sure='';b.textContent='표기 전체 지우기'};
+
+/* ---------- 검색 (OpenStreetMap) ---------- */
+$('sf').onsubmit=async e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;$('res').innerHTML='<li>검색 중…</li>';
+  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=7&accept-language=ko&countrycodes=kr&q='+encodeURIComponent(q));const d=await r.json();
+    $('res').innerHTML=d.length?d.map((x,i)=>`<li data-i="${i}">${esc(x.display_name.split(',').slice(0,2).join(','))}<small>${esc(x.display_name)}</small></li>`).join(''):'<li>결과 없음 · 하천명이나 동 이름으로 검색해 보세요</li>';
+    $('res').onclick=ev=>{const li=ev.target.closest('li');if(!li||li.dataset.i==null)return;const x=d[li.dataset.i];setView(+x.lat,+x.lon,16);$('res').innerHTML=''};
+  }catch(err){$('res').innerHTML='<li>검색 실패 · 회사망에서 nominatim.openstreetmap.org가 막혔을 수 있어요. 지도를 직접 끌어 이동하세요.</li>'}};
+
+/* ---------- 컨트롤 ---------- */
+document.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;
+  if(el.type==='checkbox')el.checked=!!S[k];else el.value=S[k];
+  el.addEventListener('input',()=>{S[k]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;save();
+    if(['bright','sat','contrast','dark'].includes(k))applyBase();else render()})});
+
+/* ---------- PNG 출력 ---------- */
+let last=null;
+const isBlank=im=>{try{const t=document.createElement('canvas');t.width=t.height=8;const tg=t.getContext('2d');tg.drawImage(im,0,0,8,8);const d=tg.getImageData(0,0,8,8).data;let mn=[255,255,255],mx=[0,0,0];for(let i=0;i<d.length;i+=4)for(let c=0;c<3;c++){mn[c]=Math.min(mn[c],d[i+c]);mx[c]=Math.max(mx[c],d[i+c])}return mx.every((v,c)=>v-mn[c]<5)}catch(e){return false}};
+function hqGeom(r){
+  const nw=toLL(r.x,r.y),se=toLL(r.x+r.w,r.y+r.h);
+  let z=S.mul==='max'?19:Math.max(3,Math.min(19,Math.ceil(Math.log2(+S.mul*360/((se.getLng()-nw.getLng())*256)))));
+  const size=zz=>{const a=merc(nw.getLat(),nw.getLng(),zz),b=merc(se.getLat(),se.getLng(),zz);return{a,W:Math.round(b[0]-a[0]),H:Math.round(b[1]-a[1])}};
+  let g=size(z);while(z>6&&g.W*g.H>120e6){z--;g=size(z)}
+  return{z,...g,k:g.W/r.w};
+}
+const loadImg=u=>new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=u});
+async function renderHQ(){
+  await document.fonts.ready;
+  const r=frameRect(),G=hqGeom(r),{z,W,H,k}=G,ox=Math.round(G.a[0]),oy=Math.round(G.a[1]);
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#1b2327';g.fillRect(0,0,W,H);
+  const x0=Math.floor(ox/256),x1=Math.floor((ox+W-1)/256),y0=Math.floor(oy/256),y1=Math.floor((oy+H-1)/256),jobs=[];
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)jobs.push([x,y]);
+  let done=0,fail=0;const useV=S.src==='vworld'||(S.src==='auto'&&z>=15),A=useV?VW:ES,B=useV?ES:VW;
+  for(let i=0;i<jobs.length;i+=24){
+    await Promise.all(jobs.slice(i,i+24).map(async([x,y])=>{let im=await loadImg(A(z,x,y));if(!im)im=await loadImg(A(z,x,y)+'?r=1');if(!im||isBlank(im)){const e=await loadImg(B(z,x,y));if(e)im=e}
+      if(im)g.drawImage(im,x*256-ox,y*256-oy,256,256);else fail++;done++}));
+    $('mst').textContent=`사진 받는 중 ${done}/${jobs.length}`;
+  }
+  if(filt()!=='brightness(100%) saturate(100%) contrast(100%)'){const t=document.createElement('canvas');t.width=W;t.height=H;const tg=t.getContext('2d');tg.drawImage(c,0,0);g.clearRect(0,0,W,H);g.filter=filt();g.drawImage(t,0,0);g.filter='none'}
+  const P=p=>{const m=merc(p[0],p[1],z);return[m[0]-ox,m[1]-oy]};
+  const path=ll=>{g.beginPath();ll.forEach((p,i)=>{const q=P(p);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])})};
+  g.lineCap=g.lineJoin='round';
+  for(const kd of['water','stream','canal','river'])for(const ft of feats){if(ft.kind!==kd||!on(kd))continue;path(ft.ll);
+    if(kd==='water'){g.globalAlpha=.35;g.fillStyle=S.color;g.fill();g.globalAlpha=1}else{g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=(wOf(kd)+2)*k;g.stroke();g.strokeStyle=S.color;g.lineWidth=wOf(kd)*k;g.stroke()}}
+  const halo=(t,x,y,size,ang=0)=>{g.save();g.translate(x,y);g.rotate(ang*Math.PI/180);g.font=`700 ${size}px "Noto Sans KR","Malgun Gothic",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=size*.3;g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(t,0,0);g.fillStyle='#fff';g.fillText(t,0,0);g.restore()};
+  if(S.names)for(const a of anchors(P))halo(a.name,a.x,a.y,S.fs*k,a.ang);
+  for(const it of items){
+    if(it.t==='arrow'){const A=P(it.a),B=P(it.b),ang=Math.atan2(B[1]-A[1],B[0]-A[0]);g.beginPath();g.moveTo(...A);g.lineTo(...B);g.strokeStyle='rgba(0,0,0,.4)';g.lineWidth=7*k;g.stroke();g.strokeStyle='#facc15';g.lineWidth=4*k;g.stroke();
+      g.save();g.translate(...B);g.rotate(ang);g.scale(k,k);g.beginPath();g.moveTo(6,0);g.lineTo(-12,-9);g.lineTo(-8,0);g.lineTo(-12,9);g.closePath();g.fillStyle='#facc15';g.fill();g.restore()}
+    else if(it.t==='pt'){const q=P(it.p);g.beginPath();g.arc(q[0],q[1],13*k,0,7);g.fillStyle='#ef4444';g.fill();g.lineWidth=2*k;g.strokeStyle='#fff';g.stroke();g.font=`700 ${11*k}px "Noto Sans KR","Malgun Gothic"`;g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(it.text,q[0],q[1]+.5*k)}
+    else{const q=P(it.p);halo(it.text,q[0],q[1],S.ls*k)}}
+  $('mst').textContent=`${W} × ${H} px · ${useV?'브이월드':'Esri'} ${z}레벨`+(fail?` · 사진 ${fail}칸 누락`:'');
+  return c;
+}
+$('go').onclick=async()=>{$('go').disabled=true;last=null;$('pv').innerHTML='';$('modal').classList.add('open');
+  try{last=await renderHQ();$('pv').appendChild(last)}catch(e){$('mst').textContent='만들기 실패: '+e.message}
+  $('go').disabled=false};
+$('close').onclick=()=>$('modal').classList.remove('open');
+const dl=(type,ext,q)=>{if(!last)return;$('mst').textContent='파일 만드는 중…';try{last.toBlob(b=>{const a=document.createElement('a');a.href=window.URL.createObjectURL(b);a.download='하천_위성빽판_'+last.width+'x'+last.height+'.'+ext;document.body.appendChild(a);a.click();a.remove();$('mst').textContent=`${last.width} × ${last.height} px · ${(b.size/1048576).toFixed(1)}MB`},type,q)}catch(e){$('mst').textContent='저장 실패: '+e.message}};
+$('save').onclick=()=>dl('image/png','png');$('saveJ').onclick=()=>dl('image/jpeg','jpg',.92);
+
+diag('지도 불러오는 중…');applyBase();drawItems();setMode('');
+}
+</script>
+</body>
+</html>
