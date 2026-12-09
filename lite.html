@@ -27,6 +27,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:
 .modes button{padding:6px 2px;font-size:12.5px}.modes button.on{background:var(--acc2);border-color:var(--acc);font-weight:700}
 .status{font-size:12px;color:var(--mute);margin:6px 0;min-height:18px}
 .results{list-style:none;margin:6px 0 0;padding:0}.results li{padding:6px 8px;border-radius:6px;cursor:pointer;font-size:12.5px}.results li:hover{background:var(--acc2)}.results small{color:var(--mute);display:block}
+.clab{white-space:nowrap;color:#fff;font-weight:700;text-shadow:0 0 2px #000,0 0 2px #000,0 0 4px #000;pointer-events:none}
 .presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0}.presets button{padding:4px 2px;font-size:12px;min-height:34px}
 .items{list-style:none;margin:6px 0;padding:0;max-height:180px;overflow:auto}
 .items li{display:flex;gap:6px;align-items:center;margin:4px 0;font-size:12px}.items li span{width:46px;color:var(--mute)}.items li input{padding:5px 8px;font-size:13px}.items li button{min-height:30px;padding:2px 8px}
@@ -94,6 +95,16 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
   </section>
 
   <section>
+    <h2>지적도</h2>
+    <button id="cload" style="width:100%">현재 화면 지적도 불러오기</button>
+    <div class="status" id="cst">브이월드 연속지적도(필지 경계·지번)를 가져옵니다. 충분히 확대한 뒤 눌러 주세요.</div>
+    <div class="chk"><label><input type="checkbox" data-k="cOn">지적선 표시</label><label><input type="checkbox" data-k="cLab">지번 표시</label></div>
+    <label class="row">지적선 색<input type="color" data-k="ccol"></label>
+    <label class="row">지적선 굵기<input type="range" min="0.5" max="4" step="0.5" data-k="cw"></label>
+    <label class="row">지번 크기<input type="range" min="8" max="20" data-k="cfs"></label>
+  </section>
+
+  <section>
     <h2>표기 추가</h2>
     <div class="modes" id="modes"><button data-m="">이동</button><button data-m="label">글자</button><button data-m="pt">지점</button><button data-m="arrow">흐름방향</button></div>
     <input type="text" id="newText" value="○○교" placeholder="새 글자 내용">
@@ -128,7 +139,7 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
 <script>
 {
 const KEY='riverBaseLocal.v1';
-const D={bright:100,sat:100,contrast:100,dark:0,kRiver:true,kStream:true,kCanal:true,kWater:true,color:'#38bdf8',wRiver:5,wStream:2,names:true,streamNames:false,fs:16,ls:15,ratio:'1.4142',mul:'6000',outW:6000,src:'auto',view:[37.4797,127.0466,15]};
+const D={bright:100,sat:100,contrast:100,dark:0,kRiver:true,kStream:true,kCanal:true,kWater:true,color:'#38bdf8',wRiver:5,wStream:2,names:true,streamNames:false,fs:16,ls:15,ratio:'1.4142',cOn:true,cLab:false,ccol:'#ffe14d',cw:1,cfs:11,mul:'6000',outW:6000,src:'auto',view:[37.4797,127.0466,15]};
 let S={...D},items=[];
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S={...D,...s.S};items=s.items||[]}}catch(e){}
 S.src='vworld';if(!S.outH)S.outH=Math.round((+S.outW||6000)/(+S.ratio||1.4142));const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,items}))}catch(e){}};
@@ -207,11 +218,29 @@ function anchors(PJ=p=>pt(p[0],p[1])){
     i=Math.min(i,v.pts.length-1);const a=v.pts[i-1],b=v.pts[i],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1,t=Math.min(1,half/d);
     let ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;return{name,ang,x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t}})}
 
+/* ---------- 지적도 (브이월드 연속지적도) ---------- */
+const VKEY='6C7B4519-24B7-4676-A2DC-8118FE298BD9';
+let parcels=[];
+const jsonp=url=>new Promise((res,rej)=>{const cb='vw'+Math.random().toString(36).slice(2),s=document.createElement('script');const done=()=>{clearTimeout(t);s.remove();try{delete window[cb]}catch(e){}};const t=setTimeout(()=>{done();rej(new Error('시간 초과'))},20000);window[cb]=d=>{done();res(d)};s.onerror=()=>{done();rej(new Error('연결 실패 · 회사망에서 api.vworld.kr이 막혔을 수 있어요'))};s.src=url+'&callback='+cb;document.head.appendChild(s)});
+async function loadParcels(a,b){
+  const box=`${a.getLng()},${a.getLat()},${b.getLng()},${b.getLat()}`,out=[],dom=encodeURIComponent(location.hostname||'dlwotjd741-del.github.io');
+  for(let page=1;page<=15;page++){
+    const d=await jsonp(`https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LP_PA_CBND_BUBUN&key=${VKEY}&domain=${dom}&geomFilter=BOX(${box})&crs=EPSG:4326&format=json&size=1000&page=${page}&geometry=true&attribute=true`);
+    const r=d&&d.response;if(!r)throw new Error('응답 없음');if(r.status==='NOT_FOUND')break;if(r.status!=='OK')throw new Error((r.error&&r.error.text)||r.status);
+    for(const f of r.result.featureCollection.features){const g=f.geometry;if(!g)continue;const polys=g.type==='MultiPolygon'?g.coordinates:[g.coordinates],rings=[];for(const p of polys)for(const ring of p)rings.push(ring.map(c=>[c[1],c[0]]));
+      if(!rings.length)continue;let sx=0,sy=0;for(const c of rings[0]){sx+=c[0];sy+=c[1]}out.push({rings,j:(f.properties&&f.properties.jibun)||'',c:[sx/rings[0].length,sy/rings[0].length]})}
+    $('cst').textContent=`지적도 불러오는 중… ${out.length}필지`;if(page>=+r.page.total)break}
+  return out}
+$('cload').onclick=async()=>{if(M.z<16){$('cst').textContent='범위가 너무 넓어요. 16레벨 이상으로 더 확대한 뒤 눌러 주세요.';return}$('cload').disabled=true;
+  try{parcels=await loadParcels(toLL(0,Hd()),toLL(Wd(),0));$('cst').textContent=`지적도 ${parcels.length}필지 불러옴`+(S.cLab&&parcels.length>1500?' · 필지가 많아 화면에선 지번을 생략해요(저장 이미지엔 들어가요)':'');render()}catch(e){$('cst').textContent='지적도 불러오기 실패: '+e.message}
+  $('cload').disabled=false};
+
 /* ---------- 화면 오버레이 ---------- */
 let dragItem=null;
 function drawOverlay(){
   const d=ll=>ll.map((p,i)=>{const q=pt(p[0],p[1]);return(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}).join('');
   let svg='';
+  if(S.cOn&&parcels.length){let pd='';for(const p of parcels)for(const ring of p.rings)pd+=d(ring)+'Z';svg+=`<path d="${pd}" fill="none" stroke="${S.ccol}" stroke-width="${S.cw}" stroke-linejoin="round"/>`}
   for(const k of['water','stream','canal','river'])for(const f of feats){if(f.kind!==k||!on(k))continue;
     if(k==='water')svg+=`<path d="${d(f.ll)}Z" fill="${S.color}" fill-opacity=".35"/>`;
     else{const pd=d(f.ll);svg+=`<path d="${pd}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="${wOf(k)+2}" stroke-linecap="round" stroke-linejoin="round"/><path d="${pd}" fill="none" stroke="${S.color}" stroke-width="${wOf(k)}" stroke-linecap="round" stroke-linejoin="round"/>`}}
@@ -221,6 +250,7 @@ function drawOverlay(){
   $('svg').innerHTML=svg;
   if(dragItem){const q=pt(...dragItem.it.p);Object.assign(dragItem.el.style,{left:q[0]+'px',top:q[1]+'px'});return}
   let h='';
+  if(S.cOn&&S.cLab&&parcels.length<=1500)for(const p of parcels){const q=pt(...p.c);if(q[0]>-40&&q[1]>-40&&q[0]<Wd()+40&&q[1]<Hd()+40)h+=`<div class="clab" style="left:${q[0]}px;top:${q[1]}px;font-size:${S.cfs}px;transform:translate(-50%,-50%)">${esc(p.j)}</div>`}
   if(S.names)for(const a of anchors())h+=`<div class="rlab" style="left:${a.x}px;top:${a.y}px"><span style="font-size:${S.fs}px;transform:translate(-50%,-50%) rotate(${a.ang}deg)">${esc(a.name)}</span></div>`;
   items.forEach((it,i)=>{if(it.t==='arrow')return;const q=pt(...it.p);
     h+=it.t==='pt'?`<div class="upt" data-i="${i}" style="left:${q[0]}px;top:${q[1]}px;transform:translate(-50%,-50%)">${esc(it.text)}</div>`:`<div class="ulab" data-i="${i}" style="left:${q[0]}px;top:${q[1]}px;font-size:${S.ls}px;transform:translate(-50%,-50%)">${esc(it.text)}</div>`});
@@ -289,10 +319,12 @@ async function renderHQ(){
   if(filt()!=='brightness(100%) saturate(100%) contrast(100%)'){const t=document.createElement('canvas');t.width=W;t.height=H;const tg=t.getContext('2d');tg.drawImage(c,0,0);g.clearRect(0,0,W,H);g.filter=filt();g.drawImage(t,0,0);g.filter='none'}
   const P=p=>{const m=merc(p[0],p[1],z);return[m[0]-ox,m[1]-oy]};
   const path=ll=>{g.beginPath();ll.forEach((p,i)=>{const q=P(p);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])})};
+  if(S.cOn&&parcels.length){g.save();g.strokeStyle=S.ccol;g.lineWidth=S.cw*k;g.lineJoin='round';g.beginPath();for(const p of parcels)for(const ring of p.rings){ring.forEach((c,i)=>{const q=P(c);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.closePath()}g.stroke();g.restore()}
   g.lineCap=g.lineJoin='round';
   for(const kd of['water','stream','canal','river'])for(const ft of feats){if(ft.kind!==kd||!on(kd))continue;path(ft.ll);
     if(kd==='water'){g.globalAlpha=.35;g.fillStyle=S.color;g.fill();g.globalAlpha=1}else{g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=(wOf(kd)+2)*k;g.stroke();g.strokeStyle=S.color;g.lineWidth=wOf(kd)*k;g.stroke()}}
   const halo=(t,x,y,size,ang=0)=>{g.save();g.translate(x,y);g.rotate(ang*Math.PI/180);g.font=`700 ${size}px "Noto Sans KR","Malgun Gothic",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=size*.3;g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(t,0,0);g.fillStyle='#fff';g.fillText(t,0,0);g.restore()};
+  if(S.cOn&&S.cLab)for(const p of parcels){const q=P(p.c);if(q[0]>-50&&q[1]>-50&&q[0]<W+50&&q[1]<H+50)halo(p.j,q[0],q[1],S.cfs*k)}
   if(S.names)for(const a of anchors(P))halo(a.name,a.x,a.y,S.fs*k,a.ang);
   for(const it of items){
     if(it.t==='arrow'){const A=P(it.a),B=P(it.b),ang=Math.atan2(B[1]-A[1],B[0]-A[0]);g.beginPath();g.moveTo(...A);g.lineTo(...B);g.strokeStyle='rgba(0,0,0,.4)';g.lineWidth=7*k;g.stroke();g.strokeStyle='#facc15';g.lineWidth=4*k;g.stroke();
