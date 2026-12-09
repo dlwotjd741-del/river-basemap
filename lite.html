@@ -27,7 +27,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:
 .modes button{padding:6px 2px;font-size:12.5px}.modes button.on{background:var(--acc2);border-color:var(--acc);font-weight:700}
 .status{font-size:12px;color:var(--mute);margin:6px 0;min-height:18px}
 .results{list-style:none;margin:6px 0 0;padding:0}.results li{padding:6px 8px;border-radius:6px;cursor:pointer;font-size:12.5px}.results li:hover{background:var(--acc2)}.results small{color:var(--mute);display:block}
-.presets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:6px 0}.presets button{padding:4px 2px;font-size:12px;min-height:34px}
+.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0}.presets button{padding:4px 2px;font-size:12px;min-height:34px}
 .items{list-style:none;margin:6px 0;padding:0;max-height:180px;overflow:auto}
 .items li{display:flex;gap:6px;align-items:center;margin:4px 0;font-size:12px}.items li span{width:46px;color:var(--mute)}.items li input{padding:5px 8px;font-size:13px}.items li button{min-height:30px;padding:2px 8px}
 .size{font-size:12.5px;color:var(--mute);margin:8px 0}
@@ -105,10 +105,10 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
   <section>
     <h2>출력</h2>
     <div class="flex">
-      <select data-k="ratio"><option value="1.4142">A4·A3 가로</option><option value="0.7071">A4·A3 세로</option><option value="1.7778">16:9</option><option value="1.3333">4:3</option><option value="1">정사각</option><option value="full">화면 전체</option></select>
+      
     </div>
-    <label class="row" style="margin-top:8px">출력 가로 크기<span><input type="number" id="outW" data-k="outW" min="300" max="20000" step="10" style="width:96px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px;text-align:right"> px</span></label>
-    <div class="presets" id="presets"><button data-w="1920,1080">FHD</button><button data-w="3840,2160">4K</button><button data-w="3508,2480">A4 300dpi</button><button data-w="4961,3508">A3 300dpi</button><button data-w="max">사진 최대</button></div>
+    <div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px"><span style="flex:1">출력 크기 (px)</span><input type="number" id="outW" data-k="outW" min="300" max="20000" step="10" aria-label="가로 픽셀" style="width:82px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px;text-align:right"><span>×</span><input type="number" id="outH" data-k="outH" min="300" max="20000" step="10" aria-label="세로 픽셀" style="width:82px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px;text-align:right"></div>
+    <div class="presets" id="presets"><button data-w="1920,1080">FHD</button><button data-w="3840,2160">4K</button><button data-w="3508,2480">A4 300dpi</button><button data-w="4961,3508">A3 300dpi</button><button data-w="max">사진 최대</button><button data-w="swap">가로↔세로</button></div>
     <div class="size" id="size"></div>
     <button class="pri" id="go">PNG로 저장</button>
     <div class="status">점선 틀 안을 위성·항공사진 원본으로 다시 그려 PNG로 만들어요. 사진과 하천 표기만 들어갑니다.</div>
@@ -131,7 +131,7 @@ const KEY='riverBaseLocal.v1';
 const D={bright:100,sat:100,contrast:100,dark:0,kRiver:true,kStream:true,kCanal:true,kWater:true,color:'#38bdf8',wRiver:5,wStream:2,names:true,streamNames:false,fs:16,ls:15,ratio:'1.4142',mul:'6000',outW:6000,src:'auto',view:[37.4797,127.0466,15]};
 let S={...D},items=[];
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S={...D,...s.S};items=s.items||[]}}catch(e){}
-S.src='vworld';const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,items}))}catch(e){}};
+S.src='vworld';if(!S.outH)S.outH=Math.round((+S.outW||6000)/(+S.ratio||1.4142));const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,items}))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const diag=h=>{$('diag').innerHTML=h};
@@ -177,10 +177,9 @@ const filt=()=>`brightness(${S.bright*(1-S.dark/100)}%) saturate(${S.sat}%) cont
 function applyBase(){document.documentElement.style.setProperty('--f',filt());render()}
 
 /* ---------- 프레임 ---------- */
-function frameRect(){const w0=$('wrap').clientWidth,h0=$('wrap').clientHeight;if(S.ratio==='full')return{x:0,y:0,w:w0,h:h0};
-  const R=+S.ratio,mw=w0*.9,mh=h0*.9;let w=mw,h=mw/R;if(h>mh){h=mh;w=mh*R}return{x:Math.round((w0-w)/2),y:Math.round((h0-h)/2),w:Math.round(w),h:Math.round(h)}}
+function frameRect(){const w0=$('wrap').clientWidth,h0=$('wrap').clientHeight;const R=(+S.outW||6000)/(+S.outH||4243),mw=w0*.9,mh=h0*.9;let w=mw,h=mw/R;if(h>mh){h=mh;w=mh*R}return{x:Math.round((w0-w)/2),y:Math.round((h0-h)/2),w:Math.round(w),h:Math.round(h)}}
 function updFrame(){
-  const r=frameRect(),f=$('frame');Object.assign(f.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px',display:S.ratio==='full'?'none':'block'});
+  const r=frameRect(),f=$('frame');Object.assign(f.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px',display:'block'});
   const g=hqGeom(r);$('size').textContent=`출력 크기 ${g.T} × ${g.TH} px · 브이월드 ${g.z}레벨`+(g.W<g.T?' · 사진 원본보다 커서 늘려서 저장돼요':'');
 }
 
@@ -272,7 +271,7 @@ function hqGeom(r){
   const T=Math.round(Math.max(300,Math.min(20000,+S.outW||6000)));let z=Math.max(3,Math.min(19,Math.ceil(Math.log2(T*360/((se.getLng()-nw.getLng())*256)))));
   const size=zz=>{const a=merc(nw.getLat(),nw.getLng(),zz),b=merc(se.getLat(),se.getLng(),zz);return{a,W:Math.round(b[0]-a[0]),H:Math.round(b[1]-a[1])}};
   let g=size(z);while(z>6&&g.W*g.H>120e6){z--;g=size(z)}
-  return{z,...g,k:g.W/r.w,T,TH:Math.round(T*r.h/r.w)};
+  return{z,...g,k:g.W/r.w,T,TH:Math.round(Math.max(300,Math.min(20000,+S.outH||4243)))};
 }
 const loadImg=u=>new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=u});
 async function renderHQ(){
@@ -304,7 +303,7 @@ async function renderHQ(){
   $('mst').textContent=`${out.width} × ${out.height} px · 브이월드 ${z}레벨`+(fail?` · 사진 ${fail}칸 누락`:'');
   return out;
 }
-$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=frameRect();let w=b.dataset.w;if(w==='max'){const nw=toLL(r.x,r.y),se=toLL(r.x+r.w,r.y+r.h);for(let zz=19;zz>=6;zz--){const a=merc(nw.getLat(),nw.getLng(),zz),c2=merc(se.getLat(),se.getLng(),zz),W=Math.round(c2[0]-a[0]),H=Math.round(c2[1]-a[1]);if(W*H<=120e6&&W<=20000){w=W;break}}}else{const[p,q]=w.split(',');w=r.w>=r.h?+p:+q}S.outW=w;$('outW').value=w;save();updFrame()};
+$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;let W,H;const r=frameRect(),d=b.dataset.w;if(d==='swap'){W=+S.outH;H=+S.outW}else if(d==='max'){const nw=toLL(r.x,r.y),se=toLL(r.x+r.w,r.y+r.h);for(let zz=19;zz>=6;zz--){const a=merc(nw.getLat(),nw.getLng(),zz),c2=merc(se.getLat(),se.getLng(),zz),w=Math.round(c2[0]-a[0]),h=Math.round(c2[1]-a[1]);if(w*h<=120e6&&w<=20000&&h<=20000){W=w;H=h;break}}}else{[W,H]=d.split(',').map(Number)}S.outW=W;S.outH=H;$('outW').value=W;$('outH').value=H;save();updFrame()};
 $('go').onclick=async()=>{$('go').disabled=true;last=null;$('pv').innerHTML='';$('modal').classList.add('open');
   try{last=await renderHQ();$('pv').appendChild(last)}catch(e){$('mst').textContent='만들기 실패: '+e.message}
   $('go').disabled=false};
