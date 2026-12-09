@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>하천 위성빽판</title>
+<title>위성지도</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f7f8,#0d1417);--panel:light-dark(#ffffff,#141e22);--ink:light-dark(#0f1d22,#e3eef1);--mute:light-dark(#5b6d73,#8fa3a9);--line:light-dark(#dde5e8,#24343a);--acc:#0b8fc4;--acc2:light-dark(#e6f5fb,#0f2d3a);--f:none}
@@ -62,7 +62,7 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
 <body>
 <div class="app">
 <aside class="side">
-  <h1>하천 위성빽판</h1>
+  <h1>위성지도</h1>
   <p class="lead">위성·항공사진 위에 하천선·하천명·지점을 얹어 보고서용 배경도를 만듭니다. 지도는 브이월드 위성지도예요. 끌어서 이동, 휠로 확대·축소. 점선 틀 안이 출력 영역이에요.</p>
 
   
@@ -126,6 +126,8 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
 
   <section>
     <h2>출력</h2>
+    <div class="chk"><label><input type="checkbox" data-k="fOn">저장 영역(점선 틀) 보기</label></div>
+    <label class="row">저장 이미지 글자 크기 <b id="fscv"></b><input type="range" min="50" max="300" step="10" data-k="fsc"></label>
     <div class="flex">
       
     </div>
@@ -133,7 +135,7 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
     <div class="presets" id="presets"><button data-w="1920,1080">FHD</button><button data-w="3840,2160">4K</button><button data-w="3508,2480">A4 300dpi</button><button data-w="4961,3508">A3 300dpi</button><button data-w="max">사진 최대</button><button data-w="swap">가로↔세로</button></div>
     <div class="size" id="size"></div>
     <button class="pri" id="go">PNG로 저장</button>
-    <div class="status">점선 틀 안을 위성·항공사진 원본으로 다시 그려 PNG로 만들어요. 사진과 하천 표기만 들어갑니다.</div>
+    <div class="status">점선 틀 안(위 체크박스로 보기)을 위성·항공사진 원본으로 다시 그려 PNG로 만들어요. 사진과 하천 표기만 들어갑니다.</div>
   </section>
 </aside>
 <div class="mapwrap" id="wrap">
@@ -150,7 +152,7 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
 <script>
 {
 const KEY='riverBaseLocal.v1';
-const D={bright:100,sat:100,contrast:100,dark:0,kRiver:true,kStream:true,kCanal:true,kWater:true,color:'#38bdf8',wRiver:5,wStream:2,names:true,streamNames:false,fs:16,ls:15,ratio:'1.4142',cOn:true,cLab:false,ccol:'#ffe14d',cw:1,cfs:11,tOn:true,tLab:true,tw:2,tfa:20,tfs:12,t_LT_C_WKMSTRM:true,t_LT_C_UD801:true,mul:'6000',outW:6000,src:'auto',view:[37.4797,127.0466,15]};
+const D={bright:100,sat:100,contrast:100,dark:0,kRiver:true,kStream:true,kCanal:true,kWater:true,color:'#38bdf8',wRiver:5,wStream:2,names:true,streamNames:false,fs:16,ls:15,ratio:'1.4142',cOn:true,cLab:false,ccol:'#ffe14d',cw:1,cfs:11,fOn:false,fsc:100,tOn:true,tLab:true,tw:2,tfa:20,tfs:12,t_LT_C_WKMSTRM:true,t_LT_C_UD801:true,mul:'6000',outW:6000,src:'auto',view:[37.4797,127.0466,15]};
 let S={...D},items=[];
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S={...D,...s.S};items=s.items||[]}}catch(e){}
 S.src='vworld';if(!S.outH)S.outH=Math.round((+S.outW||6000)/(+S.ratio||1.4142));const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,items}))}catch(e){}};
@@ -200,8 +202,8 @@ function applyBase(){document.documentElement.style.setProperty('--f',filt());re
 
 /* ---------- 프레임 ---------- */
 function frameRect(){const w0=$('wrap').clientWidth,h0=$('wrap').clientHeight;const R=(+S.outW||6000)/(+S.outH||4243),mw=w0*.9,mh=h0*.9;let w=mw,h=mw/R;if(h>mh){h=mh;w=mh*R}return{x:Math.round((w0-w)/2),y:Math.round((h0-h)/2),w:Math.round(w),h:Math.round(h)}}
-function updFrame(){
-  const r=frameRect(),f=$('frame');Object.assign(f.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px',display:'block'});
+function updFrame(){if($('fscv'))$('fscv').textContent=(+S.fsc||100)+'%';
+  const r=frameRect(),f=$('frame');Object.assign(f.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px',display:S.fOn?'block':'none'});
   const g=hqGeom(r);$('size').textContent=`출력 크기 ${g.T} × ${g.TH} px · 브이월드 ${g.z}레벨`+(g.W<g.T?' · 사진 원본보다 커서 늘려서 저장돼요':'');
 }
 
@@ -230,6 +232,22 @@ function anchors(PJ=p=>pt(p[0],p[1])){
     let ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;return{name,ang,x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t}})}
 
 /* ---------- 지적도 (브이월드 연속지적도) ---------- */
+
+/* ---------- 라벨 위치 계산 (폴리곤 내부 최대 내접원 중심) ---------- */
+function segD2(px,py,a,b){let x=a[0],y=a[1],dx=b[0]-x,dy=b[1]-y;if(dx||dy){const t=((px-x)*dx+(py-y)*dy)/(dx*dx+dy*dy);if(t>1){x=b[0];y=b[1]}else if(t>0){x+=dx*t;y+=dy*t}}dx=px-x;dy=py-y;return dx*dx+dy*dy}
+function pDist(x,y,poly){let inside=false,m=Infinity;for(const r of poly)for(let i=0,n=r.length,j=n-1;i<n;j=i++){const a=r[i],b=r[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])inside=!inside;m=Math.min(m,segD2(x,y,a,b))}return(inside?1:-1)*Math.sqrt(m)}
+function polylabel(poly,prec,cap=300){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const p of poly[0]){if(p[0]<x0)x0=p[0];if(p[1]<y0)y0=p[1];if(p[0]>x1)x1=p[0];if(p[1]>y1)y1=p[1]}
+  const w=x1-x0,h=y1-y0,cs=Math.min(w,h);if(!(cs>0))return[x0,y0,0];const C=(x,y,h)=>{const d=pDist(x,y,poly);return{x,y,h,d,max:d+h*Math.SQRT2}};
+  let q=[],best=C(x0+w/2,y0+h/2,0);const step=Math.max(cs,Math.max(w,h)/12);for(let x=x0;x<x1;x+=step)for(let y=y0;y<y1;y+=step)q.push(C(x+step/2,y+step/2,step/2));
+  let it=0;while(q.length&&it++<cap){let mi=0;for(let i=1;i<q.length;i++)if(q[i].max>q[mi].max)mi=i;const c=q[mi];q[mi]=q[q.length-1];q.pop();if(c.d>best.d)best=c;if(c.max-best.d<=prec)continue;const hh=c.h/2;q.push(C(c.x-hh,c.y-hh,hh),C(c.x+hh,c.y-hh,hh),C(c.x-hh,c.y+hh,hh),C(c.x+hh,c.y+hh,hh))}
+  return[best.x,best.y,Math.max(0,best.d)]}
+function clipRing(r,x0,y0,x1,y1){let o=r;for(const [ax,v,keepGt] of[[0,x0,1],[0,x1,0],[1,y0,1],[1,y1,0]]){const inp=o;o=[];if(!inp.length)break;const ins=p=>keepGt?p[ax]>=v:p[ax]<=v;for(let i=0;i<inp.length;i++){const a=inp[i],b=inp[(i+1)%inp.length],ia=ins(a),ib=ins(b);if(ia)o.push(a);if(ia!==ib){const t=(v-a[ax])/(b[ax]-a[ax]);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}}return o}
+function axisAng(r){let mx=0,my=0;for(const p of r){mx+=p[0];my+=p[1]}mx/=r.length;my/=r.length;let a=0,b=0,c=0;for(const p of r){const dx=p[0]-mx,dy=p[1]-my;a+=dx*dx;b+=dx*dy;c+=dy*dy}let ang=Math.atan2(2*b,a-c)/2*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;return ang}
+const mpp=(lat,z)=>156543.034*Math.cos(lat*Math.PI/180)/2**z;
+function parcelLabel(rings){const la=rings[0][0][0],lo=rings[0][0][1],kx=111320*Math.cos(la*Math.PI/180),ky=110574;
+  const pl=rings.map(r=>r.map(c=>[(c[1]-lo)*kx,(c[0]-la)*ky]));const [x,y,d]=polylabel(pl,0.3,200);return{c:[la+y/ky,lo+x/kx],r:d}}
+const jFit=(p,pxPerM,max)=>{const len=Math.max(2,[...p.j].length);return Math.min(max,2*p.r*pxPerM/(len*0.62))};
+
 const VKEY='6C7B4519-24B7-4676-A2DC-8118FE298BD9';
 let parcels=[];
 const jsonp=url=>new Promise((res,rej)=>{const cb='vw'+Math.random().toString(36).slice(2),s=document.createElement('script');const done=()=>{clearTimeout(t);s.remove();try{delete window[cb]}catch(e){}};const t=setTimeout(()=>{done();rej(new Error('시간 초과'))},20000);window[cb]=d=>{done();res(d)};s.onerror=()=>{done();rej(new Error('연결 실패 · 회사망에서 api.vworld.kr이 막혔을 수 있어요'))};s.src=url+'&callback='+cb;document.head.appendChild(s)});
@@ -239,11 +257,11 @@ async function loadParcels(a,b){
     const d=await jsonp(`https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LP_PA_CBND_BUBUN&key=${VKEY}&domain=${dom}&geomFilter=BOX(${box})&crs=EPSG:4326&format=json&size=1000&page=${page}&geometry=true&attribute=true`);
     const r=d&&d.response;if(!r)throw new Error('응답 없음');if(r.status==='NOT_FOUND')break;if(r.status!=='OK')throw new Error((r.error&&r.error.text)||r.status);
     for(const f of r.result.featureCollection.features){const g=f.geometry;if(!g)continue;const polys=g.type==='MultiPolygon'?g.coordinates:[g.coordinates],rings=[];for(const p of polys)for(const ring of p)rings.push(ring.map(c=>[c[1],c[0]]));
-      if(!rings.length)continue;let sx=0,sy=0;for(const c of rings[0]){sx+=c[0];sy+=c[1]}out.push({rings,j:(f.properties&&f.properties.jibun)||'',c:[sx/rings[0].length,sy/rings[0].length]})}
+      if(!rings.length)continue;const L=parcelLabel(rings);out.push({rings,j:(f.properties&&f.properties.jibun)||'',c:L.c,r:L.r})}
     $('cst').textContent=`지적도 불러오는 중… ${out.length}필지`;if(page>=+r.page.total)break}
   return out}
 $('cload').onclick=async()=>{if(M.z<16){$('cst').textContent='범위가 너무 넓어요. 16레벨 이상으로 더 확대한 뒤 눌러 주세요.';return}$('cload').disabled=true;
-  try{parcels=await loadParcels(toLL(0,Hd()),toLL(Wd(),0));$('cst').textContent=`지적도 ${parcels.length}필지 불러옴`+(S.cLab&&parcels.length>1500?' · 필지가 많아 화면에선 지번을 생략해요(저장 이미지엔 들어가요)':'');render()}catch(e){$('cst').textContent='지적도 불러오기 실패: '+e.message}
+  try{parcels=await loadParcels(toLL(0,Hd()),toLL(Wd(),0));$('cst').textContent=`지적도 ${parcels.length}필지 불러옴`;render()}catch(e){$('cst').textContent='지적도 불러오기 실패: '+e.message}
   $('cload').disabled=false};
 const TH=[['LT_C_WKMSTRM','하천망','#22d3ee'],['LT_C_UD801','개발제한구역','#f43f5e'],['LT_C_UQ111','도시지역','#fb923c'],['LT_C_UQ112','관리지역','#a3e635'],['LT_C_UQ113','농림지역','#4ade80'],['LT_C_UQ114','자연환경보전지역','#c084fc']];
 const thCol=L=>(TH.find(t=>t[0]===L)||[])[2]||'#fff',thName=L=>(TH.find(t=>t[0]===L)||[])[1]||L;
@@ -264,7 +282,13 @@ async function loadThemes(a,b){const Ls=TH.filter(t=>S['t_'+t[0]]).map(t=>t[0]);
   const all=[],miss=[];for(const L of Ls){try{all.push(...await loadTheme(L,a,b))}catch(e){miss.push(thName(L)+': '+e.message)}}
   themes=all;$('tst').textContent='불러옴 · '+Ls.map(L=>thName(L)+' '+all.filter(f=>f.L===L).length).join(' · ')+(miss.length?' / 실패 '+miss.join(', '):'')}
 const thVis=()=>S.tOn?themes.filter(f=>S['t_'+f.L]):[];
-const thLabels=(P,box,gap)=>{const placed=[];if(!S.tLab)return placed;for(const f of thVis()){if(!f.lab)continue;const q=P(f.c);if(box&&(q[0]<-50||q[1]<-50||q[0]>box[0]+50||q[1]>box[1]+50))continue;if(placed.some(p=>p.t===f.lab&&Math.hypot(p.x-q[0],p.y-q[1])<gap))continue;placed.push({t:f.lab,x:q[0],y:q[1],col:thCol(f.L)})}return placed};
+const thLabels=(P,box,gap,sc=1)=>{const placed=[];if(!S.tLab)return placed;const m=20*sc,[bw,bh]=box;
+  for(const f of thVis()){if(!f.lab)continue;let cand=null;
+    if(f.poly){for(const pg of f.polys){const cl=pg.map(r=>clipRing(r.map(c=>P(c)),m,m,bw-m,bh-m)).filter(r=>r.length>2);if(!cl.length||cl[0].length<3)continue;
+        const [x,y,d]=polylabel(cl,2*sc,250);if(d<=0)continue;if(!cand||d>cand.d)cand={x,y,d,a:f.L==='LT_C_WKMSTRM'?axisAng(cl[0]):0}}}
+    else{const q=P(f.c);if(q[0]>m&&q[1]>m&&q[0]<bw-m&&q[1]<bh-m)cand={x:q[0],y:q[1],d:1,a:0}}
+    if(!cand)continue;if(placed.some(p=>p.t===f.lab&&Math.hypot(p.x-cand.x,p.y-cand.y)<gap))continue;placed.push({t:f.lab,x:cand.x,y:cand.y,a:cand.a,col:thCol(f.L)})}
+  return placed};
 $('tload').onclick=async()=>{if(M.z<13){$('tst').textContent='범위가 너무 넓어요. 13레벨 이상으로 확대한 뒤 눌러 주세요.';return}$('tload').disabled=true;
   try{await loadThemes(toLL(0,Hd()),toLL(Wd(),0));render()}catch(e){$('tst').textContent='주제도 불러오기 실패: '+e.message}
   $('tload').disabled=false};
@@ -285,8 +309,8 @@ function drawOverlay(){
   $('svg').innerHTML=svg;
   if(dragItem){const q=pt(...dragItem.it.p);Object.assign(dragItem.el.style,{left:q[0]+'px',top:q[1]+'px'});return}
   let h='';
-  for(const l of thLabels(c=>pt(c[0],c[1]),[Wd(),Hd()],250))h+=`<div class="clab" style="left:${l.x}px;top:${l.y}px;font-size:${S.tfs}px;color:${l.col};transform:translate(-50%,-50%)">${esc(l.t)}</div>`;
-  if(S.cOn&&S.cLab&&parcels.length<=1500)for(const p of parcels){const q=pt(...p.c);if(q[0]>-40&&q[1]>-40&&q[0]<Wd()+40&&q[1]<Hd()+40)h+=`<div class="clab" style="left:${q[0]}px;top:${q[1]}px;font-size:${S.cfs}px;transform:translate(-50%,-50%)">${esc(p.j)}</div>`}
+  for(const l of thLabels(c=>pt(c[0],c[1]),[Wd(),Hd()],250))h+=`<div class="clab" style="left:${l.x}px;top:${l.y}px;font-size:${S.tfs}px;color:${l.col};transform:translate(-50%,-50%) rotate(${l.a}deg)">${esc(l.t)}</div>`;
+  if(S.cOn&&S.cLab){const ppm=1/mpp(M.lat,M.z);for(const p of parcels){const q=pt(...p.c);if(q[0]<-20||q[1]<-20||q[0]>Wd()+20||q[1]>Hd()+20)continue;const fs=jFit(p,ppm,S.cfs);if(fs<7)continue;h+=`<div class="clab" style="left:${q[0]}px;top:${q[1]}px;font-size:${fs.toFixed(1)}px;transform:translate(-50%,-50%)">${esc(p.j)}</div>`}}
   if(S.names)for(const a of anchors())h+=`<div class="rlab" style="left:${a.x}px;top:${a.y}px"><span style="font-size:${S.fs}px;transform:translate(-50%,-50%) rotate(${a.ang}deg)">${esc(a.name)}</span></div>`;
   items.forEach((it,i)=>{if(it.t==='arrow')return;const q=pt(...it.p);
     h+=it.t==='pt'?`<div class="upt" data-i="${i}" style="left:${q[0]}px;top:${q[1]}px;transform:translate(-50%,-50%)">${esc(it.text)}</div>`:`<div class="ulab" data-i="${i}" style="left:${q[0]}px;top:${q[1]}px;font-size:${S.ls}px;transform:translate(-50%,-50%)">${esc(it.text)}</div>`});
@@ -364,9 +388,9 @@ async function renderHQ(){
   g.lineCap=g.lineJoin='round';
   for(const kd of['water','stream','canal','river'])for(const ft of feats){if(ft.kind!==kd||!on(kd))continue;path(ft.ll);
     if(kd==='water'){g.globalAlpha=.35;g.fillStyle=S.color;g.fill();g.globalAlpha=1}else{g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=(wOf(kd)+2)*k;g.stroke();g.strokeStyle=S.color;g.lineWidth=wOf(kd)*k;g.stroke()}}
-  const halo=(t,x,y,size,ang=0,col='#fff')=>{g.save();g.translate(x,y);g.rotate(ang*Math.PI/180);g.font=`700 ${size}px "Noto Sans KR","Malgun Gothic",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=size*.3;g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(t,0,0);g.fillStyle=col;g.fillText(t,0,0);g.restore()};
-  for(const l of thLabels(P,[W,H],250*k))halo(l.t,l.x,l.y,S.tfs*k,0,l.col);
-  if(S.cOn&&S.cLab)for(const p of parcels){const q=P(p.c);if(q[0]>-50&&q[1]>-50&&q[0]<W+50&&q[1]<H+50)halo(p.j,q[0],q[1],S.cfs*k)}
+  const halo=(t,x,y,size,ang=0,col='#fff')=>{size*=(+S.fsc||100)/100;g.save();g.translate(x,y);g.rotate(ang*Math.PI/180);g.font=`700 ${size}px "Noto Sans KR","Malgun Gothic",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=size*.3;g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(t,0,0);g.fillStyle=col;g.fillText(t,0,0);g.restore()};
+  for(const l of thLabels(P,[W,H],250*k,k))halo(l.t,l.x,l.y,S.tfs*k,l.a,l.col);
+  if(S.cOn&&S.cLab)for(const p of parcels){const q=P(p.c);if(q[0]<-50||q[1]<-50||q[0]>W+50||q[1]>H+50)continue;const fs=jFit(p,1/mpp(p.c[0],z),S.cfs*k);if(fs<7*k)continue;halo(p.j,q[0],q[1],fs)}
   if(S.names)for(const a of anchors(P))halo(a.name,a.x,a.y,S.fs*k,a.ang);
   for(const it of items){
     if(it.t==='arrow'){const A=P(it.a),B=P(it.b),ang=Math.atan2(B[1]-A[1],B[0]-A[0]);g.beginPath();g.moveTo(...A);g.lineTo(...B);g.strokeStyle='rgba(0,0,0,.4)';g.lineWidth=7*k;g.stroke();g.strokeStyle='#facc15';g.lineWidth=4*k;g.stroke();
