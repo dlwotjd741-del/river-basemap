@@ -110,9 +110,10 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
     <div class="flex">
       <select data-k="mul"><option value="1">표준 화질</option><option value="2">고화질 (권장)</option><option value="4">초고화질 (인쇄용)</option><option value="max">최고 (항공사진 원본 해상도)</option></select><select data-k="ratio"><option value="1.4142">A4·A3 가로</option><option value="0.7071">A4·A3 세로</option><option value="1.7778">16:9</option><option value="1.3333">4:3</option><option value="1">정사각</option><option value="full">화면 전체</option></select>
     </div>
+    <select data-k="src" style="margin-top:6px"><option value="auto">사진: 자동 (넓은 범위 Esri · 확대 시 브이월드)</option><option value="vworld">사진: 브이월드 항공사진</option><option value="esri">사진: Esri 위성사진</option></select>
     <div class="size" id="size"></div>
     <button class="pri" id="go">PNG로 저장</button>
-    <div class="status">점선 틀 안을 국토부 브이월드 항공사진 원본으로 다시 그려 PNG로 만들어요. 제목·범례 없이 사진과 하천 표기만 들어갑니다.</div>
+    <div class="status">점선 틀 안을 위성·항공사진 원본으로 다시 그려 PNG로 만들어요. 사진과 하천 표기만 들어갑니다.</div>
   </section>
 </aside>
 <div class="mapwrap" id="wrap">
@@ -131,7 +132,7 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
 /* GitHub Pages에 올릴 때 키를 여기 넣어 두면 입력 없이 바로 열립니다 */
 const FIXED_KEY='56cd6a050aa6b8ae139f7609e3640b31';
 const KEY='riverBaseKakao.v1';
-const D={key:'',hybrid:false,district:false,bright:100,sat:100,contrast:100,dark:0,kRiver:true,kStream:true,kCanal:true,kWater:true,color:'#38bdf8',wRiver:5,wStream:2,names:true,streamNames:false,fs:16,ls:15,title:'○○천 위성 배경도',sub:'',ratio:'1.4142',mul:'2',_v:2,scale:'2',dTitle:true,dNorth:true,dScale:true,dLegend:true,dCredit:true,view:[37.5172,127.0473,4]};
+const D={key:'',hybrid:false,district:false,bright:100,sat:100,contrast:100,dark:0,kRiver:true,kStream:true,kCanal:true,kWater:true,color:'#38bdf8',wRiver:5,wStream:2,names:true,streamNames:false,fs:16,ls:15,title:'○○천 위성 배경도',sub:'',ratio:'1.4142',mul:'2',src:'auto',_v:2,scale:'2',dTitle:true,dNorth:true,dScale:true,dLegend:true,dCredit:true,view:[37.5172,127.0473,4]};
 let S={...D},items=[];
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S={...D,...s.S,_v:2};if(!s.S._v){S.dark=0;S.contrast=100};items=s.items||[]}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,items}))}catch(e){}};
@@ -180,7 +181,7 @@ const credit=()=>'영상: 카카오맵 · 하천: © OpenStreetMap 기여자';
 function updFrame(){
   const r=frameRect(),f=$('frame');Object.assign(f.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px',display:S.ratio==='full'?'none':'block'});
   const b=$('decoBox');Object.assign(b.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
-  {const g=hqGeom(r);$('size').textContent=`출력 크기 ${g.W} × ${g.H} px · 항공사진 ${g.z}레벨`}
+  {const g=hqGeom(r);$('size').textContent=`출력 크기 ${g.W} × ${g.H} px · ${S.src==='vworld'||(S.src==='auto'&&g.z>=15)?'브이월드':'Esri'} ${g.z}레벨`}
   b.innerHTML='';
 
 }
@@ -289,9 +290,9 @@ async function renderHQ(){
   const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#1b2327';g.fillRect(0,0,W,H);
   const x0=Math.floor(ox/256),x1=Math.floor((ox+W-1)/256),y0=Math.floor(oy/256),y1=Math.floor((oy+H-1)/256),jobs=[];
   for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)jobs.push([x,y]);
-  let done=0,fail=0;
+  let done=0,fail=0;const useV=S.src==='vworld'||(S.src==='auto'&&z>=15),A=useV?VW:ES,B=useV?ES:VW;
   for(let i=0;i<jobs.length;i+=24){
-    await Promise.all(jobs.slice(i,i+24).map(async([x,y])=>{let im=await loadImg(VW(z,x,y));if(!im)im=await loadImg(VW(z,x,y)+'?r=1');if(!im||isBlank(im)){const e=await loadImg(ES(z,x,y));if(e)im=e}
+    await Promise.all(jobs.slice(i,i+24).map(async([x,y])=>{let im=await loadImg(A(z,x,y));if(!im)im=await loadImg(A(z,x,y)+'?r=1');if(!im||isBlank(im)){const e=await loadImg(B(z,x,y));if(e)im=e}
       if(im)g.drawImage(im,x*256-ox,y*256-oy,256,256);else fail++;done++}));
     $('mst').textContent=`항공사진 받는 중 ${done}/${jobs.length}`;
   }
@@ -308,7 +309,7 @@ async function renderHQ(){
       g.save();g.translate(...B);g.rotate(ang);g.scale(k,k);g.beginPath();g.moveTo(6,0);g.lineTo(-12,-9);g.lineTo(-8,0);g.lineTo(-12,9);g.closePath();g.fillStyle='#facc15';g.fill();g.restore()}
     else if(it.t==='pt'){const q=P(it.p);g.beginPath();g.arc(q[0],q[1],13*k,0,7);g.fillStyle='#ef4444';g.fill();g.lineWidth=2*k;g.strokeStyle='#fff';g.stroke();g.font=`700 ${11*k}px "Noto Sans KR"`;g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(it.text,q[0],q[1]+.5*k)}
     else{const q=P(it.p);halo(it.text,q[0],q[1],S.ls*k)}}
-  $('mst').textContent=`${W} × ${H} px · 항공사진 ${z}레벨`+(fail?` · 사진 ${fail}칸 누락`:'');
+  $('mst').textContent=`${W} × ${H} px · ${useV?'브이월드':'Esri'} ${z}레벨`+(fail?` · 사진 ${fail}칸 누락`:'');
   return c;
 }
 $('go').onclick=async()=>{$('go').disabled=true;last=null;$('pv').innerHTML='';$('modal').classList.add('open');
