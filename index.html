@@ -107,17 +107,12 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
 
   <section>
     <h2>출력</h2>
-    <input type="text" data-k="title" placeholder="제목">
-    <input type="text" data-k="sub" placeholder="부제 (예: 위치도 · 2026.12)" style="margin-top:6px">
-    <div class="flex" style="margin-top:6px">
-      <select data-k="mul"><option value="1">화면 그대로</option><option value="2">2배 고해상도</option><option value="4">4배 (인쇄용)</option></select><select data-k="ratio"><option value="1.4142">A4·A3 가로</option><option value="0.7071">A4·A3 세로</option><option value="1.7778">16:9</option><option value="1.3333">4:3</option><option value="1">정사각</option><option value="full">화면 전체</option></select>
-      
+    <div class="flex">
+      <select data-k="mul"><option value="1">표준 화질</option><option value="2">고화질 (권장)</option><option value="4">초고화질 (인쇄용)</option><option value="max">최고 (항공사진 원본 해상도)</option></select><select data-k="ratio"><option value="1.4142">A4·A3 가로</option><option value="0.7071">A4·A3 세로</option><option value="1.7778">16:9</option><option value="1.3333">4:3</option><option value="1">정사각</option><option value="full">화면 전체</option></select>
     </div>
-    <div class="chk"><label><input type="checkbox" data-k="dTitle">제목</label><label><input type="checkbox" data-k="dNorth">방위표</label><label><input type="checkbox" data-k="dScale">축척</label><label><input type="checkbox" data-k="dLegend">범례</label><label><input type="checkbox" data-k="dCredit">출처</label></div>
     <div class="size" id="size"></div>
     <button class="pri" id="go">PNG로 저장</button>
-    <button id="capGo" style="width:100%;margin-top:6px">캡처 모드 (화면 캡처용)</button>
-    <div class="status">누르면 공유 창이 떠요 → <b>이 탭</b> 선택 후 <b>공유</b>. 2배·4배는 지도를 확대해 여러 장 찍어 이어 붙이므로 10~40초 걸려요. 그동안 화면을 건드리지 마세요.</div>
+    <div class="status">점선 틀 안을 국토부 브이월드 항공사진 원본으로 다시 그려 PNG로 만들어요. 제목·범례 없이 사진과 하천 표기만 들어갑니다.</div>
   </section>
 </aside>
 <div class="mapwrap" id="wrap">
@@ -136,9 +131,9 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
 /* GitHub Pages에 올릴 때 키를 여기 넣어 두면 입력 없이 바로 열립니다 */
 const FIXED_KEY='56cd6a050aa6b8ae139f7609e3640b31';
 const KEY='riverBaseKakao.v1';
-const D={key:'',hybrid:false,district:false,bright:100,sat:100,contrast:105,dark:15,kRiver:true,kStream:true,kCanal:true,kWater:true,color:'#38bdf8',wRiver:5,wStream:2,names:true,streamNames:false,fs:16,ls:15,title:'○○천 위성 배경도',sub:'',ratio:'1.4142',mul:'2',scale:'2',dTitle:true,dNorth:true,dScale:true,dLegend:true,dCredit:true,view:[37.5172,127.0473,4]};
+const D={key:'',hybrid:false,district:false,bright:100,sat:100,contrast:100,dark:0,kRiver:true,kStream:true,kCanal:true,kWater:true,color:'#38bdf8',wRiver:5,wStream:2,names:true,streamNames:false,fs:16,ls:15,title:'○○천 위성 배경도',sub:'',ratio:'1.4142',mul:'2',_v:2,scale:'2',dTitle:true,dNorth:true,dScale:true,dLegend:true,dCredit:true,view:[37.5172,127.0473,4]};
 let S={...D},items=[];
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S={...D,...s.S};items=s.items||[]}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S={...D,...s.S,_v:2};if(!s.S._v){S.dark=0;S.contrast=100};items=s.items||[]}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,items}))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -185,14 +180,9 @@ const credit=()=>'영상: 카카오맵 · 하천: © OpenStreetMap 기여자';
 function updFrame(){
   const r=frameRect(),f=$('frame');Object.assign(f.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px',display:S.ratio==='full'?'none':'block'});
   const b=$('decoBox');Object.assign(b.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
-  {const m=Math.min(+S.mul,2**(map.getLevel()-1))*devicePixelRatio;$('size').textContent=`출력 약 ${Math.round(r.w*m)} × ${Math.round(r.h*m)} px 이상 · 레벨 ${map.getLevel()} (출력 시 메뉴가 숨겨져 더 커짐)`}
-  let h='';
-  if(S.dTitle&&(S.title||S.sub))h+=`<div class="deco d-title"><b>${esc(S.title)}</b>${S.sub?`<i>${esc(S.sub)}</i>`:''}</div>`;
-  if(S.dNorth)h+=`<svg class="deco d-north" viewBox="-24 -28 48 56"><circle cy="4" r="24" fill="rgba(255,255,255,.93)"/><path d="M0-12L-9 16L0 10Z" fill="#0f1d22"/><path d="M0-12L9 16L0 10Z" fill="#9aa8ad"/><text y="-15" text-anchor="middle" font-size="11" font-weight="900" fill="#0f1d22">N</text></svg>`;
-  if(S.dScale){const s=scaleInfo(r,r.w*.2);h+=`<div class="deco d-scale"><div class="lb"><span>0</span><span>${s.lab(s.m/2)}</span><span>${s.lab(s.m)}</span></div><div class="bar" style="width:${s.len}px"><i></i><i></i><i></i><i></i></div></div>`}
-  if(S.dLegend){const L2=legendRows();if(L2.length)h+=`<div class="deco d-leg" style="bottom:${S.dCredit?26:14}px">${L2.map(l=>`<div><em>${l[0]==='line'?`<svg width="26" height="10"><line x1="0" x2="26" y1="5" y2="5" stroke="${S.color}" stroke-width="${l[2]}"/></svg>`:l[0]==='area'?`<svg width="26" height="12"><rect width="26" height="12" fill="${S.color}" opacity=".55"/></svg>`:l[0]==='pt'?`<svg width="26" height="12"><circle cx="13" cy="6" r="6" fill="#ef4444"/></svg>`:`<svg width="28" height="12"><line x1="0" x2="20" y1="6" y2="6" stroke="#d4a90a" stroke-width="3"/><path d="M27 6L18 1V11Z" fill="#d4a90a"/></svg>`}</em>${l[1]}</div>`).join('')}</div>`}
-  if(S.dCredit)h+=`<div class="deco d-credit">${credit()}</div>`;
-  b.innerHTML=h;
+  {const g=hqGeom(r);$('size').textContent=`출력 크기 ${g.W} × ${g.H} px · 항공사진 ${g.z}레벨`}
+  b.innerHTML='';
+
 }
 
 /* ---------- 하천 ---------- */
@@ -211,9 +201,9 @@ $('load').onclick=async()=>{
     const n=k=>feats.filter(f=>f.kind===k).length;$('rst').textContent=`하천 ${n('river')} · 소하천 ${n('stream')} · 운하 ${n('canal')} · 수면 ${n('water')}개 불러옴`;drawRivers();updFrame();
   }catch(e){$('rst').textContent='불러오기 실패 ('+e.message+'). 잠시 후 다시 시도하세요.'}
   $('load').disabled=false};
-function anchors(){
+function anchors(PJ=p=>pt(p[0],p[1])){
   const by={};for(const f of feats){if(!f.name||f.kind==='water'||!on(f.kind))continue;if(f.kind==='stream'&&!S.streamNames)continue;
-    const pts=f.ll.map(p=>pt(p[0],p[1]));let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(!by[f.name]||by[f.name].L<L)by[f.name]={L,pts}}
+    const pts=f.ll.map(PJ);let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(!by[f.name]||by[f.name].L<L)by[f.name]={L,pts}}
   return Object.entries(by).filter(([,v])=>v.L>40).map(([name,v])=>{let half=v.L/2,i=1;
     for(;i<v.pts.length;i++){const d=Math.hypot(v.pts[i][0]-v.pts[i-1][0],v.pts[i][1]-v.pts[i-1][1]);if(half<=d)break;half-=d}
     i=Math.min(i,v.pts.length-1);const a=v.pts[i-1],b=v.pts[i],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1,t=Math.min(1,half/d);
@@ -276,65 +266,52 @@ let lastLv=map.getLevel();
 K.event.addListener(map,'idle',()=>{const c=map.getCenter(),lv=map.getLevel();S.view=[c.getLat(),c.getLng(),lv];save();if(lv!==lastLv){lastLv=lv;drawLabels();drawItems()}updFrame()});
 
 /* ---------- 캡처 모드 ---------- */
-$('capGo').onclick=()=>{document.body.classList.add('cap');setMode('');setTimeout(()=>{map.relayout();updFrame()},50)};
+
 $('capEnd').onclick=()=>{document.body.classList.remove('cap');setTimeout(()=>{map.relayout();updFrame()},50)};
 
 /* ---------- PNG 출력 (현재 탭 캡처) ---------- */
-let last=null;const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const waitTiles=async()=>{for(let i=0;i<50;i++){const im=[...document.querySelectorAll('#map img')];if(im.length&&im.every(x=>x.complete))break;await sleep(100)}await sleep(300)};
-function drawDeco(g,u,mpp,r){
-  g.save();g.scale(u,u);const Wd=r.w,Hd=r.h,pad=14;g.textAlign='left';g.textBaseline='alphabetic';
-  const box=(x,y,w,h)=>{g.fillStyle='rgba(255,255,255,.93)';g.beginPath();g.roundRect(x,y,w,h,6);g.fill()};
-  if(S.dTitle&&(S.title||S.sub)){g.font='900 22px "Noto Sans KR"';const w1=g.measureText(S.title).width;g.font='13px "Noto Sans KR"';const w2=g.measureText(S.sub).width;
-    box(pad,pad,Math.max(w1,w2)+28,S.sub?62:46);g.fillStyle='#0f1d22';g.font='900 22px "Noto Sans KR"';g.fillText(S.title,pad+14,pad+31);if(S.sub){g.fillStyle='#4a5d63';g.font='13px "Noto Sans KR"';g.fillText(S.sub,pad+14,pad+52)}}
-  if(S.dNorth){const cx=Wd-pad-24,cy=pad+28;g.beginPath();g.arc(cx,cy+4,24,0,7);g.fillStyle='rgba(255,255,255,.93)';g.fill();
-    g.beginPath();g.moveTo(cx,cy-12);g.lineTo(cx-9,cy+16);g.lineTo(cx,cy+10);g.closePath();g.fillStyle='#0f1d22';g.fill();g.beginPath();g.moveTo(cx,cy-12);g.lineTo(cx+9,cy+16);g.lineTo(cx,cy+10);g.closePath();g.fillStyle='#9aa8ad';g.fill();
-    g.font='900 11px "Noto Sans KR"';g.fillStyle='#0f1d22';g.textAlign='center';g.fillText('N',cx,cy-15);g.textAlign='left'}
-  if(S.dCredit){const t=credit();g.font='10px "Noto Sans KR"';const w=g.measureText(t).width;g.fillStyle='rgba(255,255,255,.8)';g.fillRect(Wd-w-12,Hd-16,w+12,16);g.fillStyle='#333';g.fillText(t,Wd-w-6,Hd-4)}
-  if(S.dScale){const tgt=Wd*.2*mpp,e=10**Math.floor(Math.log10(tgt)),m=[5,2,1].map(v=>v*e).find(v=>v<=tgt)||e,len=m/mpp,lab=v=>v>=1000?(+(v/1000).toFixed(2))+'km':(+v.toFixed(1))+'m',x=pad+14,y=Hd-pad-12;
-    box(pad,Hd-pad-34,len+28,34);for(let i=0;i<4;i++){g.fillStyle=i%2?'#fff':'#0f1d22';g.fillRect(x+len/4*i,y,len/4,5)}g.strokeStyle='#0f1d22';g.lineWidth=1;g.strokeRect(x,y,len,5);
-    g.font='700 10px "Noto Sans KR"';g.fillStyle='#0f1d22';g.textAlign='center';g.fillText('0',x,y-4);g.fillText(lab(m/2),x+len/2,y-4);g.fillText(lab(m),x+len,y-4);g.textAlign='left'}
-  if(S.dLegend){const L2=legendRows();if(L2.length){const rh=20,bw=130,bh=L2.length*rh+16,bx=Wd-pad-bw,by=Hd-(S.dCredit?26:14)-bh;box(bx,by,bw,bh);
-    L2.forEach((l,i)=>{const yy=by+8+rh*i+rh/2,x=bx+12;
-      if(l[0]==='line'){g.strokeStyle=S.color;g.lineWidth=l[2];g.beginPath();g.moveTo(x,yy);g.lineTo(x+26,yy);g.stroke()}
-      else if(l[0]==='area'){g.globalAlpha=.55;g.fillStyle=S.color;g.fillRect(x,yy-6,26,12);g.globalAlpha=1}
-      else if(l[0]==='pt'){g.beginPath();g.arc(x+13,yy,6,0,7);g.fillStyle='#ef4444';g.fill()}
-      else{g.strokeStyle='#d4a90a';g.lineWidth=3;g.beginPath();g.moveTo(x,yy);g.lineTo(x+20,yy);g.stroke();g.beginPath();g.moveTo(x+27,yy);g.lineTo(x+18,yy-5);g.lineTo(x+18,yy+5);g.fillStyle='#d4a90a';g.fill()}
-      g.fillStyle='#0f1d22';g.font='12px "Noto Sans KR"';g.textBaseline='middle';g.fillText(l[1],x+36,yy);g.textBaseline='alphabetic'})}}
-  g.restore()}
-async function shoot(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)throw new Error('nosupport');
-  const stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser',width:{ideal:7680},height:{ideal:4320}},audio:false,preferCurrentTab:true,selfBrowserSurface:'include',surfaceSwitching:'exclude'});
-  const L0=map.getLevel(),C0=map.getCenter();
-  try{
-    document.body.classList.add('cap','shoot');setMode('');await sleep(80);map.relayout();map.setCenter(C0);updFrame();await document.fonts.ready;
-    const v=document.createElement('video');v.srcObject=stream;v.muted=true;v.playsInline=true;await v.play();
-    for(let i=0;i<40&&!v.videoWidth;i++)await sleep(50);
-    const sx=v.videoWidth/innerWidth,sy=v.videoHeight/innerHeight;if(Math.abs(sx-sy)/sx>.06)throw new Error('wrongtab');
-    const r=frameRect(),mw=$('map').clientWidth,mh=$('map').clientHeight,mr=$('map').getBoundingClientRect();
-    const cx0=r.x+r.w/2,cy0=r.y+r.h/2,mpp=hav(toLL(cx0,cy0),toLL(cx0+100,cy0))/100,NW=toLL(r.x,r.y);
-    const lv=Math.max(1,L0-Math.round(Math.log2(+S.mul))),f=2**(L0-lv),M=f>1?56:0;
-    SC=f;if(f>1){map.setLevel(lv);await sleep(200)}drawRivers();drawItems();
-    const W=Math.round(r.w*f),H=Math.round(r.h*f),vw=mw-2*M,vh=mh-2*M,nx=Math.ceil(W/vw),ny=Math.ceil(H/vh);
-    const out=document.createElement('canvas');out.width=Math.round(W*sx);out.height=Math.round(H*sy);const g=out.getContext('2d');
-    let n=0;
-    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
-      const ox=i*vw,oy=j*vh,tw=Math.min(vw,W-ox),th=Math.min(vh,H-oy);
-      if(f>1){$('prog').textContent=`고해상도 촬영 중 ${++n}/${nx*ny}`;const p=pt(NW.getLat(),NW.getLng());map.setCenter(toLL(mw/2+p[0]+ox-M,mh/2+p[1]+oy-M))}
-      await waitTiles();await sleep(350);
-      const p=pt(NW.getLat(),NW.getLng()),cx=Math.round(p[0]+ox),cy=Math.round(p[1]+oy);
-      g.drawImage(v,(mr.left+cx)*sx,(mr.top+cy)*sy,tw*sx,th*sy,Math.round(ox*sx),Math.round(oy*sy),Math.ceil(tw*sx),Math.ceil(th*sy));
-    }
-    drawDeco(g,f*sx,mpp,r);
-    return out;
-  }finally{stream.getTracks().forEach(t=>t.stop());SC=1;$('prog').textContent='';document.body.classList.remove('cap','shoot');await sleep(60);map.relayout();map.setLevel(L0);map.setCenter(C0);drawRivers();drawItems();updFrame()}
+let last=null;
+const VW=(z,x,y)=>`https://xdworld.vworld.kr/2d/Satellite/service/${z}/${x}/${y}.jpeg`;
+const merc=(lat,lng,z)=>{const n=256*2**z,q=lat*Math.PI/180;return[(lng+180)/360*n,(1-Math.log(Math.tan(q)+1/Math.cos(q))/Math.PI)/2*n]};
+function hqGeom(r){
+  const nw=toLL(r.x,r.y),se=toLL(r.x+r.w,r.y+r.h),z0=Math.log2(r.w*360/((se.getLng()-nw.getLng())*256));
+  let z=S.mul==='max'?19:Math.min(19,Math.round(z0+Math.log2(+S.mul)+Math.log2(devicePixelRatio||1)));
+  const size=zz=>{const a=merc(nw.getLat(),nw.getLng(),zz),b=merc(se.getLat(),se.getLng(),zz);return{a,W:Math.round(b[0]-a[0]),H:Math.round(b[1]-a[1])}};
+  let g=size(z);while(z>6&&g.W*g.H>120e6){z--;g=size(z)}
+  return{z,...g,k:g.W/r.w};
 }
-$('go').onclick=async()=>{$('go').disabled=true;last=null;$('pv').innerHTML='';
-  try{last=await shoot();$('pv').appendChild(last);$('mst').textContent=`${last.width} × ${last.height} px`}
-  catch(e){$('mst').innerHTML=e.message==='nosupport'?'이 브라우저는 탭 캡처를 지원하지 않아요. 크롬이나 엣지(PC)에서 열어 주세요. 지금은 <b>캡처 모드</b>를 써 주세요.'
-    :e.message==='wrongtab'?'다른 창이 선택됐어요. 공유 창에서 <b>이 탭</b>을 골라 다시 시도해 주세요.'
-    :'공유가 취소됐어요. 다시 눌러 공유 창에서 <b>이 탭 → 공유</b>를 선택하세요.'}
-  $('modal').classList.add('open');$('go').disabled=false};
+const loadImg=u=>new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=u});
+async function renderHQ(){
+  await document.fonts.ready;
+  const r=frameRect(),G=hqGeom(r),{z,W,H,k}=G,[ox,oy]=G.a;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#1b2327';g.fillRect(0,0,W,H);
+  const x0=Math.floor(ox/256),x1=Math.floor((ox+W-1)/256),y0=Math.floor(oy/256),y1=Math.floor((oy+H-1)/256),jobs=[];
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)jobs.push([x,y]);
+  let done=0,fail=0;g.filter=filt();
+  for(let i=0;i<jobs.length;i+=24){
+    await Promise.all(jobs.slice(i,i+24).map(async([x,y])=>{let im=await loadImg(VW(z,x,y));if(!im)im=await loadImg(VW(z,x,y)+'?r=1');
+      if(im)g.drawImage(im,x*256-ox,y*256-oy,256,256);else fail++;done++}));
+    $('mst').textContent=`항공사진 받는 중 ${done}/${jobs.length}`;
+  }
+  g.filter='none';
+  const P=p=>{const m=merc(p[0],p[1],z);return[m[0]-ox,m[1]-oy]};
+  const path=ll=>{g.beginPath();ll.forEach((p,i)=>{const q=P(p);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])})};
+  g.lineCap=g.lineJoin='round';
+  for(const kd of['water','stream','canal','river'])for(const ft of feats){if(ft.kind!==kd||!on(kd))continue;path(ft.ll);
+    if(kd==='water'){g.globalAlpha=.35;g.fillStyle=S.color;g.fill();g.globalAlpha=1}else{g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=(wOf(kd)+2)*k;g.stroke();g.strokeStyle=S.color;g.lineWidth=wOf(kd)*k;g.stroke()}}
+  const halo=(t,x,y,size,ang=0)=>{g.save();g.translate(x,y);g.rotate(ang*Math.PI/180);g.font=`700 ${size}px "Noto Sans KR",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=size*.3;g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(t,0,0);g.fillStyle='#fff';g.fillText(t,0,0);g.restore()};
+  if(S.names)for(const a of anchors(P))halo(a.name,a.x,a.y,S.fs*k,a.ang);
+  for(const it of items){
+    if(it.t==='arrow'){const A=P(it.a),B=P(it.b),ang=Math.atan2(B[1]-A[1],B[0]-A[0]);g.beginPath();g.moveTo(...A);g.lineTo(...B);g.strokeStyle='rgba(0,0,0,.4)';g.lineWidth=7*k;g.stroke();g.strokeStyle='#facc15';g.lineWidth=4*k;g.stroke();
+      g.save();g.translate(...B);g.rotate(ang);g.scale(k,k);g.beginPath();g.moveTo(6,0);g.lineTo(-12,-9);g.lineTo(-8,0);g.lineTo(-12,9);g.closePath();g.fillStyle='#facc15';g.fill();g.restore()}
+    else if(it.t==='pt'){const q=P(it.p);g.beginPath();g.arc(q[0],q[1],13*k,0,7);g.fillStyle='#ef4444';g.fill();g.lineWidth=2*k;g.strokeStyle='#fff';g.stroke();g.font=`700 ${11*k}px "Noto Sans KR"`;g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(it.text,q[0],q[1]+.5*k)}
+    else{const q=P(it.p);halo(it.text,q[0],q[1],S.ls*k)}}
+  $('mst').textContent=`${W} × ${H} px · 항공사진 ${z}레벨`+(fail?` · 사진 ${fail}칸 누락`:'');
+  return c;
+}
+$('go').onclick=async()=>{$('go').disabled=true;last=null;$('pv').innerHTML='';$('modal').classList.add('open');
+  try{last=await renderHQ();$('pv').appendChild(last)}catch(e){$('mst').textContent='만들기 실패: '+e.message}
+  $('go').disabled=false};
 $('close').onclick=()=>$('modal').classList.remove('open');
 $('save').onclick=()=>{if(!last)return;last.toBlob(b=>{const a=document.createElement('a');a.href=window.URL.createObjectURL(b);a.download=(S.title||'하천_위성빽판').replace(/[\\/:*?"<>|]/g,'_')+'.png';document.body.appendChild(a);a.click();a.remove()},'image/png')};
 
