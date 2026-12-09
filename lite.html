@@ -64,10 +64,6 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
 <aside class="side">
   <h1>위성지도</h1>
   <p class="lead">위성·항공사진 위에 하천선·하천명·지점을 얹어 보고서용 배경도를 만듭니다. 지도는 브이월드 위성지도예요. 끌어서 이동, 휠로 확대·축소. 점선 틀 안이 출력 영역이에요.</p>
-  <div class="addr" style="margin:8px 0 4px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:12px;line-height:1.7">
-    <div style="display:flex;gap:6px;align-items:center"><b style="min-width:30px">집</b><a href="https://dlwotjd741-del.github.io/river-basemap/" target="_blank" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">dlwotjd741-del.github.io/river-basemap/</a><button type="button" data-copy="https://dlwotjd741-del.github.io/river-basemap/" style="padding:2px 8px;font-size:12px">복사</button></div>
-    <div style="display:flex;gap:6px;align-items:center"><b style="min-width:30px">회사</b><a href="https://raw.githack.com/dlwotjd741-del/river-basemap/main/index.html" target="_blank" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">raw.githack.com/dlwotjd741-del/river-basemap/main/index.html</a><button type="button" data-copy="https://raw.githack.com/dlwotjd741-del/river-basemap/main/index.html" style="padding:2px 8px;font-size:12px">복사</button></div>
-  </div>
 
   
 
@@ -293,7 +289,6 @@ const thLabels=(P,box,gap,sc=1)=>{const placed=[];if(!S.tLab)return placed;const
     else{const q=P(f.c);if(q[0]>m&&q[1]>m&&q[0]<bw-m&&q[1]<bh-m)cand={x:q[0],y:q[1],d:1,a:0}}
     if(!cand)continue;if(placed.some(p=>p.t===f.lab&&Math.hypot(p.x-cand.x,p.y-cand.y)<gap))continue;placed.push({t:f.lab,x:cand.x,y:cand.y,a:cand.a,col:thCol(f.L)})}
   return placed};
-document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{const u=b.dataset.copy;try{await navigator.clipboard.writeText(u)}catch(e){const t=document.createElement('textarea');t.value=u;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}const o=b.textContent;b.textContent='복사됨';setTimeout(()=>b.textContent=o,1200)});
 $('rclr').onclick=()=>{feats=[];$('rst').textContent='하천을 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('cclr').onclick=()=>{parcels=[];$('cst').textContent='지적도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('tclr').onclick=()=>{themes=[];$('tst').textContent='주제도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
