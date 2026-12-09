@@ -63,7 +63,7 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
   <h1>하천 위성빽판</h1>
   <p class="lead">카카오맵 스카이뷰 위에 하천선·하천명·지점을 얹어 보고서용 배경도를 만듭니다. 점선 틀 안이 출력 영역이에요.</p>
 
-  <section>
+  <section id="keySec">
     <h2>카카오 JavaScript 키</h2>
     <div class="flex"><input type="text" id="key" placeholder="JavaScript 키 붙여넣기" style="flex:3"><button id="keyGo">적용</button></div>
     <div class="status">카카오 개발자 콘솔 › 내 애플리케이션 › 앱 키의 <b>JavaScript 키</b>. 이 페이지 주소의 도메인이 플랫폼(Web)에 등록돼 있어야 해요.</div>
@@ -138,7 +138,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,items}))}catch(e)
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const diag=h=>{$('diag').innerHTML=h};
-$('key').value=FIXED_KEY||S.key;
+$('key').value=FIXED_KEY||S.key;if(FIXED_KEY)$('keySec').style.display='none';
 
 function setupMsg(extra){diag(`${extra?extra+'<br>':''}<b>카카오맵을 열려면</b><br>① developers.kakao.com › 내 애플리케이션 › 앱 키에서 <b>JavaScript 키</b>를 복사해 왼쪽에 넣고 적용<br>② 앱 설정 › 플랫폼 › Web에 이 페이지 도메인 등록: <code>${esc(location.origin==='null'||location.protocol==='file:'?'(파일로 연 상태: 등록 불가 → GitHub Pages나 localhost로 여세요)':location.origin)}</code>`)}
 $('keyGo').onclick=()=>{S.key=$('key').value.trim();save();location.reload()};
@@ -271,6 +271,8 @@ $('capEnd').onclick=()=>{document.body.classList.remove('cap');setTimeout(()=>{m
 
 /* ---------- PNG 출력 (현재 탭 캡처) ---------- */
 let last=null;
+const ES=(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+const isBlank=im=>{try{const t=document.createElement('canvas');t.width=t.height=8;const tg=t.getContext('2d');tg.drawImage(im,0,0,8,8);const d=tg.getImageData(0,0,8,8).data;let mn=[255,255,255],mx=[0,0,0];for(let i=0;i<d.length;i+=4)for(let c=0;c<3;c++){mn[c]=Math.min(mn[c],d[i+c]);mx[c]=Math.max(mx[c],d[i+c])}return mx.every((v,c)=>v-mn[c]<5)}catch(e){return false}};
 const VW=(z,x,y)=>`https://xdworld.vworld.kr/2d/Satellite/service/${z}/${x}/${y}.jpeg`;
 const merc=(lat,lng,z)=>{const n=256*2**z,q=lat*Math.PI/180;return[(lng+180)/360*n,(1-Math.log(Math.tan(q)+1/Math.cos(q))/Math.PI)/2*n]};
 function hqGeom(r){
@@ -283,17 +285,17 @@ function hqGeom(r){
 const loadImg=u=>new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=u});
 async function renderHQ(){
   await document.fonts.ready;
-  const r=frameRect(),G=hqGeom(r),{z,W,H,k}=G,[ox,oy]=G.a;
+  const r=frameRect(),G=hqGeom(r),{z,W,H,k}=G,ox=Math.round(G.a[0]),oy=Math.round(G.a[1]);
   const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#1b2327';g.fillRect(0,0,W,H);
   const x0=Math.floor(ox/256),x1=Math.floor((ox+W-1)/256),y0=Math.floor(oy/256),y1=Math.floor((oy+H-1)/256),jobs=[];
   for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)jobs.push([x,y]);
-  let done=0,fail=0;g.filter=filt();
+  let done=0,fail=0;
   for(let i=0;i<jobs.length;i+=24){
-    await Promise.all(jobs.slice(i,i+24).map(async([x,y])=>{let im=await loadImg(VW(z,x,y));if(!im)im=await loadImg(VW(z,x,y)+'?r=1');
+    await Promise.all(jobs.slice(i,i+24).map(async([x,y])=>{let im=await loadImg(VW(z,x,y));if(!im)im=await loadImg(VW(z,x,y)+'?r=1');if(!im||isBlank(im)){const e=await loadImg(ES(z,x,y));if(e)im=e}
       if(im)g.drawImage(im,x*256-ox,y*256-oy,256,256);else fail++;done++}));
     $('mst').textContent=`항공사진 받는 중 ${done}/${jobs.length}`;
   }
-  g.filter='none';
+  if(filt()!=='brightness(100%) saturate(100%) contrast(100%)'){const t=document.createElement('canvas');t.width=W;t.height=H;const tg=t.getContext('2d');tg.drawImage(c,0,0);g.clearRect(0,0,W,H);g.filter=filt();g.drawImage(t,0,0);g.filter='none'}
   const P=p=>{const m=merc(p[0],p[1],z);return[m[0]-ox,m[1]-oy]};
   const path=ll=>{g.beginPath();ll.forEach((p,i)=>{const q=P(p);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])})};
   g.lineCap=g.lineJoin='round';
