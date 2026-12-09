@@ -50,7 +50,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:
 .modal{position:fixed;inset:0;z-index:2000;background:rgba(5,10,12,.8);display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:12px}.modal.open{display:flex}
 .modal .pv{max-width:100%;max-height:calc(100vh - 140px);overflow:auto;background:#000;border-radius:6px}.modal canvas{display:block;max-width:min(100%,1400px);height:auto}.modal .flex{width:min(420px,100%)}
 /* 캡처 모드 */
-body.cap .side,body.cap .hint,body.cap .diag{display:none}body.cap .app{grid-template-columns:1fr}
+body.cap .side,body.cap .hint,body.cap .diag{display:none}body.shoot .frame{outline:none;box-shadow:none}body.shoot .capbar{display:none}body.cap .app{grid-template-columns:1fr}
 .capbar{display:none;position:fixed;z-index:1500;left:50%;top:10px;transform:translateX(-50%);background:#0f1d22;color:#fff;padding:8px 10px 8px 16px;border-radius:24px;font-size:13px;align-items:center;gap:10px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
 body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;background:#fff;color:#0f1d22;border:0}
 @media(max-width:820px){body{overflow:auto;height:auto}.app{grid-template-columns:1fr;height:auto}.mapwrap{height:62vh;order:-1}.side{border-right:0}}
@@ -111,13 +111,13 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
     <input type="text" data-k="sub" placeholder="부제 (예: 위치도 · 2026.12)" style="margin-top:6px">
     <div class="flex" style="margin-top:6px">
       <select data-k="ratio"><option value="1.4142">A4·A3 가로</option><option value="0.7071">A4·A3 세로</option><option value="1.7778">16:9</option><option value="1.3333">4:3</option><option value="1">정사각</option><option value="full">화면 전체</option></select>
-      <select data-k="scale"><option value="1">1배</option><option value="2">2배 (권장)</option></select>
+      
     </div>
     <div class="chk"><label><input type="checkbox" data-k="dTitle">제목</label><label><input type="checkbox" data-k="dNorth">방위표</label><label><input type="checkbox" data-k="dScale">축척</label><label><input type="checkbox" data-k="dLegend">범례</label><label><input type="checkbox" data-k="dCredit">출처</label></div>
     <div class="size" id="size"></div>
     <button class="pri" id="go">PNG로 저장</button>
     <button id="capGo" style="width:100%;margin-top:6px">캡처 모드 (화면 캡처용)</button>
-    <div class="status">PNG 저장이 막히면 캡처 모드로 전환해 <b>Win+Shift+S</b>로 틀 안을 잘라 쓰세요.</div>
+    <div class="status">누르면 공유 창이 떠요 → <b>이 탭</b> 선택 후 <b>공유</b>를 누르면 점선 틀 안이 PNG로 만들어집니다. 크게 뽑으려면 창을 최대화하세요.</div>
   </section>
 </aside>
 <div class="mapwrap" id="wrap">
@@ -185,7 +185,7 @@ const credit=()=>'영상: 카카오맵 · 하천: © OpenStreetMap 기여자';
 function updFrame(){
   const r=frameRect(),f=$('frame');Object.assign(f.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px',display:S.ratio==='full'?'none':'block'});
   const b=$('decoBox');Object.assign(b.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
-  $('size').textContent=`출력 크기 ${r.w*S.scale} × ${r.h*S.scale} px · 레벨 ${map.getLevel()} (화면 크기에 비례 — 크게 뽑으려면 창을 키우세요)`;
+  $('size').textContent=`출력 약 ${Math.round(r.w*devicePixelRatio)} × ${Math.round(r.h*devicePixelRatio)} px · 레벨 ${map.getLevel()} (출력 시 메뉴가 숨겨져 더 커짐)`;
   let h='';
   if(S.dTitle&&(S.title||S.sub))h+=`<div class="deco d-title"><b>${esc(S.title)}</b>${S.sub?`<i>${esc(S.sub)}</i>`:''}</div>`;
   if(S.dNorth)h+=`<svg class="deco d-north" viewBox="-24 -28 48 56"><circle cy="4" r="24" fill="rgba(255,255,255,.93)"/><path d="M0-12L-9 16L0 10Z" fill="#0f1d22"/><path d="M0-12L9 16L0 10Z" fill="#9aa8ad"/><text y="-15" text-anchor="middle" font-size="11" font-weight="900" fill="#0f1d22">N</text></svg>`;
@@ -279,57 +279,29 @@ K.event.addListener(map,'idle',()=>{const c=map.getCenter(),lv=map.getLevel();S.
 $('capGo').onclick=()=>{document.body.classList.add('cap');setMode('');setTimeout(()=>{map.relayout();updFrame()},50)};
 $('capEnd').onclick=()=>{document.body.classList.remove('cap');setTimeout(()=>{map.relayout();updFrame()},50)};
 
-/* ---------- PNG 출력 ---------- */
-const loadImg=u=>new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=u});
-async function render(){
-  await document.fonts.ready;const r=frameRect(),f=+S.scale,W=r.w*f,H=r.h*f,mr=$('map').getBoundingClientRect();
-  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.scale(f,f);g.translate(-r.x,-r.y);
-  g.fillStyle='#1b2327';g.fillRect(r.x,r.y,r.w,r.h);
-  const imgs=[...document.querySelectorAll('#map img')].filter(im=>/daumcdn|kakao/.test(im.src)&&im.complete&&im.naturalWidth).map(im=>{const b=im.getBoundingClientRect();return{src:im.src,x:b.left-mr.left,y:b.top-mr.top,w:b.width,h:b.height,sky:/skyview/.test(im.src)}})
-    .filter(t=>t.x<r.x+r.w&&t.x+t.w>r.x&&t.y<r.y+r.h&&t.y+t.h>r.y);
-  $('mst').textContent='지도 타일 모으는 중…';
-  const got=await Promise.all(imgs.map(t=>loadImg(t.src+(t.src.includes('?')?'&':'?')+'cors=1').then(im=>({...t,im}))));
-  const fail=got.filter(t=>!t.im).length;
-  if(fail&&fail===got.length)throw new Error('CORS');
-  for(const t of got)if(t.sky&&t.im){g.filter=filt();g.drawImage(t.im,t.x,t.y,t.w,t.h)}
-  g.filter='none';for(const t of got)if(!t.sky&&t.im)g.drawImage(t.im,t.x,t.y,t.w,t.h);
-  const path=ll=>{g.beginPath();ll.forEach((p,i)=>{const q=pt(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])})};
-  g.lineCap=g.lineJoin='round';
-  for(const k of['water','stream','canal','river'])for(const ft of feats){if(ft.kind!==k||!on(k))continue;path(ft.ll);
-    if(k==='water'){g.globalAlpha=.35;g.fillStyle=S.color;g.fill();g.globalAlpha=1}else{g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=wOf(k)+2;g.stroke();g.strokeStyle=S.color;g.lineWidth=wOf(k);g.stroke()}}
-  const halo=(t,x,y,size,ang=0)=>{g.save();g.translate(x,y);g.rotate(ang*Math.PI/180);g.font=`700 ${size}px "Noto Sans KR",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineWidth=size*.3;g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(t,0,0);g.fillStyle='#fff';g.fillText(t,0,0);g.restore()};
-  if(S.names)for(const a of anchors())halo(a.name,a.x,a.y,S.fs,a.ang);
-  for(const it of items){
-    if(it.t==='arrow'){const A=pt(...it.a),B=pt(...it.b),ang=Math.atan2(B[1]-A[1],B[0]-A[0]);g.beginPath();g.moveTo(...A);g.lineTo(...B);g.strokeStyle='rgba(0,0,0,.4)';g.lineWidth=7;g.stroke();g.strokeStyle='#facc15';g.lineWidth=4;g.stroke();
-      g.save();g.translate(...B);g.rotate(ang);g.beginPath();g.moveTo(6,0);g.lineTo(-12,-9);g.lineTo(-8,0);g.lineTo(-12,9);g.closePath();g.fillStyle='#facc15';g.fill();g.restore()}
-    else if(it.t==='pt'){const q=pt(...it.p);g.beginPath();g.arc(q[0],q[1],13,0,7);g.fillStyle='#ef4444';g.fill();g.lineWidth=2;g.strokeStyle='#fff';g.stroke();g.font='700 11px "Noto Sans KR"';g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(it.text,q[0],q[1]+.5)}
-    else{const q=pt(...it.p);halo(it.text,q[0],q[1],S.ls)}}
-  /* 장식 */
-  g.setTransform(f,0,0,f,0,0);const Wd=r.w,Hd=r.h,pad=14;g.textAlign='left';g.textBaseline='alphabetic';
-  const box=(x,y,w,h)=>{g.fillStyle='rgba(255,255,255,.93)';g.beginPath();g.roundRect(x,y,w,h,6);g.fill()};
-  if(S.dTitle&&(S.title||S.sub)){g.font='900 22px "Noto Sans KR"';const w1=g.measureText(S.title).width;g.font='13px "Noto Sans KR"';const w2=g.measureText(S.sub).width;
-    box(pad,pad,Math.max(w1,w2)+28,S.sub?62:46);g.fillStyle='#0f1d22';g.font='900 22px "Noto Sans KR"';g.fillText(S.title,pad+14,pad+31);if(S.sub){g.fillStyle='#4a5d63';g.font='13px "Noto Sans KR"';g.fillText(S.sub,pad+14,pad+52)}}
-  if(S.dNorth){const cx=Wd-pad-24,cy=pad+28;g.beginPath();g.arc(cx,cy+4,24,0,7);g.fillStyle='rgba(255,255,255,.93)';g.fill();
-    g.beginPath();g.moveTo(cx,cy-12);g.lineTo(cx-9,cy+16);g.lineTo(cx,cy+10);g.closePath();g.fillStyle='#0f1d22';g.fill();g.beginPath();g.moveTo(cx,cy-12);g.lineTo(cx+9,cy+16);g.lineTo(cx,cy+10);g.closePath();g.fillStyle='#9aa8ad';g.fill();
-    g.font='900 11px "Noto Sans KR"';g.fillStyle='#0f1d22';g.textAlign='center';g.fillText('N',cx,cy-15);g.textAlign='left'}
-  if(S.dCredit){const t=credit();g.font='10px "Noto Sans KR"';const w=g.measureText(t).width;g.fillStyle='rgba(255,255,255,.8)';g.fillRect(Wd-w-12,Hd-16,w+12,16);g.fillStyle='#333';g.fillText(t,Wd-w-6,Hd-4)}
-  if(S.dScale){const s=scaleInfo(r,Wd*.2),x=pad+14,y=Hd-pad-12;box(pad,Hd-pad-34,s.len+28,34);
-    for(let i=0;i<4;i++){g.fillStyle=i%2?'#fff':'#0f1d22';g.fillRect(x+s.len/4*i,y,s.len/4,5)}g.strokeStyle='#0f1d22';g.lineWidth=1;g.strokeRect(x,y,s.len,5);
-    g.font='700 10px "Noto Sans KR"';g.fillStyle='#0f1d22';g.textAlign='center';g.fillText('0',x,y-4);g.fillText(s.lab(s.m/2),x+s.len/2,y-4);g.fillText(s.lab(s.m),x+s.len,y-4);g.textAlign='left'}
-  if(S.dLegend){const L2=legendRows();if(L2.length){const rh=20,bw=130,bh=L2.length*rh+16,bx=Wd-pad-bw,by=Hd-(S.dCredit?26:14)-bh;box(bx,by,bw,bh);
-    L2.forEach((l,i)=>{const yy=by+8+rh*i+rh/2,x=bx+12;
-      if(l[0]==='line'){g.strokeStyle=S.color;g.lineWidth=l[2];g.beginPath();g.moveTo(x,yy);g.lineTo(x+26,yy);g.stroke()}
-      else if(l[0]==='area'){g.globalAlpha=.55;g.fillStyle=S.color;g.fillRect(x,yy-6,26,12);g.globalAlpha=1}
-      else if(l[0]==='pt'){g.beginPath();g.arc(x+13,yy,6,0,7);g.fillStyle='#ef4444';g.fill()}
-      else{g.strokeStyle='#d4a90a';g.lineWidth=3;g.beginPath();g.moveTo(x,yy);g.lineTo(x+20,yy);g.stroke();g.beginPath();g.moveTo(x+27,yy);g.lineTo(x+18,yy-5);g.lineTo(x+18,yy+5);g.fillStyle='#d4a90a';g.fill()}
-      g.fillStyle='#0f1d22';g.font='12px "Noto Sans KR"';g.textBaseline='middle';g.fillText(l[1],x+36,yy);g.textBaseline='alphabetic'})}}
-  c.toDataURL();/* 오염 검사 */
-  $('mst').textContent=fail?`타일 ${fail}개를 받지 못해 빈 칸이 있어요. 캡처 모드를 쓰는 게 나을 수 있어요.`:`${W} × ${H} px`;
-  return c}
-let last=null;
-$('go').onclick=async()=>{$('modal').classList.add('open');$('pv').innerHTML='';$('go').disabled=true;last=null;
-  try{last=await render();$('pv').appendChild(last)}catch(e){$('mst').innerHTML='카카오 타일이 이미지 저장을 허용하지 않아 PNG로 못 만들었어요.<br><b>캡처 모드</b>로 전환해 화면 캡처로 저장해 주세요.'}
-  $('go').disabled=false};
+/* ---------- PNG 출력 (현재 탭 캡처) ---------- */
+let last=null;const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function shoot(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)throw new Error('nosupport');
+  const stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser'},audio:false,preferCurrentTab:true,selfBrowserSurface:'include',surfaceSwitching:'exclude'});
+  try{
+    document.body.classList.add('cap','shoot');setMode('');await sleep(60);map.relayout();updFrame();
+    const v=document.createElement('video');v.srcObject=stream;v.muted=true;v.playsInline=true;await v.play();
+    for(let i=0;i<40&&!v.videoWidth;i++)await sleep(50);
+    await sleep(1400);
+    const r=$('decoBox').getBoundingClientRect(),sx=v.videoWidth/innerWidth,sy=v.videoHeight/innerHeight;
+    if(Math.abs(sx-sy)/sx>.06)throw new Error('wrongtab');
+    const c=document.createElement('canvas');c.width=Math.round(r.width*sx);c.height=Math.round(r.height*sy);
+    c.getContext('2d').drawImage(v,r.left*sx,r.top*sy,r.width*sx,r.height*sy,0,0,c.width,c.height);
+    return c;
+  }finally{stream.getTracks().forEach(t=>t.stop());document.body.classList.remove('cap','shoot');await sleep(60);map.relayout();updFrame()}
+}
+$('go').onclick=async()=>{$('go').disabled=true;last=null;$('pv').innerHTML='';
+  try{last=await shoot();$('pv').appendChild(last);$('mst').textContent=`${last.width} × ${last.height} px`}
+  catch(e){$('mst').innerHTML=e.message==='nosupport'?'이 브라우저는 탭 캡처를 지원하지 않아요. 크롬이나 엣지(PC)에서 열어 주세요. 지금은 <b>캡처 모드</b>를 써 주세요.'
+    :e.message==='wrongtab'?'다른 창이 선택됐어요. 공유 창에서 <b>이 탭</b>을 골라 다시 시도해 주세요.'
+    :'공유가 취소됐어요. 다시 눌러 공유 창에서 <b>이 탭 → 공유</b>를 선택하세요.'}
+  $('modal').classList.add('open');$('go').disabled=false};
 $('close').onclick=()=>$('modal').classList.remove('open');
 $('save').onclick=()=>{if(!last)return;last.toBlob(b=>{const a=document.createElement('a');a.href=window.URL.createObjectURL(b);a.download=(S.title||'하천_위성빽판').replace(/[\\/:*?"<>|]/g,'_')+'.png';document.body.appendChild(a);a.click();a.remove()},'image/png')};
 
