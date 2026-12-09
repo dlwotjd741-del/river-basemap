@@ -109,6 +109,17 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
   </section>
 
   <section>
+    <h2>연속주제도</h2>
+    <div class="chk"><label><input type="checkbox" data-k="t_LT_C_WKMSTRM"><b style="color:#22d3ee">■</b>하천망(국가·지방)</label><label><input type="checkbox" data-k="t_LT_C_UD801"><b style="color:#f43f5e">■</b>개발제한구역</label><label><input type="checkbox" data-k="t_LT_C_UQ111"><b style="color:#fb923c">■</b>도시지역</label><label><input type="checkbox" data-k="t_LT_C_UQ112"><b style="color:#a3e635">■</b>관리지역</label><label><input type="checkbox" data-k="t_LT_C_UQ113"><b style="color:#4ade80">■</b>농림지역</label><label><input type="checkbox" data-k="t_LT_C_UQ114"><b style="color:#c084fc">■</b>자연환경보전</label></div>
+    <button id="tload" style="width:100%">현재 화면 주제도 불러오기</button>
+    <div class="status" id="tst">브이월드 연속주제도를 가져옵니다. 체크한 항목만 불러와요.</div>
+    <div class="chk"><label><input type="checkbox" data-k="tOn">주제도 표시</label><label><input type="checkbox" data-k="tLab">이름 표시</label></div>
+    <label class="row">경계선 굵기<input type="range" min="0.5" max="6" step="0.5" data-k="tw"></label>
+    <label class="row">면 채우기<input type="range" min="0" max="60" data-k="tfa"></label>
+    <label class="row">이름 크기<input type="range" min="8" max="24" data-k="tfs"></label>
+  </section>
+
+  <section>
     <h2>표기 추가</h2>
     <div class="modes" id="modes"><button data-m="">이동</button><button data-m="label">글자</button><button data-m="pt">지점</button><button data-m="arrow">흐름방향</button></div>
     <input type="text" id="newText" value="○○교" placeholder="새 글자 내용">
@@ -145,7 +156,7 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
 /* GitHub Pages에 올릴 때 키를 여기 넣어 두면 입력 없이 바로 열립니다 */
 const FIXED_KEY='56cd6a050aa6b8ae139f7609e3640b31';
 const KEY='riverBaseKakao.v1';
-const D={key:'',hybrid:false,district:false,bright:100,sat:100,contrast:100,dark:0,kRiver:true,kStream:true,kCanal:true,kWater:true,color:'#38bdf8',wRiver:5,wStream:2,names:true,streamNames:false,fs:16,ls:15,title:'○○천 위성 배경도',sub:'',ratio:'1.4142',cOn:true,cLab:false,ccol:'#ffe14d',cw:1,cfs:11,mul:'6000',outW:6000,src:'auto',_v:2,scale:'2',dTitle:true,dNorth:true,dScale:true,dLegend:true,dCredit:true,view:[37.5172,127.0473,4]};
+const D={key:'',hybrid:false,district:false,bright:100,sat:100,contrast:100,dark:0,kRiver:true,kStream:true,kCanal:true,kWater:true,color:'#38bdf8',wRiver:5,wStream:2,names:true,streamNames:false,fs:16,ls:15,title:'○○천 위성 배경도',sub:'',ratio:'1.4142',cOn:true,cLab:false,ccol:'#ffe14d',cw:1,cfs:11,tOn:true,tLab:true,tw:2,tfa:20,tfs:12,t_LT_C_WKMSTRM:true,t_LT_C_UD801:true,mul:'6000',outW:6000,src:'auto',_v:2,scale:'2',dTitle:true,dNorth:true,dScale:true,dLegend:true,dCredit:true,view:[37.5172,127.0473,4]};
 let S={...D},items=[];
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S={...D,...s.S,_v:2};if(!s.S._v){S.dark=0;S.contrast=100};if(!['3000','6000','10000','max'].includes(S.mul))S.mul='6000';items=s.items||[]}}catch(e){}
 S.src='vworld';if(!S.outH)S.outH=Math.round((+S.outW||6000)/(+S.ratio||1.4142));const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,items}))}catch(e){}};
@@ -243,13 +254,42 @@ async function loadParcels(a,b){
       if(!rings.length)continue;let sx=0,sy=0;for(const c of rings[0]){sx+=c[0];sy+=c[1]}out.push({rings,j:(f.properties&&f.properties.jibun)||'',c:[sx/rings[0].length,sy/rings[0].length]})}
     $('cst').textContent=`지적도 불러오는 중… ${out.length}필지`;if(page>=+r.page.total)break}
   return out}
-let cShapes=[];
+let cShapes=[],tShapes=[];
+function drawThemes(){tShapes.forEach(s=>s.setMap(null));tShapes=[];
+  for(const f of thVis()){const col=thCol(f.L);
+    if(f.poly)for(const p of f.polys)tShapes.push(new K.Polygon({map,path:p.map(r=>r.map(c=>LL(c[0],c[1]))),strokeColor:col,strokeOpacity:1,strokeWeight:S.tw,fillColor:col,fillOpacity:S.tfa/100,zIndex:0}));
+    else for(const r of f.parts)tShapes.push(new K.Polyline({map,path:r.map(c=>LL(c[0],c[1])),strokeColor:col,strokeOpacity:1,strokeWeight:S.tw,zIndex:0}))}
+  const pj=map.getProjection();
+  for(const l of thLabels(c=>{const p=pj.containerPointFromCoords(LL(c[0],c[1]));return[p.x,p.y]},null,250))tShapes.push(new K.CustomOverlay({map,position:pj.coordsFromContainerPoint(new K.Point(l.x,l.y)),xAnchor:.5,yAnchor:.5,zIndex:2,content:`<div class="clab" style="font-size:${S.tfs}px;color:${l.col}">${esc(l.t)}</div>`}))}
 function drawParcels(){cShapes.forEach(s=>s.setMap(null));cShapes=[];if(!S.cOn)return;
   for(const p of parcels)for(const ring of p.rings)cShapes.push(new K.Polyline({map,path:ring.map(c=>LL(c[0],c[1])),strokeColor:S.ccol,strokeOpacity:1,strokeWeight:S.cw,zIndex:1}));
   if(S.cLab&&parcels.length<=1500)for(const p of parcels)cShapes.push(new K.CustomOverlay({map,position:LL(p.c[0],p.c[1]),xAnchor:.5,yAnchor:.5,zIndex:2,content:`<div class="clab" style="font-size:${S.cfs}px">${esc(p.j)}</div>`}))}
 $('cload').onclick=async()=>{if(map.getLevel()>4){$('cst').textContent='범위가 너무 넓어요. 레벨 4 이하로 더 확대한 뒤 눌러 주세요.';return}$('cload').disabled=true;
   try{const b=map.getBounds();parcels=await loadParcels(b.getSouthWest(),b.getNorthEast());$('cst').textContent=`지적도 ${parcels.length}필지 불러옴`+(S.cLab&&parcels.length>1500?' · 필지가 많아 화면에선 지번을 생략해요(저장 이미지엔 들어가요)':'');drawParcels();updFrame()}catch(e){$('cst').textContent='지적도 불러오기 실패: '+e.message}
   $('cload').disabled=false};
+const TH=[['LT_C_WKMSTRM','하천망','#22d3ee'],['LT_C_UD801','개발제한구역','#f43f5e'],['LT_C_UQ111','도시지역','#fb923c'],['LT_C_UQ112','관리지역','#a3e635'],['LT_C_UQ113','농림지역','#4ade80'],['LT_C_UQ114','자연환경보전지역','#c084fc']];
+const thCol=L=>(TH.find(t=>t[0]===L)||[])[2]||'#fff',thName=L=>(TH.find(t=>t[0]===L)||[])[1]||L;
+let themes=[];
+async function loadTheme(L,a,b){
+  const box=`${a.getLng()},${a.getLat()},${b.getLng()},${b.getLat()}`,out=[],dom=encodeURIComponent(location.hostname||'dlwotjd741-del.github.io');
+  for(let page=1;page<=10;page++){
+    const d=await jsonp(`https://api.vworld.kr/req/data?service=data&request=GetFeature&data=${L}&key=${VKEY}&domain=${dom}&geomFilter=BOX(${box})&crs=EPSG:4326&format=json&size=1000&page=${page}&geometry=true&attribute=true`);
+    const r=d&&d.response;if(!r)throw new Error('응답 없음');if(r.status==='NOT_FOUND')break;if(r.status!=='OK')throw new Error((r.error&&r.error.text)||r.status);
+    for(const f of r.result.featureCollection.features){const g=f.geometry;if(!g)continue;const t=g.type,pr=f.properties||{},poly=/Polygon/.test(t);let polys;
+      if(t==='Polygon')polys=[g.coordinates];else if(t==='MultiPolygon')polys=g.coordinates;else if(t==='LineString')polys=[[g.coordinates]];else if(t==='MultiLineString')polys=[g.coordinates];else continue;
+      polys=polys.map(p=>p.map(r=>r.map(c=>[c[1],c[0]])));const parts=polys.flat();if(!parts.length)continue;let c;
+      if(poly){let sx=0,sy=0;for(const q of parts[0]){sx+=q[0];sy+=q[1]}c=[sx/parts[0].length,sy/parts[0].length]}else{const lp=parts.reduce((m,p)=>p.length>m.length?p:m);c=lp[lp.length>>1]}
+      out.push({L,poly,polys,parts,lab:pr.riv_nm||pr.uname||'',c})}
+    $('tst').textContent=`${thName(L)} 불러오는 중… ${out.length}개`;if(page>=+r.page.total)break}
+  return out}
+async function loadThemes(a,b){const Ls=TH.filter(t=>S['t_'+t[0]]).map(t=>t[0]);if(!Ls.length){$('tst').textContent='불러올 주제도를 하나 이상 체크해 주세요.';return}
+  const all=[],miss=[];for(const L of Ls){try{all.push(...await loadTheme(L,a,b))}catch(e){miss.push(thName(L)+': '+e.message)}}
+  themes=all;$('tst').textContent='불러옴 · '+Ls.map(L=>thName(L)+' '+all.filter(f=>f.L===L).length).join(' · ')+(miss.length?' / 실패 '+miss.join(', '):'')}
+const thVis=()=>S.tOn?themes.filter(f=>S['t_'+f.L]):[];
+const thLabels=(P,box,gap)=>{const placed=[];if(!S.tLab)return placed;for(const f of thVis()){if(!f.lab)continue;const q=P(f.c);if(box&&(q[0]<-50||q[1]<-50||q[0]>box[0]+50||q[1]>box[1]+50))continue;if(placed.some(p=>p.t===f.lab&&Math.hypot(p.x-q[0],p.y-q[1])<gap))continue;placed.push({t:f.lab,x:q[0],y:q[1],col:thCol(f.L)})}return placed};
+$('tload').onclick=async()=>{if(map.getLevel()>7){$('tst').textContent='범위가 너무 넓어요. 레벨 7 이하로 확대한 뒤 눌러 주세요.';return}$('tload').disabled=true;
+  try{const b=map.getBounds();await loadThemes(b.getSouthWest(),b.getNorthEast());drawThemes();updFrame()}catch(e){$('tst').textContent='주제도 불러오기 실패: '+e.message}
+  $('tload').disabled=false};
 
 /* ---------- 사용자 표기 ---------- */
 let mode='',pend=null,pendOv=null,itemOv=[];
@@ -295,9 +335,9 @@ document.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;
   el.addEventListener(el.type==='text'?'input':'input',()=>{S[k]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;save();
     if(['hybrid','district','bright','sat','contrast','dark'].includes(k))applyBase();
     if(['kRiver','kStream','kCanal','kWater','color','wRiver','wStream','names','streamNames','fs'].includes(k))drawRivers();
-    if(k==='ls')drawItems();if(['cOn','cLab','ccol','cw','cfs'].includes(k))drawParcels();updFrame()})});
+    if(k==='ls')drawItems();if(['cOn','cLab','ccol','cw','cfs'].includes(k))drawParcels();if(k.startsWith('t_')||['tOn','tLab','tw','tfa','tfs'].includes(k))drawThemes();updFrame()})});
 let lastLv=map.getLevel();
-K.event.addListener(map,'idle',()=>{const c=map.getCenter(),lv=map.getLevel();S.view=[c.getLat(),c.getLng(),lv];save();if(lv!==lastLv){lastLv=lv;drawLabels();drawItems()}updFrame()});
+K.event.addListener(map,'idle',()=>{const c=map.getCenter(),lv=map.getLevel();S.view=[c.getLat(),c.getLng(),lv];save();if(lv!==lastLv){lastLv=lv;drawLabels();drawItems();if(themes.length)drawThemes()}updFrame()});
 
 /* ---------- 캡처 모드 ---------- */
 
@@ -332,11 +372,13 @@ async function renderHQ(){
   if(filt()!=='brightness(100%) saturate(100%) contrast(100%)'){const t=document.createElement('canvas');t.width=W;t.height=H;const tg=t.getContext('2d');tg.drawImage(c,0,0);g.clearRect(0,0,W,H);g.filter=filt();g.drawImage(t,0,0);g.filter='none'}
   const P=p=>{const m=merc(p[0],p[1],z);return[m[0]-ox,m[1]-oy]};
   const path=ll=>{g.beginPath();ll.forEach((p,i)=>{const q=P(p);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])})};
+  if(thVis().length){g.save();g.lineJoin=g.lineCap='round';g.lineWidth=S.tw*k;for(const f of thVis()){const col=thCol(f.L);g.beginPath();for(const r of f.parts){r.forEach((c,i)=>{const q=P(c);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});if(f.poly)g.closePath()}if(f.poly&&S.tfa>0){g.globalAlpha=S.tfa/100;g.fillStyle=col;g.fill('evenodd');g.globalAlpha=1}g.strokeStyle=col;g.stroke()}g.restore()}
   if(S.cOn&&parcels.length){g.save();g.strokeStyle=S.ccol;g.lineWidth=S.cw*k;g.lineJoin='round';g.beginPath();for(const p of parcels)for(const ring of p.rings){ring.forEach((c,i)=>{const q=P(c);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.closePath()}g.stroke();g.restore()}
   g.lineCap=g.lineJoin='round';
   for(const kd of['water','stream','canal','river'])for(const ft of feats){if(ft.kind!==kd||!on(kd))continue;path(ft.ll);
     if(kd==='water'){g.globalAlpha=.35;g.fillStyle=S.color;g.fill();g.globalAlpha=1}else{g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=(wOf(kd)+2)*k;g.stroke();g.strokeStyle=S.color;g.lineWidth=wOf(kd)*k;g.stroke()}}
-  const halo=(t,x,y,size,ang=0)=>{g.save();g.translate(x,y);g.rotate(ang*Math.PI/180);g.font=`700 ${size}px "Noto Sans KR",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=size*.3;g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(t,0,0);g.fillStyle='#fff';g.fillText(t,0,0);g.restore()};
+  const halo=(t,x,y,size,ang=0,col='#fff')=>{g.save();g.translate(x,y);g.rotate(ang*Math.PI/180);g.font=`700 ${size}px "Noto Sans KR",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=size*.3;g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(t,0,0);g.fillStyle=col;g.fillText(t,0,0);g.restore()};
+  for(const l of thLabels(P,[W,H],250*k))halo(l.t,l.x,l.y,S.tfs*k,0,l.col);
   if(S.cOn&&S.cLab)for(const p of parcels){const q=P(p.c);if(q[0]>-50&&q[1]>-50&&q[0]<W+50&&q[1]<H+50)halo(p.j,q[0],q[1],S.cfs*k)}
   if(S.names)for(const a of anchors(P))halo(a.name,a.x,a.y,S.fs*k,a.ang);
   for(const it of items){
