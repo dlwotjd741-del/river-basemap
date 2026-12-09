@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>하천 위성빽판 (파일 버전)</title>
+<title>하천 위성빽판</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f7f8,#0d1417);--panel:light-dark(#ffffff,#141e22);--ink:light-dark(#0f1d22,#e3eef1);--mute:light-dark(#5b6d73,#8fa3a9);--line:light-dark(#dde5e8,#24343a);--acc:#0b8fc4;--acc2:light-dark(#e6f5fb,#0f2d3a);--f:none}
@@ -63,13 +63,13 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
 <div class="app">
 <aside class="side">
   <h1>하천 위성빽판</h1>
-  <p class="lead">위성·항공사진 위에 하천선·하천명·지점을 얹어 보고서용 배경도를 만듭니다. 인터넷 주소 없이 이 파일만으로 열려요. 지도는 끌어서 이동, 휠로 확대·축소. 점선 틀 안이 출력 영역이에요.</p>
+  <p class="lead">위성·항공사진 위에 하천선·하천명·지점을 얹어 보고서용 배경도를 만듭니다. 지도는 브이월드 위성지도예요. 끌어서 이동, 휠로 확대·축소. 점선 틀 안이 출력 영역이에요.</p>
 
   
 
   <section>
     <h2>위치 찾기</h2>
-    <form id="sf" class="flex"><input type="search" id="q" placeholder="예: 탄천, 양재천, 서초구 양재동" style="flex:3"><button>검색</button></form>
+    <form id="sf" class="flex"><input type="search" id="q" placeholder="예: 양재천, 서초구 양재동, 양재동 1" style="flex:3"><button>검색</button></form>
     <ul class="results" id="res"></ul>
   </section>
 
@@ -179,7 +179,7 @@ function drawTiles(){
     im.style.left=Math.round(x*256-t[0])+'px';im.style.top=Math.round(y*256-t[1])+'px';
   }
   for(const [k,im] of tileEls)if(!want.has(k)){im.remove();tileEls.delete(k)}
-  $('attr').textContent=(useV?'영상 © 국토교통부 브이월드':'영상 © Esri, Maxar')+' · 하천 © OpenStreetMap';
+  $('attr').textContent=(useV?'영상 © 국토교통부 브이월드':'영상 © Esri, Maxar')+' · 하천 © OpenStreetMap · 검색 브이월드';
 }
 let raf=0;const render=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;drawTiles();drawOverlay();updFrame()})};
 function setView(lat,lng,z){M.lat=Math.max(-85,Math.min(85,lat));M.lng=lng;if(z!=null)M.z=Math.min(19,Math.max(5,z));S.view=[M.lat,M.lng,M.z];save();render()}
@@ -316,12 +316,16 @@ $('items').addEventListener('click',e=>{const d=e.target.dataset.d;if(d!=null){i
 $('clr').onclick=()=>{const b=$('clr');if(items.length&&b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 모두 지웁니다';setTimeout(()=>{b.dataset.sure='';b.textContent='표기 전체 지우기'},2500);return}
   items=[];save();drawItems();b.dataset.sure='';b.textContent='표기 전체 지우기'};
 
-/* ---------- 검색 (OpenStreetMap) ---------- */
+/* ---------- 검색 (브이월드) ---------- */
 $('sf').onsubmit=async e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;$('res').innerHTML='<li>검색 중…</li>';
-  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=7&accept-language=ko&countrycodes=kr&q='+encodeURIComponent(q));const d=await r.json();
-    $('res').innerHTML=d.length?d.map((x,i)=>`<li data-i="${i}">${esc(x.display_name.split(',').slice(0,2).join(','))}<small>${esc(x.display_name)}</small></li>`).join(''):'<li>결과 없음 · 하천명이나 동 이름으로 검색해 보세요</li>';
-    $('res').onclick=ev=>{const li=ev.target.closest('li');if(!li||li.dataset.i==null)return;const x=d[li.dataset.i];setView(+x.lat,+x.lon,16);$('res').innerHTML=''};
-  }catch(err){$('res').innerHTML='<li>검색 실패 · 회사망에서 nominatim.openstreetmap.org가 막혔을 수 있어요. 지도를 직접 끌어 이동하세요.</li>'}};
+  const base=`https://api.vworld.kr/req/search?service=search&request=search&version=2.0&crs=EPSG:4326&page=1&format=json&errorformat=json&key=${VKEY}&domain=${encodeURIComponent(location.hostname||'dlwotjd741-del.github.io')}&query=${encodeURIComponent(q)}`;
+  const get=u=>jsonp(u).then(d=>(d&&d.response&&d.response.result&&d.response.result.items)||[]).catch(()=>null);
+  const [dist,place,parc,road]=await Promise.all([get(base+'&type=district&category=L4&size=3'),get(base+'&type=place&size=8'),get(base+'&type=address&category=parcel&size=3'),get(base+'&type=address&category=road&size=3')]);
+  if(!dist&&!place&&!parc&&!road){$('res').innerHTML='<li>검색 실패 · 회사망에서 api.vworld.kr이 막혔을 수 있어요. 지도를 직접 끌어 이동하세요.</li>';return}
+  const d=[...(dist||[]).map(x=>({t:x.title,s:'행정구역',x:x.point.x,y:x.point.y,z:15})),...(place||[]).map(x=>({t:x.title,s:(x.category||'')+' · '+((x.address&&(x.address.road||x.address.parcel))||''),x:x.point.x,y:x.point.y,z:16})),
+    ...(parc||[]).map(x=>({t:x.address.parcel,s:'지번 · '+(x.address.road||''),x:x.point.x,y:x.point.y,z:18})),...(road||[]).map(x=>({t:x.address.road,s:'도로명 · '+(x.address.parcel||''),x:x.point.x,y:x.point.y,z:18}))];
+  $('res').innerHTML=d.length?d.map((x,i)=>`<li data-i="${i}">${esc(x.t)}<small>${esc(x.s)}</small></li>`).join(''):'<li>결과 없음 · 하천명, 동 이름, 지번으로 검색해 보세요</li>';
+  $('res').onclick=ev=>{const li=ev.target.closest('li');if(!li||li.dataset.i==null)return;const x=d[li.dataset.i];setView(+x.y,+x.x,x.z);$('res').innerHTML=''}};
 
 /* ---------- 컨트롤 ---------- */
 document.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;
