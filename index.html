@@ -110,7 +110,6 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
     <div class="flex">
       <select data-k="mul"><option value="3000">가로 3000px 이상</option><option value="6000">가로 6000px 이상 (권장)</option><option value="10000">가로 10000px 이상 (인쇄용)</option><option value="max">최고 (사진 원본 19레벨)</option></select><select data-k="ratio"><option value="1.4142">A4·A3 가로</option><option value="0.7071">A4·A3 세로</option><option value="1.7778">16:9</option><option value="1.3333">4:3</option><option value="1">정사각</option><option value="full">화면 전체</option></select>
     </div>
-    <select data-k="src" style="margin-top:6px"><option value="auto">사진: 자동 (넓은 범위 Esri · 확대 시 브이월드)</option><option value="vworld">사진: 브이월드 항공사진</option><option value="esri">사진: Esri 위성사진</option></select>
     <div class="size" id="size"></div>
     <button class="pri" id="go">PNG로 저장</button>
     <div class="status">점선 틀 안을 위성·항공사진 원본으로 다시 그려 PNG로 만들어요. 사진과 하천 표기만 들어갑니다.</div>
@@ -135,7 +134,7 @@ const KEY='riverBaseKakao.v1';
 const D={key:'',hybrid:false,district:false,bright:100,sat:100,contrast:100,dark:0,kRiver:true,kStream:true,kCanal:true,kWater:true,color:'#38bdf8',wRiver:5,wStream:2,names:true,streamNames:false,fs:16,ls:15,title:'○○천 위성 배경도',sub:'',ratio:'1.4142',mul:'6000',src:'auto',_v:2,scale:'2',dTitle:true,dNorth:true,dScale:true,dLegend:true,dCredit:true,view:[37.5172,127.0473,4]};
 let S={...D},items=[];
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S={...D,...s.S,_v:2};if(!s.S._v){S.dark=0;S.contrast=100};if(!['3000','6000','10000','max'].includes(S.mul))S.mul='6000';items=s.items||[]}}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,items}))}catch(e){}};
+S.src='vworld';const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,items}))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const diag=h=>{$('diag').innerHTML=h};
@@ -292,7 +291,7 @@ async function renderHQ(){
   for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)jobs.push([x,y]);
   let done=0,fail=0;const useV=S.src==='vworld'||(S.src==='auto'&&z>=15),A=useV?VW:ES,B=useV?ES:VW;
   for(let i=0;i<jobs.length;i+=24){
-    await Promise.all(jobs.slice(i,i+24).map(async([x,y])=>{let im=await loadImg(A(z,x,y));if(!im)im=await loadImg(A(z,x,y)+'?r=1');if(!im||isBlank(im)){const e=await loadImg(B(z,x,y));if(e)im=e}
+    await Promise.all(jobs.slice(i,i+24).map(async([x,y])=>{let im=await loadImg(A(z,x,y));if(!im)im=await loadImg(A(z,x,y)+'?r=1');
       if(im)g.drawImage(im,x*256-ox,y*256-oy,256,256);else fail++;done++}));
     $('mst').textContent=`항공사진 받는 중 ${done}/${jobs.length}`;
   }
