@@ -108,7 +108,7 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
   <section>
     <h2>출력</h2>
     <div class="flex">
-      <select data-k="mul"><option value="1">표준 화질</option><option value="2">고화질 (권장)</option><option value="4">초고화질 (인쇄용)</option><option value="max">최고 (항공사진 원본 해상도)</option></select><select data-k="ratio"><option value="1.4142">A4·A3 가로</option><option value="0.7071">A4·A3 세로</option><option value="1.7778">16:9</option><option value="1.3333">4:3</option><option value="1">정사각</option><option value="full">화면 전체</option></select>
+      <select data-k="mul"><option value="3000">가로 3000px 이상</option><option value="6000">가로 6000px 이상 (권장)</option><option value="10000">가로 10000px 이상 (인쇄용)</option><option value="max">최고 (사진 원본 19레벨)</option></select><select data-k="ratio"><option value="1.4142">A4·A3 가로</option><option value="0.7071">A4·A3 세로</option><option value="1.7778">16:9</option><option value="1.3333">4:3</option><option value="1">정사각</option><option value="full">화면 전체</option></select>
     </div>
     <select data-k="src" style="margin-top:6px"><option value="auto">사진: 자동 (넓은 범위 Esri · 확대 시 브이월드)</option><option value="vworld">사진: 브이월드 항공사진</option><option value="esri">사진: Esri 위성사진</option></select>
     <div class="size" id="size"></div>
@@ -125,16 +125,16 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
 </div>
 </div>
 <div class="prog" id="prog"></div><div class="capbar"><span>점선 틀 안을 캡처하세요 (Win+Shift+S · Mac: ⌘+Shift+4)</span><button id="capEnd">돌아가기</button></div>
-<div class="modal" id="modal"><div class="pv" id="pv"></div><div class="flex"><button class="pri" id="save">PNG 파일 받기</button><button id="close">닫기</button></div><div class="status" id="mst" style="color:#cfe"></div></div>
+<div class="modal" id="modal"><div class="pv" id="pv"></div><div class="flex"><button class="pri" id="save">PNG 받기</button><button id="saveJ">JPG 받기 (용량 작음)</button><button id="close">닫기</button></div><div class="status" id="mst" style="color:#cfe"></div></div>
 
 <script>
 {
 /* GitHub Pages에 올릴 때 키를 여기 넣어 두면 입력 없이 바로 열립니다 */
 const FIXED_KEY='56cd6a050aa6b8ae139f7609e3640b31';
 const KEY='riverBaseKakao.v1';
-const D={key:'',hybrid:false,district:false,bright:100,sat:100,contrast:100,dark:0,kRiver:true,kStream:true,kCanal:true,kWater:true,color:'#38bdf8',wRiver:5,wStream:2,names:true,streamNames:false,fs:16,ls:15,title:'○○천 위성 배경도',sub:'',ratio:'1.4142',mul:'2',src:'auto',_v:2,scale:'2',dTitle:true,dNorth:true,dScale:true,dLegend:true,dCredit:true,view:[37.5172,127.0473,4]};
+const D={key:'',hybrid:false,district:false,bright:100,sat:100,contrast:100,dark:0,kRiver:true,kStream:true,kCanal:true,kWater:true,color:'#38bdf8',wRiver:5,wStream:2,names:true,streamNames:false,fs:16,ls:15,title:'○○천 위성 배경도',sub:'',ratio:'1.4142',mul:'6000',src:'auto',_v:2,scale:'2',dTitle:true,dNorth:true,dScale:true,dLegend:true,dCredit:true,view:[37.5172,127.0473,4]};
 let S={...D},items=[];
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S={...D,...s.S,_v:2};if(!s.S._v){S.dark=0;S.contrast=100};items=s.items||[]}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S={...D,...s.S,_v:2};if(!s.S._v){S.dark=0;S.contrast=100};if(!['3000','6000','10000','max'].includes(S.mul))S.mul='6000';items=s.items||[]}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,items}))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -278,7 +278,7 @@ const VW=(z,x,y)=>`https://xdworld.vworld.kr/2d/Satellite/service/${z}/${x}/${y}
 const merc=(lat,lng,z)=>{const n=256*2**z,q=lat*Math.PI/180;return[(lng+180)/360*n,(1-Math.log(Math.tan(q)+1/Math.cos(q))/Math.PI)/2*n]};
 function hqGeom(r){
   const nw=toLL(r.x,r.y),se=toLL(r.x+r.w,r.y+r.h),z0=Math.log2(r.w*360/((se.getLng()-nw.getLng())*256));
-  let z=S.mul==='max'?19:Math.min(19,Math.round(z0+Math.log2(+S.mul)+Math.log2(devicePixelRatio||1)));
+  let z=S.mul==='max'?19:Math.max(3,Math.min(19,Math.ceil(Math.log2(+S.mul*360/((se.getLng()-nw.getLng())*256)))));
   const size=zz=>{const a=merc(nw.getLat(),nw.getLng(),zz),b=merc(se.getLat(),se.getLng(),zz);return{a,W:Math.round(b[0]-a[0]),H:Math.round(b[1]-a[1])}};
   let g=size(z);while(z>6&&g.W*g.H>120e6){z--;g=size(z)}
   return{z,...g,k:g.W/r.w};
@@ -316,7 +316,8 @@ $('go').onclick=async()=>{$('go').disabled=true;last=null;$('pv').innerHTML='';$
   try{last=await renderHQ();$('pv').appendChild(last)}catch(e){$('mst').textContent='만들기 실패: '+e.message}
   $('go').disabled=false};
 $('close').onclick=()=>$('modal').classList.remove('open');
-$('save').onclick=()=>{if(!last)return;last.toBlob(b=>{const a=document.createElement('a');a.href=window.URL.createObjectURL(b);a.download=(S.title||'하천_위성빽판').replace(/[\\/:*?"<>|]/g,'_')+'.png';document.body.appendChild(a);a.click();a.remove()},'image/png')};
+const dl=(type,ext,q)=>{if(!last)return;$('mst').textContent='파일 만드는 중…';last.toBlob(b=>{const a=document.createElement('a');a.href=window.URL.createObjectURL(b);a.download='하천_위성빽판_'+last.width+'x'+last.height+'.'+ext;document.body.appendChild(a);a.click();a.remove();$('mst').textContent=`${last.width} × ${last.height} px · ${(b.size/1048576).toFixed(1)}MB`},type,q)};
+$('save').onclick=()=>dl('image/png','png');$('saveJ').onclick=()=>dl('image/jpeg','jpg',.92);
 
 applyBase();drawItems();updFrame();setMode('');diag('');
 }
