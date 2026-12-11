@@ -106,7 +106,7 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
 
   <section>
     <h2>연속주제도</h2>
-    <div class="chk"><label><input type="checkbox" data-k="t_LT_C_WKMSTRM"><b style="color:#22d3ee">■</b>하천망(국가·지방)</label><label><input type="checkbox" data-k="t_LT_C_UD801"><b style="color:#f43f5e">■</b>개발제한구역</label><label><input type="checkbox" data-k="t_LT_C_UQ111"><b style="color:#fb923c">■</b>도시지역</label><label><input type="checkbox" data-k="t_LT_C_UQ112"><b style="color:#a3e635">■</b>관리지역</label><label><input type="checkbox" data-k="t_LT_C_UQ113"><b style="color:#4ade80">■</b>농림지역</label><label><input type="checkbox" data-k="t_LT_C_UQ114"><b style="color:#c084fc">■</b>자연환경보전</label></div>
+    <div class="chk"><label><input type="checkbox" data-k="t_LT_C_WKMSTRM"><b style="color:#22d3ee">■</b>하천망(국가·지방)</label><label><input type="checkbox" data-k="t_LT_C_UD801"><b style="color:#f43f5e">■</b>개발제한구역</label><label><input type="checkbox" data-k="t_LT_C_UQ111"><b style="color:#fb923c">■</b>도시지역</label><label><input type="checkbox" data-k="t_LT_C_UQ112"><b style="color:#a3e635">■</b>관리지역</label><label><input type="checkbox" data-k="t_LT_C_UQ113"><b style="color:#4ade80">■</b>농림지역</label><label><input type="checkbox" data-k="t_LT_C_UQ114"><b style="color:#c084fc">■</b>자연환경보전</label><label><input type="checkbox" data-k="t_LT_C_ADSIGG_INFO"><b style="color:#ffffff;text-shadow:0 0 1px #000">■</b>시군구</label><label><input type="checkbox" data-k="t_LT_C_ADEMD_INFO"><b style="color:#f472b6">■</b>읍면동</label><label><input type="checkbox" data-k="t_LT_C_ADRI_INFO"><b style="color:#94a3b8">■</b>리</label></div>
     <div class="flex"><button id="tload" style="flex:3">현재 화면 주제도 불러오기</button><button id="tclr">지우기</button></div>
     <div class="status" id="tst">브이월드 연속주제도를 가져옵니다. 체크한 항목만 불러와요.</div>
     <div class="chk"><label><input type="checkbox" data-k="tOn">주제도 표시</label><label><input type="checkbox" data-k="tLab">이름 표시</label></div>
@@ -135,6 +135,9 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
     <div class="presets" id="presets"><button data-w="1920,1080">FHD</button><button data-w="3840,2160">4K</button><button data-w="3508,2480">A4 300dpi</button><button data-w="4961,3508">A3 300dpi</button><button data-w="max">사진 최대</button><button data-w="swap">가로↔세로</button></div>
     <div class="size" id="size"></div>
     <button class="pri" id="go">PNG로 저장</button>
+    <div class="flex" style="margin-top:6px"><button id="dxf">DXF 받기 (CAD)</button><button id="wld">위치파일 (.pgw/.jgw)</button></div>
+    <label class="row"><span style="flex:1">CAD 좌표계</span><select id="crs" style="padding:5px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px"><option value="auto">자동 (지역에 맞춤)</option><option value="5185">서부원점 EPSG:5185</option><option value="5186">중부원점 EPSG:5186</option><option value="5187">동부원점 EPSG:5187</option><option value="5188">동해원점 EPSG:5188</option></select></label>
+    <div class="status" id="dst">DXF: 저장 영역 틀·지적선·지번·하천·주제도를 레이어별로 담아요. 위치파일: PNG/JPG를 CAD에서 같은 좌표에 맞춰 깔 때 써요.</div>
     <div class="status">점선 틀 안(위 체크박스로 보기)을 위성·항공사진 원본으로 다시 그려 PNG로 만들어요. 사진과 하천 표기만 들어갑니다.</div>
   </section>
 </aside>
@@ -263,7 +266,8 @@ async function loadParcels(a,b){
 $('cload').onclick=async()=>{if(M.z<16){$('cst').textContent='범위가 너무 넓어요. 16레벨 이상으로 더 확대한 뒤 눌러 주세요.';return}$('cload').disabled=true;
   try{parcels=await loadParcels(toLL(0,Hd()),toLL(Wd(),0));$('cst').textContent=`지적도 ${parcels.length}필지 불러옴`;render()}catch(e){$('cst').textContent='지적도 불러오기 실패: '+e.message}
   $('cload').disabled=false};
-const TH=[['LT_C_WKMSTRM','하천망','#22d3ee'],['LT_C_UD801','개발제한구역','#f43f5e'],['LT_C_UQ111','도시지역','#fb923c'],['LT_C_UQ112','관리지역','#a3e635'],['LT_C_UQ113','농림지역','#4ade80'],['LT_C_UQ114','자연환경보전지역','#c084fc']];
+const TH=[['LT_C_WKMSTRM','하천망','#22d3ee'],['LT_C_UD801','개발제한구역','#f43f5e'],['LT_C_UQ111','도시지역','#fb923c'],['LT_C_UQ112','관리지역','#a3e635'],['LT_C_UQ113','농림지역','#4ade80'],['LT_C_UQ114','자연환경보전지역','#c084fc'],['LT_C_ADSIGG_INFO','시군구','#ffffff'],['LT_C_ADEMD_INFO','읍면동','#f472b6'],['LT_C_ADRI_INFO','리','#94a3b8']];
+const thFill=L=>L.startsWith('LT_C_AD')?0:S.tfa/100;
 const thCol=L=>(TH.find(t=>t[0]===L)||[])[2]||'#fff',thName=L=>(TH.find(t=>t[0]===L)||[])[1]||L;
 let themes=[];
 async function loadTheme(L,a,b){
@@ -275,7 +279,7 @@ async function loadTheme(L,a,b){
       if(t==='Polygon')polys=[g.coordinates];else if(t==='MultiPolygon')polys=g.coordinates;else if(t==='LineString')polys=[[g.coordinates]];else if(t==='MultiLineString')polys=[g.coordinates];else continue;
       polys=polys.map(p=>p.map(r=>r.map(c=>[c[1],c[0]])));const parts=polys.flat();if(!parts.length)continue;let c;
       if(poly){let sx=0,sy=0;for(const q of parts[0]){sx+=q[0];sy+=q[1]}c=[sx/parts[0].length,sy/parts[0].length]}else{const lp=parts.reduce((m,p)=>p.length>m.length?p:m);c=lp[lp.length>>1]}
-      out.push({L,poly,polys,parts,lab:pr.riv_nm||pr.uname||'',c})}
+      out.push({L,poly,polys,parts,lab:pr.riv_nm||pr.uname||pr.li_kor_nm||pr.emd_kor_nm||pr.sig_kor_nm||'',c})}
     $('tst').textContent=`${thName(L)} 불러오는 중… ${out.length}개`;if(page>=+r.page.total)break}
   return out}
 async function loadThemes(a,b){const Ls=TH.filter(t=>S['t_'+t[0]]).map(t=>t[0]);if(!Ls.length){$('tst').textContent='불러올 주제도를 하나 이상 체크해 주세요.';return}
@@ -287,8 +291,49 @@ const thLabels=(P,box,gap,sc=1)=>{const placed=[];if(!S.tLab)return placed;const
     if(f.poly){for(const pg of f.polys){const cl=pg.map(r=>clipRing(r.map(c=>P(c)),m,m,bw-m,bh-m)).filter(r=>r.length>2);if(!cl.length||cl[0].length<3)continue;
         const [x,y,d]=polylabel(cl,2*sc,250);if(d<=0)continue;if(!cand||d>cand.d)cand={x,y,d,a:f.L==='LT_C_WKMSTRM'?axisAng(cl[0]):0}}}
     else{const q=P(f.c);if(q[0]>m&&q[1]>m&&q[0]<bw-m&&q[1]<bh-m)cand={x:q[0],y:q[1],d:1,a:0}}
-    if(!cand)continue;if(placed.some(p=>p.t===f.lab&&Math.hypot(p.x-cand.x,p.y-cand.y)<gap))continue;placed.push({t:f.lab,x:cand.x,y:cand.y,a:cand.a,col:thCol(f.L)})}
+    if(!cand)continue;if(placed.some(p=>p.t===f.lab&&Math.hypot(p.x-cand.x,p.y-cand.y)<gap))continue;placed.push({t:f.lab,x:cand.x,y:cand.y,a:cand.a,col:thCol(f.L),L:f.L})}
   return placed};
+
+/* ---------- CAD 내보내기 (DXF · 위치파일) ---------- */
+const TMP={5185:125,5186:127,5187:129,5188:131};
+try{const v=localStorage.getItem('riverBaseCRS');if(v)$('crs').value=v}catch(e){}
+$('crs').onchange=()=>{try{localStorage.setItem('riverBaseCRS',$('crs').value)}catch(e){}};
+const crsFor=lng=>{const v=$('crs').value;if(v!=='auto')return+v;return lng<126?5185:lng<128?5186:lng<130?5187:5188};
+function tm(lat,lng,code){const a=6378137,f=1/298.257222101,e2=2*f-f*f,ep2=e2/(1-e2),lat0=38*Math.PI/180,lon0=TMP[code]*Math.PI/180;
+  const Mf=q=>a*((1-e2/4-3*e2*e2/64-5*e2**3/256)*q-(3*e2/8+3*e2*e2/32+45*e2**3/1024)*Math.sin(2*q)+(15*e2*e2/256+45*e2**3/1024)*Math.sin(4*q)-(35*e2**3/3072)*Math.sin(6*q));
+  const q=lat*Math.PI/180,sn=Math.sin(q),cs=Math.cos(q),t=Math.tan(q),N=a/Math.sqrt(1-e2*sn*sn),T=t*t,C=ep2*cs*cs,A=(lng*Math.PI/180-lon0)*cs;
+  const x=N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep2)*A**5/120);
+  const y=Mf(q)-Mf(lat0)+N*t*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep2)*A**6/720);
+  return[200000+x,600000+y]}
+const dxfStr=t=>String(t).replace(/[\r\n]/g,' ').replace(/[^\x20-\x7e]/g,ch=>'\\U+'+ch.codePointAt(0).toString(16).toUpperCase().padStart(4,'0'));
+const ACI={FRAME:7,PARCEL:2,JIBUN:2,RIVER_RIVER:4,RIVER_STREAM:4,RIVER_CANAL:4,RIVER_WATER:5,RIVER_NAME:4,LT_C_WKMSTRM:5,LT_C_UD801:1,LT_C_UQ111:30,LT_C_UQ112:3,LT_C_UQ113:3,LT_C_UQ114:6,LT_C_ADSIGG_INFO:7,LT_C_ADEMD_INFO:6,LT_C_ADRI_INFO:8};
+const saveText=(txt,name,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()};
+function buildDXF(){
+  const r=frameRect(),c0=toLL(r.x+r.w/2,r.y+r.h/2),code=crsFor(c0.getLng()),P=(la,ln)=>tm(la,ln,code),mS=mpp(c0.getLat(),M.z),E=[],lay=new Set(['FRAME']),f3=v=>v.toFixed(3);
+  const pl=(ly,pts,closed)=>{if(pts.length<2)return;lay.add(ly);E.push('0','POLYLINE','8',ly,'66','1','70',closed?'1':'0','10','0','20','0','30','0');for(const q of pts)E.push('0','VERTEX','8',ly,'10',f3(q[0]),'20',f3(q[1]),'30','0');E.push('0','SEQEND','8',ly)};
+  const tx=(ly,q,h,t,rot=0)=>{if(!t||!(h>0))return;lay.add(ly);E.push('0','TEXT','8',ly,'10',f3(q[0]),'20',f3(q[1]),'30','0','40',f3(h),'1',dxfStr(t),'50',rot.toFixed(2),'7','KOR','72','1','11',f3(q[0]),'21',f3(q[1]),'31','0','73','2')};
+  const sc=(x,y)=>{const l=toLL(x,y);return P(l.getLat(),l.getLng())};
+  pl('FRAME',[sc(r.x,r.y),sc(r.x+r.w,r.y),sc(r.x+r.w,r.y+r.h),sc(r.x,r.y+r.h)],true);
+  let n=0;
+  if(S.cOn&&parcels.length){for(const p of parcels){for(const ring of p.rings)pl('PARCEL',ring.map(c=>P(c[0],c[1])),true);n++}
+    if(S.cLab)for(const p of parcels){if(!p.j)continue;const h=Math.min(S.cfs*mS,2*p.r/(Math.max(2,[...p.j].length)*0.62));if(h<0.1)continue;tx('JIBUN',P(p.c[0],p.c[1]),h,p.j)}}
+  for(const f of feats){if(!on(f.kind))continue;pl('RIVER_'+f.kind.toUpperCase(),f.ll.map(c=>P(c[0],c[1])),f.kind==='water')}
+  if(S.names)for(const a of anchors())tx('RIVER_NAME',sc(a.x,a.y),S.fs*mS,a.name,-a.ang);
+  for(const f of thVis())for(const ring of f.parts)pl(f.L,ring.map(c=>P(c[0],c[1])),f.poly);
+  for(const l of thLabels(c=>pt(c[0],c[1]),[Wd(),Hd()],250))tx(l.L+'_TXT',sc(l.x,l.y),S.tfs*mS,l.t,-(l.a||0));
+  const H=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$INSUNITS','70','6','0','ENDSEC',
+    '0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB',
+    '0','TABLE','2','LAYER','70',String(lay.size)];
+  for(const ly of lay)H.push('0','LAYER','2',ly,'70','0','62',String(ACI[ly]||ACI[ly.replace(/_TXT$/,'')]||7),'6','CONTINUOUS');
+  H.push('0','ENDTAB','0','TABLE','2','STYLE','70','1','0','STYLE','2','KOR','70','0','40','0.0','41','1.0','50','0.0','71','0','42','2.5','3','malgun.ttf','4','','0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES');
+  const all=H.concat(E,['0','ENDSEC','0','EOF']);
+  return{txt:all.join('\r\n')+'\r\n',code,layers:lay.size,ents:E.length}}
+$('dxf').onclick=()=>{try{const d=buildDXF();saveText(d.txt,`위성지도_EPSG${d.code}.dxf`,'application/dxf');$('dst').textContent=`DXF 저장 · EPSG:${d.code} (${({5185:'서부',5186:'중부',5187:'동부',5188:'동해'})[d.code]}원점) · 레이어 ${d.layers}개 · 단위 m`}catch(e){$('dst').textContent='DXF 만들기 실패: '+e.message}};
+$('wld').onclick=()=>{const r=frameRect(),c0=toLL(r.x+r.w/2,r.y+r.h/2),code=crsFor(c0.getLng()),W=Math.round(+S.outW||6000),Hh=Math.round(+S.outH||4243);
+  const sc=(x,y)=>{const l=toLL(x,y);return tm(l.getLat(),l.getLng(),code)},tl=sc(r.x,r.y),tr=sc(r.x+r.w,r.y),bl=sc(r.x,r.y+r.h);
+  const A=(tr[0]-tl[0])/W,D=(tr[1]-tl[1])/W,B=(bl[0]-tl[0])/Hh,Ee=(bl[1]-tl[1])/Hh,txt=[A,D,B,Ee,tl[0]+A/2+B/2,tl[1]+D/2+Ee/2].map(v=>v.toFixed(10)).join('\r\n')+'\r\n',base='하천_위성빽판_'+W+'x'+Hh;
+  saveText(txt,base+'.pgw','text/plain');setTimeout(()=>saveText(txt,base+'.jgw','text/plain'),400);
+  $('dst').textContent=`위치파일 저장 · ${base}.pgw/.jgw · EPSG:${code} · 픽셀당 ${Math.hypot(A,D).toFixed(3)}m. 같은 출력 크기로 받은 PNG/JPG와 같은 폴더에 두세요.`};
 $('rclr').onclick=()=>{feats=[];$('rst').textContent='하천을 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('cclr').onclick=()=>{parcels=[];$('cst').textContent='지적도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('tclr').onclick=()=>{themes=[];$('tst').textContent='주제도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
@@ -301,7 +346,7 @@ let dragItem=null;
 function drawOverlay(){
   const d=ll=>ll.map((p,i)=>{const q=pt(p[0],p[1]);return(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}).join('');
   let svg='';
-  for(const f of thVis()){const col=thCol(f.L);let pd='';for(const r of f.parts)pd+=d(r)+(f.poly?'Z':'');svg+=f.poly?`<path d="${pd}" fill="${col}" fill-opacity="${S.tfa/100}" fill-rule="evenodd" stroke="${col}" stroke-width="${S.tw}" stroke-linejoin="round"/>`:`<path d="${pd}" fill="none" stroke="${col}" stroke-width="${S.tw}" stroke-linecap="round" stroke-linejoin="round"/>`}
+  for(const f of thVis()){const col=thCol(f.L);let pd='';for(const r of f.parts)pd+=d(r)+(f.poly?'Z':'');svg+=f.poly?`<path d="${pd}" fill="${col}" fill-opacity="${thFill(f.L)}" fill-rule="evenodd" stroke="${col}" stroke-width="${S.tw}" stroke-linejoin="round"/>`:`<path d="${pd}" fill="none" stroke="${col}" stroke-width="${S.tw}" stroke-linecap="round" stroke-linejoin="round"/>`}
   if(S.cOn&&parcels.length){let pd='';for(const p of parcels)for(const ring of p.rings)pd+=d(ring)+'Z';svg+=`<path d="${pd}" fill="none" stroke="${S.ccol}" stroke-width="${S.cw}" stroke-linejoin="round"/>`}
   for(const k of['water','stream','canal','river'])for(const f of feats){if(f.kind!==k||!on(k))continue;
     if(k==='water')svg+=`<path d="${d(f.ll)}Z" fill="${S.color}" fill-opacity=".35"/>`;
@@ -386,7 +431,7 @@ async function renderHQ(){
   if(filt()!=='brightness(100%) saturate(100%) contrast(100%)'){const t=document.createElement('canvas');t.width=W;t.height=H;const tg=t.getContext('2d');tg.drawImage(c,0,0);g.clearRect(0,0,W,H);g.filter=filt();g.drawImage(t,0,0);g.filter='none'}
   const P=p=>{const m=merc(p[0],p[1],z);return[m[0]-ox,m[1]-oy]};
   const path=ll=>{g.beginPath();ll.forEach((p,i)=>{const q=P(p);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])})};
-  if(thVis().length){g.save();g.lineJoin=g.lineCap='round';g.lineWidth=S.tw*k;for(const f of thVis()){const col=thCol(f.L);g.beginPath();for(const r of f.parts){r.forEach((c,i)=>{const q=P(c);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});if(f.poly)g.closePath()}if(f.poly&&S.tfa>0){g.globalAlpha=S.tfa/100;g.fillStyle=col;g.fill('evenodd');g.globalAlpha=1}g.strokeStyle=col;g.stroke()}g.restore()}
+  if(thVis().length){g.save();g.lineJoin=g.lineCap='round';g.lineWidth=S.tw*k;for(const f of thVis()){const col=thCol(f.L);g.beginPath();for(const r of f.parts){r.forEach((c,i)=>{const q=P(c);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});if(f.poly)g.closePath()}if(f.poly&&thFill(f.L)>0){g.globalAlpha=thFill(f.L);g.fillStyle=col;g.fill('evenodd');g.globalAlpha=1}g.strokeStyle=col;g.stroke()}g.restore()}
   if(S.cOn&&parcels.length){g.save();g.strokeStyle=S.ccol;g.lineWidth=S.cw*k;g.lineJoin='round';g.beginPath();for(const p of parcels)for(const ring of p.rings){ring.forEach((c,i)=>{const q=P(c);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.closePath()}g.stroke();g.restore()}
   g.lineCap=g.lineJoin='round';
   for(const kd of['water','stream','canal','river'])for(const ft of feats){if(ft.kind!==kd||!on(kd))continue;path(ft.ll);
