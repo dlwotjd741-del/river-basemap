@@ -645,13 +645,12 @@ $('save').onclick=()=>dl('image/png','png');$('saveJ').onclick=()=>dl('image/jpe
 diag('지도 불러오는 중…');applyBase();drawItems();setMode('');
 }
 
-/* 제목 클릭으로 접기·펼치기 (상태 기억) */
-(()=>{let F={};try{F=JSON.parse(localStorage.getItem('wsmapFold')||'{}')}catch(e){}
-  const sv=()=>{try{localStorage.setItem('wsmapFold',JSON.stringify(F))}catch(e){}};
-  document.querySelectorAll('.side section>h2').forEach(h=>{const k='s:'+h.textContent.trim(),sec=h.parentElement;if(F[k])sec.classList.add('fold');
-    h.title='눌러서 접기·펼치기';h.addEventListener('click',()=>{F[k]=sec.classList.toggle('fold');sv()})});
-  document.querySelectorAll('.tg').forEach(t=>{const k='g:'+t.textContent.trim();if(F[k])t.classList.add('fold');
-    t.title='눌러서 접기·펼치기';t.addEventListener('click',()=>{F[k]=t.classList.toggle('fold');sv()})})})();
+/* 제목 클릭으로 접기·펼치기 (열 때마다 전부 접힌 상태로 시작) */
+(()=>{
+  document.querySelectorAll('.side section>h2').forEach(h=>{const sec=h.parentElement;sec.classList.add('fold');
+    h.title='눌러서 펼치기·접기';h.addEventListener('click',()=>sec.classList.toggle('fold'))});
+  document.querySelectorAll('.tg').forEach(t=>{t.classList.add('fold');
+    t.title='눌러서 펼치기·접기';t.addEventListener('click',()=>t.classList.toggle('fold'))})})();
 </script>
 </body>
 </html>
