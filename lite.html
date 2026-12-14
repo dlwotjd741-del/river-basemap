@@ -195,7 +195,7 @@ const ES=(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Im
 const VW=(z,x,y)=>`https://xdworld.vworld.kr/2d/Satellite/service/${z}/${x}/${y}.jpeg`;
 const merc=(lat,lng,z)=>{const n=256*2**z,q=lat*Math.PI/180;return[(lng+180)/360*n,(1-Math.log(Math.tan(q)+1/Math.cos(q))/Math.PI)/2*n]};
 const unmerc=(x,y,z)=>{const n=256*2**z,k=Math.PI-2*Math.PI*y/n;return[180/Math.PI*Math.atan(Math.sinh(k)),x/n*360-180]};
-const M={lat:S.view[0],lng:S.view[1],z:Math.min(19,Math.max(5,Math.round(S.view[2])))};
+const M={lat:S.view[0],lng:((S.view[1]+180)%360+360)%360-180,z:Math.min(19,Math.max(5,Math.round(S.view[2])))};
 const mapEl=$('map'),Wd=()=>mapEl.clientWidth,Hd=()=>mapEl.clientHeight;
 const TL=()=>{const c=merc(M.lat,M.lng,M.z);return[c[0]-Wd()/2,c[1]-Hd()/2]};
 const pt=(lat,lng)=>{const m=merc(lat,lng,M.z),t=TL();return[m[0]-t[0],m[1]-t[1]]};
@@ -214,7 +214,8 @@ function drawTiles(){
   $('attr').textContent=(useV?'영상 © 국토교통부 브이월드':'영상 © Esri, Maxar')+' · 하천 © OpenStreetMap · 검색 브이월드';
 }
 let raf=0;const render=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;drawTiles();drawOverlay();updFrame()})};
-function setView(lat,lng,z){M.lat=Math.max(-85,Math.min(85,lat));M.lng=lng;if(z!=null)M.z=Math.min(19,Math.max(5,z));S.view=[M.lat,M.lng,M.z];save();render()}
+const wrapLng=v=>((v+180)%360+360)%360-180;
+function setView(lat,lng,z){M.lat=Math.max(-85,Math.min(85,lat));M.lng=wrapLng(lng);if(z!=null)M.z=Math.min(19,Math.max(5,z));S.view=[M.lat,M.lng,M.z];save();render()}
 function zoomAt(dz,x=Wd()/2,y=Hd()/2){const nz=Math.min(19,Math.max(5,M.z+dz));if(nz===M.z)return;const l=toLL(x,y),c=merc(l.getLat(),l.getLng(),nz),[a,b]=unmerc(c[0]-(x-Wd()/2),c[1]-(y-Hd()/2),nz);setView(a,b,nz)}
 $('zin').onclick=()=>zoomAt(1);$('zout').onclick=()=>zoomAt(-1);
 mapEl.addEventListener('wheel',e=>{e.preventDefault();const r=mapEl.getBoundingClientRect();if(Math.abs(e.deltaY)<4)return;zoomAt(e.deltaY<0?1:-1,e.clientX-r.left,e.clientY-r.top)},{passive:false});
@@ -222,7 +223,7 @@ mapEl.addEventListener('dblclick',e=>{const r=mapEl.getBoundingClientRect();zoom
 let drag=null;
 mapEl.addEventListener('pointerdown',e=>{if(e.target.closest('.ulab,.upt'))return;drag={x:e.clientX,y:e.clientY,c:merc(M.lat,M.lng,M.z),moved:false};mapEl.setPointerCapture(e.pointerId)});
 mapEl.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4){drag.moved=true;mapEl.classList.add('drag')}
-  if(drag.moved){const[a,b]=unmerc(drag.c[0]-dx,drag.c[1]-dy,M.z);M.lat=a;M.lng=b;render()}});
+  if(drag.moved){const[a,b]=unmerc(drag.c[0]-dx,drag.c[1]-dy,M.z);M.lat=a;M.lng=wrapLng(b);render()}});
 mapEl.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;mapEl.classList.remove('drag');
   if(d.moved){S.view=[M.lat,M.lng,M.z];save();return}const r=mapEl.getBoundingClientRect();onMapClick(toLL(e.clientX-r.left,e.clientY-r.top))});
 new ResizeObserver(render).observe($('wrap'));
