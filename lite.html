@@ -135,7 +135,7 @@ label.row>span{white-space:nowrap}
     <div class="flex"><button id="tload" style="flex:3">현재 화면 주제도 불러오기</button><button id="tclr">지우기</button></div>
     <div class="flex" style="margin-top:6px"><input id="rzName" type="text" placeholder="하천 이름 (예: 연초천)" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;padding:6px 8px;font-size:13px"><button id="rzAll">하천구역 전체</button></div>
     <div class="status" id="tst">브이월드 연속주제도를 가져옵니다. 체크한 항목만 불러와요.</div>
-    <div class="chk"><label><input type="checkbox" data-k="tOn">주제도 표시</label><label><input type="checkbox" data-k="tLab">이름 표시</label></div>
+    <div class="chk"><label><input type="checkbox" data-k="tOn">주제도 표시</label><label><input type="checkbox" data-k="tLab">이름 표시</label><label title="필지 경계선 없이 하천구역 바깥 테두리만 · 채우기 없음"><input type="checkbox" data-k="rzLine">하천구역 테두리선만</label></div>
     <label class="row">경계선 굵기<input type="range" min="0.5" max="6" step="0.5" data-k="tw"></label>
     <label class="row">면 채우기<input type="range" min="0" max="60" data-k="tfa"></label>
     <label class="row">이름 크기<input type="range" min="8" max="24" data-k="tfs"></label>
@@ -375,7 +375,23 @@ async function loadTheme(L,a,b){
 async function loadThemes(a,b){const Ls=TH.filter(t=>S['t_'+t[0]]).map(t=>t[0]);if(!Ls.length){$('tst').textContent='불러올 주제도를 하나 이상 체크해 주세요.';return}
   const all=[],miss=[];for(const L of Ls){try{all.push(...await loadTheme(L,a,b))}catch(e){miss.push(thName(L)+': '+e.message)}}
   themes=all;$('tst').textContent='불러옴 · '+Ls.map(L=>thName(L)+' '+all.filter(f=>f.L===L).length).join(' · ')+(miss.length?' / 실패 '+miss.join(', '):'')}
-const thVis=()=>S.tOn?themes.filter(f=>S['t_'+f.L]):[];
+/* 하천구역 필지들을 합쳐 바깥 테두리선만: 두 필지가 같이 쓰는 변은 지우고 남은 변을 이어 붙임 */
+let rzCache={src:null,n:-1,f:null};
+function rzDissolve(fs){const K=q=>q[0].toFixed(7)+','+q[1].toFixed(7),E=new Map(),pt={};
+  for(const f of fs)for(const ring of f.parts){const n=ring.length-(K(ring[0])===K(ring[ring.length-1])?1:0);
+    for(let i=0;i<n;i++){const a=ring[i],b=ring[(i+1)%n],ka=K(a),kb=K(b);if(ka===kb)continue;pt[ka]=a;pt[kb]=b;const k=ka<kb?ka+'|'+kb:kb+'|'+ka;E.set(k,(E.get(k)||0)+1)}}
+  const adj=new Map(),link=(x,y)=>{if(!adj.has(x))adj.set(x,[]);adj.get(x).push(y)};let left=0;
+  for(const[k,c]of E){if(c!==1)continue;const[x,y]=k.split('|');link(x,y);link(y,x);left++}
+  const used=new Set(),ek=(x,y)=>x<y?x+'|'+y:y+'|'+x,lines=[];
+  const walk=st=>{const L=[st];let cur=st;for(;;){const nx=(adj.get(cur)||[]).find(y=>!used.has(ek(cur,y)));if(!nx)break;used.add(ek(cur,nx));L.push(nx);cur=nx;if(nx===st)break}return L};
+  for(const[x,ys]of adj)if(ys.length%2)for(const y of ys)if(!used.has(ek(x,y))){const L=walk(x);if(L.length>1)lines.push(L)}
+  for(const[x,ys]of adj)for(const y of ys)if(!used.has(ek(x,y))){const L=walk(x);if(L.length>1)lines.push(L)}
+  const parts=lines.map(L=>L.map(k=>pt[k]));let sx=0,sy=0,n=0;for(const r of parts)for(const q of r){sx+=q[0];sy+=q[1];n++}
+  return{L:'RIVZONE',poly:false,polys:[parts],parts,lab:'',c:[sx/(n||1),sy/(n||1)]}}
+const thVis=()=>{if(!S.tOn)return[];const v=themes.filter(f=>S['t_'+f.L]);if(!S.rzLine)return v;
+  const rz=v.filter(f=>f.L==='RIVZONE'&&f.poly);if(!rz.length)return v;
+  if(rzCache.src!==themes||rzCache.n!==rz.length)rzCache={src:themes,n:rz.length,f:rzDissolve(rz)};
+  return v.filter(f=>!(f.L==='RIVZONE'&&f.poly)).concat([rzCache.f])};
 const thLabels=(P,box,gap,sc=1)=>{const placed=[];if(!S.tLab)return placed;const m=20*sc,[bw,bh]=box;
   for(const f of thVis()){if(!f.lab)continue;let cand=null;
     if(f.poly){for(const pg of f.polys){const cl=pg.map(r=>clipRing(r.map(c=>P(c)),m,m,bw-m,bh-m)).filter(r=>r.length>2);if(!cl.length||cl[0].length<3)continue;
