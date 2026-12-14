@@ -153,7 +153,7 @@ label.row>span{white-space:nowrap}
     <button class="pri" id="go">PNG로 저장</button>
     <div class="status">점선 틀 안을 위성·항공사진 원본으로 다시 그려 PNG로 만들어요.</div>
     <div class="sub">CAD 내보내기</div>
-    <label class="row"><span>좌표계</span><select id="crs" style="flex:1;min-width:0"><option value="auto">자동 (지역에 맞춤)</option><option value="5185">서부원점 EPSG:5185</option><option value="5186">중부원점 EPSG:5186</option><option value="5187">동부원점 EPSG:5187</option><option value="5188">동해원점 EPSG:5188</option></select></label>
+    <label class="row"><span>좌표계</span><select id="crs" style="flex:1;min-width:0"><optgroup label="GRS80 (세계측지계)"><option value="auto">GRS80 자동 (지역에 맞춤)</option><option value="5185">GRS80 서부원점 EPSG:5185</option><option value="5186">GRS80 중부원점 EPSG:5186</option><option value="5187">GRS80 동부원점 EPSG:5187</option><option value="5188">GRS80 동해원점 EPSG:5188</option></optgroup><optgroup label="Bessel (지적·구 측지계)"><option value="b-auto">Bessel 자동 (지역에 맞춤)</option><option value="5173">Bessel 서부원점 EPSG:5173</option><option value="5174">Bessel 중부원점 EPSG:5174</option><option value="5176">Bessel 동부원점 EPSG:5176</option><option value="5177">Bessel 동해원점 EPSG:5177</option></optgroup></select></label>
     <div class="flex"><button id="dxf">DXF 받기</button><button id="wld">위치파일 받기</button></div>
     <div class="status" id="dst">DXF는 선·지번·하천명을 레이어별로, 위치파일(.pgw/.jgw)은 PNG·JPG를 CAD 좌표에 맞출 때 써요.</div>
   </section>
@@ -312,16 +312,25 @@ const thLabels=(P,box,gap,sc=1)=>{const placed=[];if(!S.tLab)return placed;const
   return placed};
 
 /* ---------- CAD 내보내기 (DXF · 위치파일) ---------- */
-const TMP={5185:125,5186:127,5187:129,5188:131};
+const TMP={5185:125,5186:127,5187:129,5188:131,5173:125.002890277778,5174:127.002890277778,5176:129.002890277778,5177:131.002890277778};
+const isBes=c=>c<5180;
+const CRSN=c=>(isBes(c)?'Bessel ':'GRS80 ')+({125:'서부',127:'중부',129:'동부',131:'동해'})[Math.round(TMP[c])]+'원점';
 try{const v=localStorage.getItem('riverBaseCRS');if(v)$('crs').value=v}catch(e){}
 $('crs').onchange=()=>{try{localStorage.setItem('riverBaseCRS',$('crs').value)}catch(e){}};
-const crsFor=lng=>{const v=$('crs').value;if(v!=='auto')return+v;return lng<126?5185:lng<128?5186:lng<130?5187:5188};
-function tm(lat,lng,code){const a=6378137,f=1/298.257222101,e2=2*f-f*f,ep2=e2/(1-e2),lat0=38*Math.PI/180,lon0=TMP[code]*Math.PI/180;
+const crsFor=lng=>{const v=$('crs').value,i=lng<126?0:lng<128?1:lng<130?2:3;if(v==='auto')return[5185,5186,5187,5188][i];if(v==='b-auto')return[5173,5174,5176,5177][i];return+v};
+function toBessel(lat,lng){const a=6378137,f=1/298.257223563,e2=2*f-f*f,q=lat*Math.PI/180,l=lng*Math.PI/180,N=a/Math.sqrt(1-e2*Math.sin(q)**2);
+  const X=N*Math.cos(q)*Math.cos(l),Y=N*Math.cos(q)*Math.sin(l),Z=N*(1-e2)*Math.sin(q),as=Math.PI/648000,s=1+6.43e-6,Rx=1.16*as,Ry=-2.31*as,Rz=-1.63*as;
+  const u=(X+115.80)/s,v=(Y-474.99)/s,w=(Z-674.11)/s,Lx=u+Rz*v-Ry*w,Ly=-Rz*u+v+Rx*w,Lz=Ry*u-Rx*v+w;
+  const ab=6377397.155,fb=1/299.1528128,eb=2*fb-fb*fb,p=Math.hypot(Lx,Ly);let la=Math.atan2(Lz,p*(1-eb));
+  for(let i=0;i<8;i++){const Nb=ab/Math.sqrt(1-eb*Math.sin(la)**2);la=Math.atan2(Lz+eb*Nb*Math.sin(la),p)}
+  return[la*180/Math.PI,Math.atan2(Ly,Lx)*180/Math.PI]}
+function tm(lat,lng,code){const B=isBes(code);if(B)[lat,lng]=toBessel(lat,lng);
+  const a=B?6377397.155:6378137,f=B?1/299.1528128:1/298.257222101,FN=B?500000:600000,e2=2*f-f*f,ep2=e2/(1-e2),lat0=38*Math.PI/180,lon0=TMP[code]*Math.PI/180;
   const Mf=q=>a*((1-e2/4-3*e2*e2/64-5*e2**3/256)*q-(3*e2/8+3*e2*e2/32+45*e2**3/1024)*Math.sin(2*q)+(15*e2*e2/256+45*e2**3/1024)*Math.sin(4*q)-(35*e2**3/3072)*Math.sin(6*q));
   const q=lat*Math.PI/180,sn=Math.sin(q),cs=Math.cos(q),t=Math.tan(q),N=a/Math.sqrt(1-e2*sn*sn),T=t*t,C=ep2*cs*cs,A=(lng*Math.PI/180-lon0)*cs;
   const x=N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep2)*A**5/120);
   const y=Mf(q)-Mf(lat0)+N*t*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep2)*A**6/720);
-  return[200000+x,600000+y]}
+  return[200000+x,FN+y]}
 const dxfStr=t=>String(t).replace(/[\r\n]/g,' ').replace(/[^\x20-\x7e]/g,ch=>'\\U+'+ch.codePointAt(0).toString(16).toUpperCase().padStart(4,'0'));
 const ACI={FRAME:7,PARCEL:2,JIBUN:2,RIVER_RIVER:4,RIVER_STREAM:4,RIVER_CANAL:4,RIVER_WATER:5,RIVER_NAME:4,LT_C_WKMSTRM:5,LT_C_UD801:1,LT_C_UQ111:30,LT_C_UQ112:3,LT_C_UQ113:3,LT_C_UQ114:6,LT_C_ADSIGG_INFO:7,LT_C_ADEMD_INFO:6,LT_C_ADRI_INFO:8};
 const saveText=(txt,name,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()};
@@ -345,12 +354,12 @@ function buildDXF(){
   H.push('0','ENDTAB','0','TABLE','2','STYLE','70','1','0','STYLE','2','KOR','70','0','40','0.0','41','1.0','50','0.0','71','0','42','2.5','3','malgun.ttf','4','','0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES');
   const all=H.concat(E,['0','ENDSEC','0','EOF']);
   return{txt:all.join('\r\n')+'\r\n',code,layers:lay.size,ents:E.length}}
-$('dxf').onclick=()=>{try{const d=buildDXF();saveText(d.txt,`위성지도_EPSG${d.code}.dxf`,'application/dxf');$('dst').textContent=`DXF 저장 · EPSG:${d.code} (${({5185:'서부',5186:'중부',5187:'동부',5188:'동해'})[d.code]}원점) · 레이어 ${d.layers}개 · 단위 m`}catch(e){$('dst').textContent='DXF 만들기 실패: '+e.message}};
+$('dxf').onclick=()=>{try{const d=buildDXF();saveText(d.txt,`위성지도_EPSG${d.code}.dxf`,'application/dxf');$('dst').textContent=`DXF 저장 · EPSG:${d.code} (${CRSN(d.code)}) · 레이어 ${d.layers}개 · 단위 m`}catch(e){$('dst').textContent='DXF 만들기 실패: '+e.message}};
 $('wld').onclick=()=>{const r=frameRect(),c0=toLL(r.x+r.w/2,r.y+r.h/2),code=crsFor(c0.getLng()),W=Math.round(+S.outW||6000),Hh=Math.round(+S.outH||4243);
   const sc=(x,y)=>{const l=toLL(x,y);return tm(l.getLat(),l.getLng(),code)},tl=sc(r.x,r.y),tr=sc(r.x+r.w,r.y),bl=sc(r.x,r.y+r.h);
   const A=(tr[0]-tl[0])/W,D=(tr[1]-tl[1])/W,B=(bl[0]-tl[0])/Hh,Ee=(bl[1]-tl[1])/Hh,txt=[A,D,B,Ee,tl[0]+A/2+B/2,tl[1]+D/2+Ee/2].map(v=>v.toFixed(10)).join('\r\n')+'\r\n',base='하천_위성빽판_'+W+'x'+Hh;
   saveText(txt,base+'.pgw','text/plain');setTimeout(()=>saveText(txt,base+'.jgw','text/plain'),400);
-  $('dst').textContent=`위치파일 저장 · ${base}.pgw/.jgw · EPSG:${code} · 픽셀당 ${Math.hypot(A,D).toFixed(3)}m. 같은 출력 크기로 받은 PNG/JPG와 같은 폴더에 두세요.`};
+  $('dst').textContent=`위치파일 저장 · ${base}.pgw/.jgw · EPSG:${code} (${CRSN(code)}) · 픽셀당 ${Math.hypot(A,D).toFixed(3)}m. 같은 출력 크기로 받은 PNG/JPG와 같은 폴더에 두세요.`};
 $('rclr').onclick=()=>{feats=[];$('rst').textContent='하천을 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('cclr').onclick=()=>{parcels=[];$('cst').textContent='지적도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('tclr').onclick=()=>{themes=[];$('tst').textContent='주제도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
