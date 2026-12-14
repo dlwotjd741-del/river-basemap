@@ -297,36 +297,27 @@ const TH=[['LT_C_WKMSTRM','하천망','#22d3ee'],['RIVZONE','하천구역','#0ea
 const thFill=L=>L.startsWith('LT_C_AD')?0:S.tfa/100;
 const thCol=L=>(TH.find(t=>t[0]===L)||[])[2]||'#fff',thName=L=>(TH.find(t=>t[0]===L)||[])[1]||L;
 let themes=[];
-/* 하천구역: 토지이용계획(getLandUseWFS)에서 하천구역 지정 필지만 */
-function rzParse(txt){const out=[];let j=null;try{j=JSON.parse(txt.replace(/^[^({]*\(/,'').replace(/\);?\s*$/,''))}catch(e){}
-  const fix=r=>{if(!r.length)return r;const a=r[0];return a[0]>90?r.map(c=>[c[1],c[0]]):r};
-  if(j&&j.features){for(const f of j.features){const pr=JSON.stringify(f.properties||{});const g=f.geometry;if(!g)continue;
-      let ps=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];out.push({hit:/하천구역|UJB100/.test(pr),polys:ps.map(p=>p.map(r=>fix(r.map(c=>[c[1],c[0]]))))})}
-    return{n:j.features.length,out}}
-  if(/^\s*</.test(txt)){const x=new DOMParser().parseFromString(txt,'text/xml');const ex=x.getElementsByTagNameNS('*','ExceptionText')[0]||x.getElementsByTagNameNS('*','ServiceException')[0];if(ex)throw new Error(ex.textContent.trim().slice(0,80));
-    const ms=[...x.getElementsByTagNameNS('*','featureMember'),...x.getElementsByTagNameNS('*','member')];
-    for(const m of ms){const hit=/하천구역|UJB100/.test(m.textContent);const polys=[];
-      for(const pg of m.getElementsByTagNameNS('*','Polygon')){const rings=[];
-        for(const c of [...pg.getElementsByTagNameNS('*','coordinates'),...pg.getElementsByTagNameNS('*','posList')]){const t=c.textContent.trim();let pts;
-          if(c.localName==='coordinates')pts=t.split(/\s+/).map(v=>v.split(',').map(Number));else{const n=t.split(/\s+/).map(Number);pts=[];for(let i=0;i+1<n.length;i+=2)pts.push([n[i],n[i+1]])}
-          // [lng,lat]이면 뒤집어 [lat,lng]로
-          pts=pts[0]&&pts[0][0]>90?pts.map(q=>[q[1],q[0]]):pts;rings.push(pts)}
-        if(rings.length)polys.push(rings)}
-      out.push({hit,polys})}
-    return{n:ms.length,out}}
-  throw new Error('알 수 없는 응답')}
-async function rzGet(y0,x0,y1,x1,dom){const base=`https://api.vworld.kr/ned/wfs/getLandUseWFS?typename=dt_d154&bbox=${y0},${x0},${y1},${x1},EPSG:4326&maxFeatures=1000&srsName=EPSG:4326&key=${VKEY}&domain=${dom}`;
-  let err;try{const r=await fetch(base+'&output=application/json');if(r.ok)return rzParse(await r.text());err=new Error('HTTP '+r.status)}catch(e){err=e}
-  try{const d=await jsonp(base+'&output=text/javascript');if(d&&typeof d==='object'){if(d.features)return rzParse(JSON.stringify(d));if(d.response&&d.response.error)throw new Error(d.response.error.text)}throw new Error('응답 형식 다름')}catch(e){throw new Error('토지이용계획 API 연결 실패 ('+(e.message||err&&err.message)+')')}}
-async function loadRivZone(a,b){if(M.z<16)throw new Error('16레벨 이상으로 확대해야 해요');const dom=encodeURIComponent(location.hostname||'dlwotjd741-del.github.io'),out=[];let cnt=0;
-  const go=async(y0,x0,y1,x1,dep)=>{const r=await rzGet(y0,x0,y1,x1,dom);cnt+=r.n;
-    if(r.n>=1000&&dep<3){const ym=(y0+y1)/2,xm=(x0+x1)/2;for(const q of[[y0,x0,ym,xm],[y0,xm,ym,x1],[ym,x0,y1,xm],[ym,xm,y1,x1]])await go(...q,dep+1);return}
-    for(const f of r.out){if(!f.hit||!f.polys.length)continue;const parts=f.polys.flat();if(!parts[0]||!parts[0].length)continue;let sx=0,sy=0;for(const q of parts[0]){sx+=q[0];sy+=q[1]}
-      out.push({L:'RIVZONE',poly:true,polys:f.polys,parts,lab:'',c:[sx/parts[0].length,sy/parts[0].length]})}
-    $('tst').textContent=`하천구역 찾는 중… 필지 ${cnt}개 확인 · 하천구역 ${out.length}개`};
-  await go(Math.min(a.getLat(),b.getLat()),Math.min(a.getLng(),b.getLng()),Math.max(a.getLat(),b.getLat()),Math.max(a.getLng(),b.getLng()),0);
-  // 같은 필지가 경계 타일에서 두 번 잡힐 수 있어 중복 제거
-  const seen=new Set();return out.filter(f=>{const k=f.c[0].toFixed(7)+','+f.c[1].toFixed(7);if(seen.has(k))return false;seen.add(k);return true})}
+/* 하천구역: 화면 필지(연속지적도) + 토지이용계획 속성(getLandUseAttr)에서 하천구역(UJB100) 포함·저촉 필지만 */
+async function loadRivZone(a,b){if(M.z<16)throw new Error('16레벨 이상으로 확대해야 해요');
+  const dom=encodeURIComponent(location.hostname||'dlwotjd741-del.github.io'),box=`${a.getLng()},${a.getLat()},${b.getLng()},${b.getLat()}`,ps=[];
+  for(let page=1;page<=10;page++){
+    const d=await jsonp(`https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LP_PA_CBND_BUBUN&key=${VKEY}&domain=${dom}&geomFilter=BOX(${box})&crs=EPSG:4326&format=json&size=1000&page=${page}&geometry=true&attribute=true`);
+    const r=d&&d.response;if(!r)throw new Error('응답 없음');if(r.status==='NOT_FOUND')break;if(r.status!=='OK')throw new Error((r.error&&r.error.text)||r.status);
+    for(const f of r.result.featureCollection.features){const g=f.geometry,pnu=(f.properties||{}).pnu;if(!g||!pnu)continue;
+      const polys=(g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[]).map(p=>p.map(r=>r.map(c=>[c[1],c[0]])));if(polys.length)ps.push({pnu,polys})}
+    $('tst').textContent=`하천구역: 필지 받는 중… ${ps.length}개`;if(page>=+r.page.total)break}
+  if(!ps.length)return[];
+  const lds=[...new Set(ps.map(p=>p.pnu.slice(0,10)))],hit=new Set();let k=0;
+  for(const ld of lds){k++;
+    for(let pg=1;pg<=60;pg++){
+      const y=await jsonp(`https://api.vworld.kr/ned/data/getLandUseAttr?pnu=${ld}&format=json&numOfRows=1000&pageNo=${pg}&key=${VKEY}&domain=${dom}`);
+      const L=y&&y.landUses;if(!L){const e=y&&(y.response&&y.response.error&&y.response.error.text||y.resultMsg);throw new Error(e||'토지이용계획 응답 없음')}
+      const fs=L.field||[];for(const x of fs)if(x.prposAreaDstrcCode==='UJB100'&&x.cnflcAtNm!=='접함')hit.add(x.pnu);
+      $('tst').textContent=`하천구역: 토지이용계획 확인 중… 법정동 ${k}/${lds.length} · ${pg}쪽`;
+      if(fs.length<1000||pg*1000>=+L.totalCount)break}}
+  const out=[];for(const p of ps){if(!hit.has(p.pnu))continue;const parts=p.polys.flat();let sx=0,sy=0;for(const q of parts[0]){sx+=q[0];sy+=q[1]}
+    out.push({L:'RIVZONE',poly:true,polys:p.polys,parts,lab:'',c:[sx/parts[0].length,sy/parts[0].length]})}
+  return out}
 async function loadTheme(L,a,b){
   if(L==='RIVZONE')return loadRivZone(a,b);
   const box=`${a.getLng()},${a.getLat()},${b.getLng()},${b.getLat()}`,out=[],dom=encodeURIComponent(location.hostname||'dlwotjd741-del.github.io');
