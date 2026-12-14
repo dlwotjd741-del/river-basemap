@@ -47,7 +47,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:
 .size{font-size:12.5px;color:var(--mute);margin:8px 0}
 .mapwrap{position:relative;height:100vh;overflow:hidden}
 #map{position:absolute;inset:0;background:#1b2327}
-#map{overflow:hidden;touch-action:none;cursor:grab;user-select:none}#map.drag{cursor:grabbing}#tiles,#ovl,#svg{position:absolute;inset:0}#tiles{filter:var(--f)}#sido{position:absolute;inset:0;pointer-events:none;filter:brightness(0) invert(1) drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}#sido img{position:absolute;width:256px;height:256px;-webkit-user-drag:none}#tiles img{position:absolute;width:256px;height:256px;-webkit-user-drag:none;pointer-events:none}#svg{width:100%;height:100%;pointer-events:none;overflow:visible}#ovl>*{position:absolute}.rlab span{transform-origin:center}.zbtn{position:absolute;z-index:465;right:12px;top:12px;display:flex;flex-direction:column;gap:4px}.zbtn button{width:40px;height:40px;padding:0;font-size:20px;font-weight:700;background:#fff;color:#0f1d22;border:0;box-shadow:0 1px 4px rgba(0,0,0,.35)}.attr{position:absolute;z-index:460;right:0;bottom:0;background:rgba(255,255,255,.75);color:#333;font-size:10px;padding:1px 6px}
+#map{overflow:hidden;touch-action:none;cursor:grab;user-select:none}#map.drag{cursor:grabbing}#tiles,#ovl,#svg{position:absolute;inset:0}#tiles{filter:var(--f)}#sido{position:absolute;inset:0;pointer-events:none;filter:brightness(0) invert(1) drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}#sidol{position:absolute;inset:0;pointer-events:none}#sidol div{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:#fff;font-weight:700;letter-spacing:1px;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000}#sido img{position:absolute;width:256px;height:256px;-webkit-user-drag:none}#tiles img{position:absolute;width:256px;height:256px;-webkit-user-drag:none;pointer-events:none}#svg{width:100%;height:100%;pointer-events:none;overflow:visible}#ovl>*{position:absolute}.rlab span{transform-origin:center}.zbtn{position:absolute;z-index:465;right:12px;top:12px;display:flex;flex-direction:column;gap:4px}.zbtn button{width:40px;height:40px;padding:0;font-size:20px;font-weight:700;background:#fff;color:#0f1d22;border:0;box-shadow:0 1px 4px rgba(0,0,0,.35)}.attr{position:absolute;z-index:460;right:0;bottom:0;background:rgba(255,255,255,.75);color:#333;font-size:10px;padding:1px 6px}
 .frame{position:absolute;z-index:450;pointer-events:none;outline:2px dashed rgba(255,255,255,.9);box-shadow:0 0 0 9999px rgba(0,0,0,.42)}
 .hint{position:absolute;z-index:460;left:50%;top:12px;transform:translateX(-50%);background:rgba(10,20,25,.85);color:#fff;padding:6px 12px;border-radius:20px;font-size:12.5px;pointer-events:none;white-space:nowrap}.hint:empty{display:none}
 .diag{position:absolute;z-index:470;left:12px;right:12px;bottom:12px;background:#7c2d12;color:#fff;padding:12px 14px;border-radius:10px;font-size:13.5px;line-height:1.6}.diag:empty{display:none}.diag code{background:rgba(255,255,255,.15);padding:1px 5px;border-radius:4px}
@@ -184,7 +184,7 @@ label.row>span{white-space:nowrap}
   </section>
 </aside>
 <div class="mapwrap" id="wrap">
-  <div id="map"><div id="tiles"></div><div id="sido"></div><svg id="svg"></svg><div id="ovl"></div></div><div class="zbtn"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button></div><div class="attr" id="attr"></div>
+  <div id="map"><div id="tiles"></div><div id="sido"></div><div id="sidol"></div><svg id="svg"></svg><div id="ovl"></div></div><div class="zbtn"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button></div><div class="attr" id="attr"></div>
   <div class="frame" id="frame"></div>
   <div id="decoBox" style="position:absolute;z-index:455;pointer-events:none"></div>
   <div class="hint" id="hint"></div>
@@ -241,7 +241,13 @@ function drawSido(t,z,n){
     im.style.left=Math.round(x*256-t[0])+'px';im.style.top=Math.round(y*256-t[1])+'px';
   }
   for(const [k,im] of sidoEls)if(!want.has(k)){im.remove();sidoEls.delete(k)}
+  const L=$('sidol');if(!S.sido){L.innerHTML='';return}
+  if(!L.childElementCount)L.innerHTML=SIDO.map(()=>'<div></div>').join('');
+  const W=Wd(),H=Hd(),fs=z<=6?12:z<=8?14:16;
+  SIDO.forEach((d,i)=>{const e=L.children[i],[px,py]=pt(d[2],d[3]),show=(d[4]?z>=7:z>=6)&&px>-200&&px<W+200&&py>-50&&py<H+50;
+    e.style.display=show?'':'none';if(!show)return;e.textContent=z>=9?d[1]:d[0];e.style.left=px+'px';e.style.top=py+'px';e.style.fontSize=fs+'px'});
 }
+const SIDO=[['서울','서울특별시',37.563,126.986,1],['부산','부산광역시',35.17,129.06,1],['대구','대구광역시',35.83,128.57,1],['인천','인천광역시',37.47,126.66,1],['광주','광주광역시',35.157,126.85,1],['대전','대전광역시',36.345,127.39,1],['울산','울산광역시',35.55,129.25,1],['세종','세종특별자치시',36.56,127.26,1],['경기','경기도',37.32,127.32],['강원','강원특별자치도',37.72,128.3],['충북','충청북도',36.78,127.8],['충남','충청남도',36.5,126.85],['전북','전북특별자치도',35.72,127.12],['전남','전라남도',34.88,126.95],['경북','경상북도',36.35,128.82],['경남','경상남도',35.34,128.25],['제주','제주특별자치도',33.38,126.55]];
 let raf=0;const render=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;drawTiles();drawOverlay();updFrame()})};
 const wrapLng=v=>((v+180)%360+360)%360-180;
 function setView(lat,lng,z){M.lat=Math.max(-85,Math.min(85,lat));M.lng=wrapLng(lng);if(z!=null)M.z=Math.min(19,Math.max(5,z));S.view=[M.lat,M.lng,M.z];save();render()}
