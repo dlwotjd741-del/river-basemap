@@ -133,6 +133,7 @@ label.row>span{white-space:nowrap}
     <h2>연속주제도</h2>
     <div class="chk"><label><input type="checkbox" data-k="t_LT_C_WKMSTRM"><b style="color:#22d3ee">■</b>하천망(국가·지방)</label><label><input type="checkbox" data-k="t_LT_C_UD801"><b style="color:#f43f5e">■</b>개발제한구역</label><label title="토지이용계획에서 하천구역으로 지정된 필지 · 16레벨 이상"><input type="checkbox" data-k="t_RIVZONE"><b style="color:#0ea5e9">■</b>하천구역(법정)</label><label><input type="checkbox" data-k="t_LT_C_UQ111"><b style="color:#fb923c">■</b>도시지역</label><label><input type="checkbox" data-k="t_LT_C_UQ112"><b style="color:#a3e635">■</b>관리지역</label><label><input type="checkbox" data-k="t_LT_C_UQ113"><b style="color:#4ade80">■</b>농림지역</label><label><input type="checkbox" data-k="t_LT_C_UQ114"><b style="color:#c084fc">■</b>자연환경보전</label><label><input type="checkbox" data-k="t_LT_C_ADSIGG_INFO"><b style="color:#ffffff;text-shadow:0 0 1px #000">■</b>시군구</label><label><input type="checkbox" data-k="t_LT_C_ADEMD_INFO"><b style="color:#f472b6">■</b>읍면동</label><label><input type="checkbox" data-k="t_LT_C_ADRI_INFO"><b style="color:#94a3b8">■</b>리</label></div>
     <div class="flex"><button id="tload" style="flex:3">현재 화면 주제도 불러오기</button><button id="tclr">지우기</button></div>
+    <div class="flex" style="margin-top:6px"><input id="rzName" type="text" placeholder="하천 이름 (예: 연초천)" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;padding:6px 8px;font-size:13px"><button id="rzAll">하천구역 전체</button></div>
     <div class="status" id="tst">브이월드 연속주제도를 가져옵니다. 체크한 항목만 불러와요.</div>
     <div class="chk"><label><input type="checkbox" data-k="tOn">주제도 표시</label><label><input type="checkbox" data-k="tLab">이름 표시</label></div>
     <label class="row">경계선 굵기<input type="range" min="0.5" max="6" step="0.5" data-k="tw"></label>
@@ -319,6 +320,45 @@ async function loadRivZone(a,b){if(M.z<16)throw new Error('16레벨 이상으로
   const out=[];for(const p of ps){if(!hit.has(p.pnu))continue;const parts=p.polys.flat();let sx=0,sy=0;for(const q of parts[0]){sx+=q[0];sy+=q[1]}
     out.push({L:'RIVZONE',poly:true,polys:p.polys,parts,lab:'',c:[sx/parts[0].length,sy/parts[0].length]})}
   return out}
+/* 하천 하나 전체 하천구역: 하천망(이름) → 하천 주변 칸의 필지 → 토지이용계획 하천구역 */
+async function loadRivZoneAll(name){
+  const dom=encodeURIComponent(location.hostname||'dlwotjd741-del.github.io');
+  busy(`'${name}' 찾는 중…`,0);
+  const d=await jsonp(`https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_WKMSTRM&key=${VKEY}&domain=${dom}&attrFilter=riv_nm:=:${encodeURIComponent(name)}&crs=EPSG:4326&format=json&size=1000&page=1&geometry=true&attribute=true`);
+  const r=d&&d.response;if(!r||r.status==='NOT_FOUND')throw new Error(`하천망에 '${name}'이(가) 없어요 (국가·지방하천만 돼요)`);if(r.status!=='OK')throw new Error((r.error&&r.error.text)||r.status);
+  // 같은 이름 하천이 여러 곳일 수 있어 지금 화면에서 가장 가까운 것부터 이어진 것만
+  const fe=r.result.featureCollection.features.map(f=>{const g=f.geometry,ps=(g.type==='Polygon'?[g.coordinates]:g.coordinates).map(p=>p.map(r=>r.map(c=>[c[1],c[0]])));let a=90,b=180,c=-90,e=-180;for(const P of ps)for(const R of P)for(const q of R){a=Math.min(a,q[0]);c=Math.max(c,q[0]);b=Math.min(b,q[1]);e=Math.max(e,q[1])}return{ps,bb:[a,b,c,e]}});
+  const bd=(A,B)=>Math.max(0,A[0]-B[2],B[0]-A[2])*111+Math.max(0,A[1]-B[3],B[1]-A[3])*91;
+  const cv=[M.lat,M.lng,M.lat,M.lng];fe.sort((x,y)=>bd(x.bb,cv)-bd(y.bb,cv));const pick=[fe[0]];let more=true;
+  while(more){more=false;for(const f of fe)if(!pick.includes(f)&&pick.some(p=>bd(p.bb,f.bb)<2)){pick.push(f);more=true}}
+  const polys=pick.flatMap(f=>f.ps);let bb=[90,180,-90,-180];for(const f of pick){bb=[Math.min(bb[0],f.bb[0]),Math.min(bb[1],f.bb[1]),Math.max(bb[2],f.bb[2]),Math.max(bb[3],f.bb[3])]}
+  // 하천 둘레를 0.004°(약 400m) 칸으로 덮기
+  const G=0.004,cells=new Set(),add=(la,ln)=>{const i=Math.floor(la/G),j=Math.floor(ln/G);for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++)cells.add((i+di)+','+(j+dj))};
+  for(const P of polys)for(const R of P)for(let k=0;k<R.length;k++){const A=R[k],B=R[(k+1)%R.length],n=Math.max(1,Math.ceil(Math.hypot(B[0]-A[0],B[1]-A[1])/(G/2)));for(let t=0;t<n;t++)add(A[0]+(B[0]-A[0])*t/n,A[1]+(B[1]-A[1])*t/n)}
+  if(cells.size>600)throw new Error(`하천이 너무 커요 (칸 ${cells.size}개). 화면 단위로 불러와 주세요`);
+  const ps=new Map();let ci=0;
+  for(const key of cells){ci++;const[i,j]=key.split(',').map(Number),box=`${j*G},${i*G},${(j+1)*G},${(i+1)*G}`;
+    for(let page=1;page<=10;page++){const dd=await jsonp(`https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LP_PA_CBND_BUBUN&key=${VKEY}&domain=${dom}&geomFilter=BOX(${box})&crs=EPSG:4326&format=json&size=1000&page=${page}&geometry=true&attribute=true`);
+      const rr=dd&&dd.response;if(!rr||rr.status==='NOT_FOUND')break;if(rr.status!=='OK')throw new Error((rr.error&&rr.error.text)||rr.status);
+      for(const f of rr.result.featureCollection.features){const g=f.geometry,pnu=(f.properties||{}).pnu;if(!g||!pnu||ps.has(pnu))continue;
+        const pp=(g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[]).map(p=>p.map(r=>r.map(c=>[c[1],c[0]])));if(pp.length)ps.set(pnu,pp)}
+      if(page>=+rr.page.total)break}
+    busy(`'${name}' 주변 필지 받는 중… ${ci}/${cells.size}칸 · ${ps.size}필지`,ci/cells.size*0.5)}
+  const lds=[...new Set([...ps.keys()].map(p=>p.slice(0,10)))],hit=new Set();let k=0;
+  for(const ld of lds){k++;
+    for(let pg=1;pg<=60;pg++){const y=await jsonp(`https://api.vworld.kr/ned/data/getLandUseAttr?pnu=${ld}&format=json&numOfRows=1000&pageNo=${pg}&key=${VKEY}&domain=${dom}`);
+      const L=y&&y.landUses;if(!L)throw new Error('토지이용계획 응답 없음');const fs=L.field||[];
+      for(const x of fs)if(x.prposAreaDstrcCode==='UJB100'&&x.cnflcAtNm!=='접함'&&ps.has(x.pnu))hit.add(x.pnu);
+      busy(`토지이용계획 확인 중… 법정동 ${k}/${lds.length} · ${pg}쪽 · 하천구역 ${hit.size}필지`,0.5+0.5*(k-1+Math.min(1,pg*1000/(+L.totalCount||1)))/lds.length);
+      if(fs.length<1000||pg*1000>=+L.totalCount)break}}
+  // 이 하천(하천망 면)에서 250m 안에 있는 필지만 — 근처 다른 하천 하천구역 제외
+  const la0=(bb[0]+bb[2])/2,kx=Math.cos(la0*Math.PI/180)*111320,ky=110540,XY=q=>[q[1]*kx,q[0]*ky];
+  const segs=[];for(const P of polys)for(const R of P)for(let i=0;i<R.length;i++)segs.push([XY(R[i]),XY(R[(i+1)%R.length])]);
+  const inside=p=>{let c=false;for(const[a,b]of segs)if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c;return c};
+  const dist=p=>{let m=1e18;for(const[a,b]of segs){const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t=L2?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2:0;t=Math.max(0,Math.min(1,t));m=Math.min(m,Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy))}return m};
+  const out=[];for(const pnu of hit){const pp=ps.get(pnu),parts=pp.flat();let sx=0,sy=0;for(const q of parts[0]){sx+=q[0];sy+=q[1]}const c=[sx/parts[0].length,sy/parts[0].length],P=XY(c);
+    if(!inside(P)&&dist(P)>250)continue;out.push({L:'RIVZONE',poly:true,polys:pp,parts,lab:'',c})}
+  return{out,bb}}
 async function loadTheme(L,a,b){
   if(L==='RIVZONE')return loadRivZone(a,b);
   const box=`${a.getLng()},${a.getLat()},${b.getLng()},${b.getLat()}`,out=[],dom=encodeURIComponent(location.hostname||'dlwotjd741-del.github.io');
@@ -413,6 +453,15 @@ $('wld').onclick=async()=>{try{const ok=await dirReady();busy('위치파일 저�
   $('dst').textContent=`위치파일 저장 → ${w1.replace(/\.pgw$/,'')}.pgw/.jgw · EPSG:${code} (${CRSN(code)}) · 픽셀당 ${Math.hypot(A,D).toFixed(3)}m. 같은 출력 크기로 받은 PNG/JPG와 같은 폴더에 두세요.`;busy(false);toast('위치파일 저장 완료 → '+w1.replace(/\.pgw$/,'')+'.pgw/.jgw')}catch(e){busy(false);$('dst').textContent='위치파일 저장 실패: '+e.message;toast('위치파일 저장 실패: '+e.message,1)}};
 $('rclr').onclick=()=>{feats=[];$('rst').textContent='하천을 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('cclr').onclick=()=>{parcels=[];$('cst').textContent='지적도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
+$('rzAll').onclick=async()=>{const name=$('rzName').value.trim();if(!name){$('tst').textContent='하천 이름을 입력해 주세요 (예: 연초천)';return}
+  $('rzAll').disabled=true;try{const{out,bb}=await loadRivZoneAll(name);busy(false);
+    themes=themes.filter(f=>f.L!=='RIVZONE').concat(out);const cb=document.querySelector('[data-k=t_RIVZONE]');if(cb&&!cb.checked){cb.checked=true;cb.dispatchEvent(new Event('change',{bubbles:true}));cb.dispatchEvent(new Event('input',{bubbles:true}))}S.t_RIVZONE=true;S.tOn=true;
+    const w=merc(bb[0],bb[3],0)[0]-merc(bb[0],bb[1],0)[0],h=merc(bb[0],bb[1],0)[1]-merc(bb[2],bb[1],0)[1],z=Math.floor(Math.log2(Math.min(Wd()*0.9/Math.max(w,1e-9),Hd()*0.9/Math.max(h,1e-9))));
+    setView((bb[0]+bb[2])/2,(bb[1]+bb[3])/2,Math.max(5,Math.min(19,z)));
+    $('tst').textContent=`${name} 하천구역 ${out.length}필지 불러옴`;toast(`${name} 하천구역 ${out.length}필지`)}
+  catch(e){busy(false);$('tst').textContent='하천구역 전체 실패: '+e.message;toast('하천구역 전체 실패: '+e.message,1)}
+  $('rzAll').disabled=false};
+$('rzName').addEventListener('keydown',e=>{if(e.key==='Enter')$('rzAll').click()});
 $('tclr').onclick=()=>{themes=[];$('tst').textContent='주제도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('tload').onclick=async()=>{if(M.z<13){$('tst').textContent='범위가 너무 넓어요. 13레벨 이상으로 확대한 뒤 눌러 주세요.';return}$('tload').disabled=true;
   try{await loadThemes(toLL(0,Hd()),toLL(Wd(),0));render()}catch(e){$('tst').textContent='주제도 불러오기 실패: '+e.message}
