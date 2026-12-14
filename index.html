@@ -82,6 +82,7 @@ label.row>span{white-space:nowrap}
 #busy .bar{width:200px;height:5px;background:#2c4252;border-radius:3px;overflow:hidden;display:none}#busy .bar i{display:block;height:100%;width:0;background:#4fc3d9;transition:width .2s}
 #toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);z-index:3100;background:#1d6b45;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}#toast.err{background:#8a2a2a}
 .tg{font-size:12px;color:var(--mute);margin:8px 0 3px}.tgrid{display:grid;gap:5px 10px;margin:0 0 2px}.tgrid.c2{grid-template-columns:1fr 1fr}.tgrid.c3{grid-template-columns:1fr 1fr 1fr}.tgrid input{flex:none;margin:0}.tgrid label{display:flex;gap:6px;align-items:center;font-size:13px;white-space:nowrap;min-width:0}.sw{display:inline-block;width:11px;height:11px;border-radius:2px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.side section>h2,.tg{cursor:pointer;user-select:none}.side section>h2::after{content:'▾';float:right;color:var(--mute);font-weight:400}.side section.fold>h2::after{content:'▸'}.side section.fold>:not(h2){display:none!important}.side section.fold>h2{margin-bottom:0}.tg::before{content:'▾ ';font-size:10px}.tg.fold::before{content:'▸ '}.tg.fold+.tgrid{display:none}
 </style>
 </head>
 <body>
@@ -532,6 +533,14 @@ $('save').onclick=()=>dl('image/png','png');$('saveJ').onclick=()=>dl('image/jpe
 
 diag('지도 불러오는 중…');applyBase();drawItems();setMode('');
 }
+
+/* 제목 클릭으로 접기·펼치기 (상태 기억) */
+(()=>{let F={};try{F=JSON.parse(localStorage.getItem('wsmapFold')||'{}')}catch(e){}
+  const sv=()=>{try{localStorage.setItem('wsmapFold',JSON.stringify(F))}catch(e){}};
+  document.querySelectorAll('.side section>h2').forEach(h=>{const k='s:'+h.textContent.trim(),sec=h.parentElement;if(F[k])sec.classList.add('fold');
+    h.title='눌러서 접기·펼치기';h.addEventListener('click',()=>{F[k]=sec.classList.toggle('fold');sv()})});
+  document.querySelectorAll('.tg').forEach(t=>{const k='g:'+t.textContent.trim();if(F[k])t.classList.add('fold');
+    t.title='눌러서 접기·펼치기';t.addEventListener('click',()=>{F[k]=t.classList.toggle('fold');sv()})})})();
 </script>
 </body>
 </html>
