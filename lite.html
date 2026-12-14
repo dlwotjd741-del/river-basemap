@@ -139,6 +139,7 @@ label.row>span{white-space:nowrap}
     <div class="tg">해안·항만</div><div class="tgrid c2"><label><input type="checkbox" data-k="t_REPLAN"><i class="sw" style="background:#fbbf24"></i>매립 기본계획</label><label><input type="checkbox" data-k="t_RECOMP"><i class="sw" style="background:#d97706"></i>매립 준공</label><label><input type="checkbox" data-k="t_PL2USE"><i class="sw" style="background:#2dd4bf"></i>이용연안해역</label><label><input type="checkbox" data-k="t_PL2ABS"><i class="sw" style="background:#0d9488"></i>보전연안해역</label><label><input type="checkbox" data-k="t_MPA"><i class="sw" style="background:#1d4ed8"></i>해양보호구역</label></div>
     <div class="tg">재해·방재</div><div class="tgrid c2"><label><input type="checkbox" data-k="t_UP201"><i class="sw" style="background:#ef4444"></i>재해위험지구</label><label><input type="checkbox" data-k="t_UP401"><i class="sw" style="background:#b45309"></i>급경사재해예방</label><label><input type="checkbox" data-k="t_UQ156"><i class="sw" style="background:#e879f9"></i>방재시설</label></div>
     <div class="tg">보호·환경</div><div class="tgrid c2"><label><input type="checkbox" data-k="t_UM710"><i class="sw" style="background:#0ea5e9"></i>상수원보호</label><label><input type="checkbox" data-k="t_WET"><i class="sw" style="background:#84cc16"></i>습지보호구역</label><label><input type="checkbox" data-k="t_UF151"><i class="sw" style="background:#15803d"></i>산림보호구역</label><label><input type="checkbox" data-k="t_NPARK"><i class="sw" style="background:#65a30d"></i>자연공원</label><label><input type="checkbox" data-k="t_UO301"><i class="sw" style="background:#a16207"></i>국가유산보호</label></div>
+    <div class="tg">하천설계 참고</div><div class="tgrid c2"><label><input type="checkbox" data-k="t_UQ125"><i class="sw" style="background:#f97316"></i>방재지구</label><label><input type="checkbox" data-k="t_UQ151"><i class="sw" style="background:#facc15"></i>도시계획 도로</label><label><input type="checkbox" data-k="t_UQ158"><i class="sw" style="background:#a78bfa"></i>환경기초시설</label><label><input type="checkbox" data-k="t_WQ"><i class="sw" style="background:#22c55e"></i>수질측정 지점</label><label><input type="checkbox" data-k="t_GNM"><i class="sw" style="background:#f8fafc"></i>지명</label></div>
     <div class="flex" style="margin-top:10px"><button id="tload" style="flex:3">현재 화면 주제도 불러오기</button><button id="tclr">지우기</button></div>
     <div class="status" id="tst">브이월드 연속주제도를 가져옵니다. 체크한 항목만 불러와요.</div>
     <div class="chk"><label><input type="checkbox" data-k="tOn">주제도 표시</label><label><input type="checkbox" data-k="tLab">이름 표시</label></div>
@@ -301,7 +302,7 @@ async function loadParcels(a,b){
 $('cload').onclick=async()=>{if(M.z<16){$('cst').textContent='범위가 너무 넓어요. 16레벨 이상으로 더 확대한 뒤 눌러 주세요.';return}$('cload').disabled=true;
   try{parcels=await loadParcels(toLL(0,Hd()),toLL(Wd(),0));$('cst').textContent=`지적도 ${parcels.length}필지 불러옴`;render()}catch(e){$('cst').textContent='지적도 불러오기 실패: '+e.message}
   $('cload').disabled=false};
-const TH=[['LT_C_WKMSTRM','하천망','#22d3ee'],['LT_C_UD801','개발제한구역','#f43f5e'],['LT_C_UQ111','도시지역','#fb923c'],['LT_C_UQ112','관리지역','#a3e635'],['LT_C_UQ113','농림지역','#4ade80'],['LT_C_UQ114','자연환경보전지역','#c084fc'],['LT_C_ADSIGG_INFO','시군구','#ffffff'],['LT_C_ADEMD_INFO','읍면동','#f472b6'],['LT_C_ADRI_INFO','리','#94a3b8'],['WKMBBSN','대권역','#60a5fa','LT_C_WKMBBSN'],['WKMMBSN','중권역','#38bdf8','LT_C_WKMMBSN'],['WKMSBSN','표준유역','#7dd3fc','LT_C_WKMSBSN'],['REPLAN','매립 기본계획','#fbbf24','LT_C_WGISREPLAN'],['RECOMP','매립 준공','#d97706','LT_C_WGISRECOMP'],['PL2USE','이용연안해역','#2dd4bf','LT_C_WGISPL2USE'],['PL2ABS','보전연안해역','#0d9488','LT_C_WGISPL2ABS'],['MPA','해양보호구역','#1d4ed8','LT_C_TFISMPA'],['UP201','재해위험지구','#ef4444','LT_C_UP201'],['UP401','급경사재해예방','#b45309','LT_C_UP401'],['UQ156','방재시설','#e879f9','LT_C_UPISUQ156'],['UM710','상수원보호','#0ea5e9','LT_C_UM710'],['WET','습지보호구역','#84cc16','LT_C_WGISARWET'],['UF151','산림보호구역','#15803d','LT_C_UF151'],['NPARK','자연공원','#65a30d','LT_C_WGISNPGUG,LT_C_WGISNPDO,LT_C_WGISNPGUN'],['UO301','국가유산보호','#a16207','LT_C_UO301']];
+const TH=[['LT_C_WKMSTRM','하천망','#22d3ee'],['LT_C_UD801','개발제한구역','#f43f5e'],['LT_C_UQ111','도시지역','#fb923c'],['LT_C_UQ112','관리지역','#a3e635'],['LT_C_UQ113','농림지역','#4ade80'],['LT_C_UQ114','자연환경보전지역','#c084fc'],['LT_C_ADSIGG_INFO','시군구','#ffffff'],['LT_C_ADEMD_INFO','읍면동','#f472b6'],['LT_C_ADRI_INFO','리','#94a3b8'],['WKMBBSN','대권역','#60a5fa','LT_C_WKMBBSN'],['WKMMBSN','중권역','#38bdf8','LT_C_WKMMBSN'],['WKMSBSN','표준유역','#7dd3fc','LT_C_WKMSBSN'],['REPLAN','매립 기본계획','#fbbf24','LT_C_WGISREPLAN'],['RECOMP','매립 준공','#d97706','LT_C_WGISRECOMP'],['PL2USE','이용연안해역','#2dd4bf','LT_C_WGISPL2USE'],['PL2ABS','보전연안해역','#0d9488','LT_C_WGISPL2ABS'],['MPA','해양보호구역','#1d4ed8','LT_C_TFISMPA'],['UP201','재해위험지구','#ef4444','LT_C_UP201'],['UP401','급경사재해예방','#b45309','LT_C_UP401'],['UQ156','방재시설','#e879f9','LT_C_UPISUQ156'],['UM710','상수원보호','#0ea5e9','LT_C_UM710'],['WET','습지보호구역','#84cc16','LT_C_WGISARWET'],['UF151','산림보호구역','#15803d','LT_C_UF151'],['NPARK','자연공원','#65a30d','LT_C_WGISNPGUG,LT_C_WGISNPDO,LT_C_WGISNPGUN'],['UO301','국가유산보호','#a16207','LT_C_UO301'],['UQ125','방재지구','#f97316','LT_C_UQ125'],['UQ151','도시계획 도로','#facc15','LT_C_UPISUQ151'],['UQ158','환경기초시설','#a78bfa','LT_C_UPISUQ158'],['WQ','수질측정 지점','#22c55e','LT_P_WEISSITEMA'],['GNM','지명','#f8fafc','LT_P_NSNMSSITENM']];
 const thFill=L=>/^LT_C_AD|^WKM/.test(L)?0:S.tfa/100;
 const thCol=L=>(TH.find(t=>t[0]===L)||[])[2]||'#fff',thName=L=>(TH.find(t=>t[0]===L)||[])[1]||L;
 let themes=[];
@@ -311,10 +312,10 @@ async function loadTheme(L,a,b){
     const d=await jsonp(`https://api.vworld.kr/req/data?service=data&request=GetFeature&data=${L}&key=${VKEY}&domain=${dom}&geomFilter=BOX(${box})&crs=EPSG:4326&format=json&size=1000&page=${page}&geometry=true&attribute=true`);
     const r=d&&d.response;if(!r)throw new Error('응답 없음');if(r.status==='NOT_FOUND')break;if(r.status!=='OK')throw new Error((r.error&&r.error.text)||r.status);
     for(const f of r.result.featureCollection.features){const g=f.geometry;if(!g)continue;const t=g.type,pr=f.properties||{},poly=/Polygon/.test(t);let polys;
-      if(t==='Polygon')polys=[g.coordinates];else if(t==='MultiPolygon')polys=g.coordinates;else if(t==='LineString')polys=[[g.coordinates]];else if(t==='MultiLineString')polys=[g.coordinates];else continue;
+      if(t==='Polygon')polys=[g.coordinates];else if(t==='MultiPolygon')polys=g.coordinates;else if(t==='LineString')polys=[[g.coordinates]];else if(t==='MultiLineString')polys=[g.coordinates];else if(t==='Point'||t==='MultiPoint'){const q=t==='Point'?g.coordinates:g.coordinates[0];out.push({L,poly:false,pt:true,polys:[],parts:[],lab:pr.st_nm||pr.land_kpyo||pr.uname||'',c:[q[1],q[0]]});continue}else continue;
       polys=polys.map(p=>p.map(r=>r.map(c=>[c[1],c[0]])));const parts=polys.flat();if(!parts.length)continue;let c;
       if(poly){let sx=0,sy=0;for(const q of parts[0]){sx+=q[0];sy+=q[1]}c=[sx/parts[0].length,sy/parts[0].length]}else{const lp=parts.reduce((m,p)=>p.length>m.length?p:m);c=lp[lp.length>>1]}
-      out.push({L,poly,polys,parts,lab:pr.riv_nm||pr.bbsnnm||pr.mbsnnm||pr.sbsnnm||pr.mpa_nam||pr.park_name||pr.dgm_nm||(pr.alias&&pr.alias!==pr.uname?pr.alias:'')||pr.uname||(pr.region&&pr.project?pr.project+' '+pr.region:pr.region)||(pr.name?pr.name+' 매립':'')||pr.li_kor_nm||pr.emd_kor_nm||pr.sig_kor_nm||'',c})}
+      out.push({L,poly,polys,parts,lab:pr.riv_nm||pr.st_nm||pr.land_kpyo||pr.bbsnnm||pr.mbsnnm||pr.sbsnnm||pr.mpa_nam||pr.park_name||pr.dgm_nm||(pr.alias&&pr.alias!==pr.uname?pr.alias:'')||pr.uname||(pr.region&&pr.project?pr.project+' '+pr.region:pr.region)||(pr.name?pr.name+' 매립':'')||pr.li_kor_nm||pr.emd_kor_nm||pr.sig_kor_nm||'',c})}
     $('tst').textContent=`${thName(L)} 불러오는 중… ${out.length}개`;if(page>=+r.page.total)break}
   return out}
 async function loadThemes(a,b){const Ls=TH.filter(t=>S['t_'+t[0]]).map(t=>t[0]);if(!Ls.length){$('tst').textContent='불러올 주제도를 하나 이상 체크해 주세요.';return}
@@ -325,7 +326,7 @@ const thLabels=(P,box,gap,sc=1)=>{const placed=[];if(!S.tLab)return placed;const
   for(const f of thVis()){if(!f.lab)continue;let cand=null;
     if(f.poly){for(const pg of f.polys){const cl=pg.map(r=>clipRing(r.map(c=>P(c)),m,m,bw-m,bh-m)).filter(r=>r.length>2);if(!cl.length||cl[0].length<3)continue;
         const [x,y,d]=polylabel(cl,2*sc,250);if(d<=0)continue;if(!cand||d>cand.d)cand={x,y,d,a:f.L==='LT_C_WKMSTRM'?axisAng(cl[0]):0}}}
-    else{const q=P(f.c);if(q[0]>m&&q[1]>m&&q[0]<bw-m&&q[1]<bh-m)cand={x:q[0],y:q[1],d:1,a:0}}
+    else{const q=P(f.c);if(q[0]>m&&q[1]>m&&q[0]<bw-m&&q[1]<bh-m)cand={x:q[0],y:f.pt?q[1]-(S.tfs*0.5+7)*sc:q[1],d:1,a:0}}
     if(!cand)continue;if(placed.some(p=>p.t===f.lab&&Math.hypot(p.x-cand.x,p.y-cand.y)<gap))continue;placed.push({t:f.lab,x:cand.x,y:cand.y,a:cand.a,col:thCol(f.L),L:f.L})}
   return placed};
 
@@ -381,6 +382,7 @@ function buildDXF(){
     if(S.cLab)for(const p of parcels){if(!p.j)continue;const h=Math.min(S.cfs*mS,2*p.r/(Math.max(2,[...p.j].length)*0.62));if(h<0.1)continue;tx('JIBUN',P(p.c[0],p.c[1]),h,p.j)}}
   for(const f of feats){if(!on(f.kind))continue;pl('RIVER_'+f.kind.toUpperCase(),f.ll.map(c=>P(c[0],c[1])),f.kind==='water')}
   if(S.names)for(const a of anchors())tx('RIVER_NAME',sc(a.x,a.y),S.fs*mS,a.name,-a.ang);
+  for(const f of thVis())if(f.pt){const q=P(f.c[0],f.c[1]);lay.add(f.L);E.push('0','CIRCLE','8',f.L,'10',f3(q[0]),'20',f3(q[1]),'30','0','40',f3(Math.max(1,4*mS)))}
   for(const f of thVis())for(const ring of f.parts)pl(f.L,ring.map(c=>P(c[0],c[1])),f.poly);
   for(const l of thLabels(c=>pt(c[0],c[1]),[Wd(),Hd()],250))tx(l.L+'_TXT',sc(l.x,l.y),S.tfs*mS,l.t,-(l.a||0));
   const H=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$INSUNITS','70','6','0','ENDSEC',
@@ -408,6 +410,7 @@ let dragItem=null;
 function drawOverlay(){
   const d=ll=>ll.map((p,i)=>{const q=pt(p[0],p[1]);return(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}).join('');
   let svg='';
+  for(const f of thVis())if(f.pt){const q=pt(f.c[0],f.c[1]);svg+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="4.5" fill="${thCol(f.L)}" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/>`}
   for(const f of thVis()){const col=thCol(f.L);let pd='';for(const r of f.parts)pd+=d(r)+(f.poly?'Z':'');svg+=f.poly?`<path d="${pd}" fill="${col}" fill-opacity="${thFill(f.L)}" fill-rule="evenodd" stroke="${col}" stroke-width="${S.tw}" stroke-linejoin="round"/>`:`<path d="${pd}" fill="none" stroke="${col}" stroke-width="${S.tw}" stroke-linecap="round" stroke-linejoin="round"/>`}
   if(S.cOn&&parcels.length){let pd='';for(const p of parcels)for(const ring of p.rings)pd+=d(ring)+'Z';svg+=`<path d="${pd}" fill="none" stroke="${S.ccol}" stroke-width="${S.cw}" stroke-linejoin="round"/>`}
   for(const k of['water','stream','canal','river'])for(const f of feats){if(f.kind!==k||!on(k))continue;
@@ -493,7 +496,7 @@ async function renderHQ(){
   if(filt()!=='brightness(100%) saturate(100%) contrast(100%)'){const t=document.createElement('canvas');t.width=W;t.height=H;const tg=t.getContext('2d');tg.drawImage(c,0,0);g.clearRect(0,0,W,H);g.filter=filt();g.drawImage(t,0,0);g.filter='none'}
   const P=p=>{const m=merc(p[0],p[1],z);return[m[0]-ox,m[1]-oy]};
   const path=ll=>{g.beginPath();ll.forEach((p,i)=>{const q=P(p);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])})};
-  if(thVis().length){g.save();g.lineJoin=g.lineCap='round';g.lineWidth=S.tw*k;for(const f of thVis()){const col=thCol(f.L);g.beginPath();for(const r of f.parts){r.forEach((c,i)=>{const q=P(c);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});if(f.poly)g.closePath()}if(f.poly&&thFill(f.L)>0){g.globalAlpha=thFill(f.L);g.fillStyle=col;g.fill('evenodd');g.globalAlpha=1}g.strokeStyle=col;g.stroke()}g.restore()}
+  if(thVis().length){g.save();g.lineJoin=g.lineCap='round';g.lineWidth=S.tw*k;for(const f of thVis()){const col=thCol(f.L);g.beginPath();for(const r of f.parts){r.forEach((c,i)=>{const q=P(c);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});if(f.poly)g.closePath()}if(f.poly&&thFill(f.L)>0){g.globalAlpha=thFill(f.L);g.fillStyle=col;g.fill('evenodd');g.globalAlpha=1}g.strokeStyle=col;g.stroke()}for(const f of thVis())if(f.pt){const q=P(f.c);g.beginPath();g.arc(q[0],q[1],4.5*k,0,Math.PI*2);g.fillStyle=thCol(f.L);g.fill();g.lineWidth=1.5*k;g.strokeStyle='rgba(0,0,0,.6)';g.stroke()}g.restore()}
   if(S.cOn&&parcels.length){g.save();g.strokeStyle=S.ccol;g.lineWidth=S.cw*k;g.lineJoin='round';g.beginPath();for(const p of parcels)for(const ring of p.rings){ring.forEach((c,i)=>{const q=P(c);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.closePath()}g.stroke();g.restore()}
   g.lineCap=g.lineJoin='round';
   for(const kd of['water','stream','canal','river'])for(const ft of feats){if(ft.kind!==kd||!on(kd))continue;path(ft.ll);
