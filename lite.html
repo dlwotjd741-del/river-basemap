@@ -150,6 +150,10 @@ label.row>span{white-space:nowrap}
         <div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px"><span style="flex:1;white-space:nowrap">출력 크기 (px)</span><input type="number" id="outW" data-k="outW" min="300" max="20000" step="10" aria-label="가로 픽셀" style="width:82px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;text-align:right"><span>×</span><input type="number" id="outH" data-k="outH" min="300" max="20000" step="10" aria-label="세로 픽셀" style="width:82px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;text-align:right"></div>
     <div class="presets" id="presets"><button data-w="1920,1080">FHD</button><button data-w="3840,2160">4K</button><button data-w="3508,2480">A4 300dpi</button><button data-w="4961,3508">A3 300dpi</button><button data-w="max">사진 최대</button><button data-w="swap">가로↔세로</button></div>
     <div class="size" id="size"></div>
+    <div class="sub">저장 위치·이름</div>
+    <label class="row"><span>파일 이름</span><input id="fname" type="text" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;padding:6px 8px;font-size:13px"></label>
+    <div class="flex" id="dirRow"><button id="dirPick">저장 폴더 선택</button><button id="dirClr">기본 폴더로</button></div>
+    <div class="status" id="dirSt">다운로드 폴더에 저장돼요.</div>
     <button class="pri" id="go">PNG로 저장</button>
     <div class="status">점선 틀 안을 위성·항공사진 원본으로 다시 그려 PNG로 만들어요.</div>
     <div class="sub">CAD 내보내기</div>
@@ -222,7 +226,7 @@ function applyBase(){document.documentElement.style.setProperty('--f',filt());re
 
 /* ---------- 프레임 ---------- */
 function frameRect(){const w0=$('wrap').clientWidth,h0=$('wrap').clientHeight;const R=(+S.outW||6000)/(+S.outH||4243),mw=w0*.9,mh=h0*.9;let w=mw,h=mw/R;if(h>mh){h=mh;w=mh*R}return{x:Math.round((w0-w)/2),y:Math.round((h0-h)/2),w:Math.round(w),h:Math.round(h)}}
-function updFrame(){if($('fscv'))$('fscv').textContent=(+S.fsc||100)+'%';
+function updFrame(){if($('fname'))$('fname').placeholder=autoBase()+' (비우면 자동)';if($('fscv'))$('fscv').textContent=(+S.fsc||100)+'%';
   const r=frameRect(),f=$('frame');Object.assign(f.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px',display:S.fOn?'block':'none'});
   const g=hqGeom(r);$('size').textContent=`출력 크기 ${g.T} × ${g.TH} px · 브이월드 ${g.z}레벨`+(g.W<g.T?' · 사진 원본보다 커서 늘려서 저장돼요':'');
 }
@@ -333,7 +337,23 @@ function tm(lat,lng,code){const B=isBes(code);if(B)[lat,lng]=toBessel(lat,lng);
   return[200000+x,FN+y]}
 const dxfStr=t=>String(t).replace(/[\r\n]/g,' ').replace(/[^\x20-\x7e]/g,ch=>'\\U+'+ch.codePointAt(0).toString(16).toUpperCase().padStart(4,'0'));
 const ACI={FRAME:7,PARCEL:2,JIBUN:2,RIVER_RIVER:4,RIVER_STREAM:4,RIVER_CANAL:4,RIVER_WATER:5,RIVER_NAME:4,LT_C_WKMSTRM:5,LT_C_UD801:1,LT_C_UQ111:30,LT_C_UQ112:3,LT_C_UQ113:3,LT_C_UQ114:6,LT_C_ADSIGG_INFO:7,LT_C_ADEMD_INFO:6,LT_C_ADRI_INFO:8};
-const saveText=(txt,name,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()};
+/* ---------- 저장 위치·파일 이름 ---------- */
+const canDir=!!window.showDirectoryPicker;let dirH=null;
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('wsmap',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const kv=async(k,v)=>{try{const db=await idb();return await new Promise(res=>{const t=db.transaction('kv',v===undefined?'readonly':'readwrite'),st=t.objectStore('kv');if(v===undefined){const q=st.get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}else{v===null?st.delete(k):st.put(v,k);t.oncomplete=()=>res(true);t.onerror=()=>res(false)}})}catch(e){return null}};
+const showDir=()=>{$('dirSt').textContent=!canDir?'이 브라우저는 폴더 지정을 지원하지 않아 다운로드 폴더에 저장돼요. (Chrome·Edge PC에서 가능)':dirH?`저장 폴더: ${dirH.name} · 같은 이름이 있으면 _2, _3을 붙여요.`:'다운로드 폴더에 저장돼요.';$('dirClr').disabled=!dirH;$('dirPick').disabled=!canDir};
+try{$('fname').value=localStorage.getItem('wsmapFname')||''}catch(e){}
+$('fname').oninput=()=>{try{localStorage.setItem('wsmapFname',$('fname').value)}catch(e){}};
+function autoBase(){return`위성지도_${Math.round(+S.outW||6000)}x${Math.round(+S.outH||4243)}`}
+const baseName=()=>($('fname').value.trim().replace(/[\\/:*?"<>|#&']/g,'_').replace(/\.(png|jpe?g|dxf|pgw|jgw)$/i,''))||autoBase();
+if(canDir)kv('dir').then(h=>{dirH=h;showDir()});showDir();
+$('dirPick').onclick=async()=>{try{const h=await window.showDirectoryPicker({id:'wsmap',mode:'readwrite',startIn:'downloads'});dirH=h;await kv('dir',h);showDir()}catch(e){if(e.name!=='AbortError')$('dirSt').textContent='폴더 선택 실패: '+e.message}};
+$('dirClr').onclick=async()=>{dirH=null;await kv('dir',null);showDir()};
+const dirReady=async()=>{if(!dirH)return false;try{let p=await dirH.queryPermission({mode:'readwrite'});if(p!=='granted')p=await dirH.requestPermission({mode:'readwrite'});return p==='granted'}catch(e){return false}};
+async function freeName(dir,name){const i=name.lastIndexOf('.'),st=name.slice(0,i),ex=name.slice(i);for(let n=1;n<200;n++){const nm=n===1?name:`${st}_${n}${ex}`;try{await dir.getFileHandle(nm)}catch(e){return nm}}return name}
+async function saveBlob(blob,name,ok){if(ok&&dirH){try{const nm=await freeName(dirH,name),fh=await dirH.getFileHandle(nm,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();return dirH.name+'/'+nm}catch(e){console.warn('folder save failed',e)}}
+  const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return '다운로드/'+name}
+const saveText=(txt,name,type,ok)=>saveBlob(new Blob([txt],{type}),name,ok);
 function buildDXF(){
   const r=frameRect(),c0=toLL(r.x+r.w/2,r.y+r.h/2),code=crsFor(c0.getLng()),P=(la,ln)=>tm(la,ln,code),mS=mpp(c0.getLat(),M.z),E=[],lay=new Set(['FRAME']),f3=v=>v.toFixed(3);
   const pl=(ly,pts,closed)=>{if(pts.length<2)return;lay.add(ly);E.push('0','POLYLINE','8',ly,'66','1','70',closed?'1':'0','10','0','20','0','30','0');for(const q of pts)E.push('0','VERTEX','8',ly,'10',f3(q[0]),'20',f3(q[1]),'30','0');E.push('0','SEQEND','8',ly)};
@@ -354,12 +374,12 @@ function buildDXF(){
   H.push('0','ENDTAB','0','TABLE','2','STYLE','70','1','0','STYLE','2','KOR','70','0','40','0.0','41','1.0','50','0.0','71','0','42','2.5','3','malgun.ttf','4','','0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES');
   const all=H.concat(E,['0','ENDSEC','0','EOF']);
   return{txt:all.join('\r\n')+'\r\n',code,layers:lay.size,ents:E.length}}
-$('dxf').onclick=()=>{try{const d=buildDXF();saveText(d.txt,`위성지도_EPSG${d.code}.dxf`,'application/dxf');$('dst').textContent=`DXF 저장 · EPSG:${d.code} (${CRSN(d.code)}) · 레이어 ${d.layers}개 · 단위 m`}catch(e){$('dst').textContent='DXF 만들기 실패: '+e.message}};
-$('wld').onclick=()=>{const r=frameRect(),c0=toLL(r.x+r.w/2,r.y+r.h/2),code=crsFor(c0.getLng()),W=Math.round(+S.outW||6000),Hh=Math.round(+S.outH||4243);
+$('dxf').onclick=async()=>{try{const ok=await dirReady(),d=buildDXF(),where=await saveText(d.txt,baseName()+'.dxf','application/dxf',ok);$('dst').textContent=`DXF 저장 → ${where} · EPSG:${d.code} (${CRSN(d.code)}) · 레이어 ${d.layers}개 · 단위 m`}catch(e){$('dst').textContent='DXF 만들기 실패: '+e.message}};
+$('wld').onclick=async()=>{const ok=await dirReady(),r=frameRect(),c0=toLL(r.x+r.w/2,r.y+r.h/2),code=crsFor(c0.getLng()),W=Math.round(+S.outW||6000),Hh=Math.round(+S.outH||4243);
   const sc=(x,y)=>{const l=toLL(x,y);return tm(l.getLat(),l.getLng(),code)},tl=sc(r.x,r.y),tr=sc(r.x+r.w,r.y),bl=sc(r.x,r.y+r.h);
-  const A=(tr[0]-tl[0])/W,D=(tr[1]-tl[1])/W,B=(bl[0]-tl[0])/Hh,Ee=(bl[1]-tl[1])/Hh,txt=[A,D,B,Ee,tl[0]+A/2+B/2,tl[1]+D/2+Ee/2].map(v=>v.toFixed(10)).join('\r\n')+'\r\n',base='하천_위성빽판_'+W+'x'+Hh;
-  saveText(txt,base+'.pgw','text/plain');setTimeout(()=>saveText(txt,base+'.jgw','text/plain'),400);
-  $('dst').textContent=`위치파일 저장 · ${base}.pgw/.jgw · EPSG:${code} (${CRSN(code)}) · 픽셀당 ${Math.hypot(A,D).toFixed(3)}m. 같은 출력 크기로 받은 PNG/JPG와 같은 폴더에 두세요.`};
+  const A=(tr[0]-tl[0])/W,D=(tr[1]-tl[1])/W,B=(bl[0]-tl[0])/Hh,Ee=(bl[1]-tl[1])/Hh,txt=[A,D,B,Ee,tl[0]+A/2+B/2,tl[1]+D/2+Ee/2].map(v=>v.toFixed(10)).join('\r\n')+'\r\n',base=baseName();
+  const w1=await saveText(txt,base+'.pgw','text/plain',ok);await new Promise(r=>setTimeout(r,400));await saveText(txt,base+'.jgw','text/plain',ok);
+  $('dst').textContent=`위치파일 저장 → ${w1.replace(/\.pgw$/,'')}.pgw/.jgw · EPSG:${code} (${CRSN(code)}) · 픽셀당 ${Math.hypot(A,D).toFixed(3)}m. 같은 출력 크기로 받은 PNG/JPG와 같은 폴더에 두세요.`};
 $('rclr').onclick=()=>{feats=[];$('rst').textContent='하천을 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('cclr').onclick=()=>{parcels=[];$('cst').textContent='지적도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('tclr').onclick=()=>{themes=[];$('tst').textContent='주제도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
@@ -480,7 +500,7 @@ $('go').onclick=async()=>{$('go').disabled=true;last=null;$('pv').innerHTML='';$
   try{last=await renderHQ();$('pv').appendChild(last)}catch(e){$('mst').textContent='만들기 실패: '+e.message}
   $('go').disabled=false};
 $('close').onclick=()=>$('modal').classList.remove('open');
-const dl=(type,ext,q)=>{if(!last)return;$('mst').textContent='파일 만드는 중…';try{last.toBlob(b=>{const a=document.createElement('a');a.href=window.URL.createObjectURL(b);a.download='하천_위성빽판_'+last.width+'x'+last.height+'.'+ext;document.body.appendChild(a);a.click();a.remove();$('mst').textContent=`${last.width} × ${last.height} px · ${(b.size/1048576).toFixed(1)}MB`},type,q)}catch(e){$('mst').textContent='저장 실패: '+e.message}};
+const dl=async(type,ext,q)=>{if(!last)return;const ok=await dirReady();$('mst').textContent='파일 만드는 중…';try{const b=await new Promise((res,rej)=>last.toBlob(x=>x?res(x):rej(new Error('이미지가 너무 커요')),type,q));const where=await saveBlob(b,baseName()+'.'+ext,ok);$('mst').textContent=`저장 → ${where} · ${last.width} × ${last.height} px · ${(b.size/1048576).toFixed(1)}MB`}catch(e){$('mst').textContent='저장 실패: '+e.message}};
 $('save').onclick=()=>dl('image/png','png');$('saveJ').onclick=()=>dl('image/jpeg','jpg',.92);
 
 diag('지도 불러오는 중…');applyBase();drawItems();setMode('');
