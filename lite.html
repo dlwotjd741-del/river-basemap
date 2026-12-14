@@ -144,6 +144,7 @@ label.row>span{white-space:nowrap}
     <div class="tg">생태자연도</div><div class="tgrid c3"><label><input type="checkbox" data-k="t_ECZ1"><i class="sw" style="background:#15803d"></i>1등급</label><label><input type="checkbox" data-k="t_ECZ2"><i class="sw" style="background:#a3e635"></i>2등급</label><label><input type="checkbox" data-k="t_ECZ3"><i class="sw" style="background:#fde047"></i>3등급</label></div>
     <div class="tg">도로·등산로</div><div class="tgrid c2"><label><input type="checkbox" data-k="t_RDNM"><i class="sw" style="background:#fde68a"></i>도로명 도로</label><label><input type="checkbox" data-k="t_RLINK"><i class="sw" style="background:#fb923c"></i>교통링크</label><label><input type="checkbox" data-k="t_CLIMB"><i class="sw" style="background:#f472b6"></i>등산로</label></div>
     <div class="flex" style="margin-top:10px"><button id="tload" style="flex:3">현재 화면 주제도 불러오기</button><button id="tclr">지우기</button></div>
+    <div class="flex" style="margin-top:6px"><button id="tnone" style="flex:1">체크 모두 해제</button></div>
     <div class="status" id="tst">브이월드 연속주제도를 가져옵니다. 체크한 항목만 불러와요.</div>
     <div class="chk"><label><input type="checkbox" data-k="tOn">주제도 표시</label><label><input type="checkbox" data-k="tLab">이름 표시</label></div>
     <label class="row">경계선 굵기<input type="range" min="0.5" max="6" step="0.5" data-k="tw"></label>
@@ -477,6 +478,7 @@ $('wld').onclick=async()=>{try{const ok=await dirReady();busy('위치파일 저�
   $('dst').textContent=`위치파일 저장 → ${w1.replace(/\.pgw$/,'')}.pgw/.jgw · EPSG:${code} (${CRSN(code)}) · 픽셀당 ${Math.hypot(A,D).toFixed(3)}m. 같은 출력 크기로 받은 PNG/JPG와 같은 폴더에 두세요.`;busy(false);toast('위치파일 저장 완료 → '+w1.replace(/\.pgw$/,'')+'.pgw/.jgw')}catch(e){busy(false);$('dst').textContent='위치파일 저장 실패: '+e.message;toast('위치파일 저장 실패: '+e.message,1)}};
 $('rclr').onclick=()=>{feats=[];$('rst').textContent='하천을 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('cclr').onclick=()=>{parcels=[];$('cst').textContent='지적도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
+$('tnone').onclick=()=>{let n=0;document.querySelectorAll('input[data-k^="t_"]').forEach(el=>{if(el.checked){el.checked=false;el.dispatchEvent(new Event('input',{bubbles:true}));n++}});$('tst').textContent=n?`체크 ${n}개를 해제했어요.`:'해제할 체크가 없어요.';render()};
 $('tclr').onclick=()=>{themes=[];$('tst').textContent='주제도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('tload').onclick=async()=>{if(M.z<13){$('tst').textContent='범위가 너무 넓어요. 13레벨 이상으로 확대한 뒤 눌러 주세요.';return}$('tload').disabled=true;
   try{await loadThemes(toLL(0,Hd()),toLL(Wd(),0));render()}catch(e){$('tst').textContent='주제도 불러오기 실패: '+e.message}
