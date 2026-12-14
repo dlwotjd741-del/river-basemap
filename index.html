@@ -76,9 +76,15 @@ body.cap .capbar{display:flex}.capbar button{min-height:32px;padding:4px 12px;ba
 label.row>span{white-space:nowrap}
 .side select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
 .sub{font-size:13px;font-weight:700;margin:14px 0 6px;color:var(--ink)}
+#busy{position:fixed;inset:0;z-index:3000;background:rgba(5,10,12,.55);display:none;align-items:center;justify-content:center}#busy.on{display:flex}
+#busy .bx{background:#14202a;border:1px solid #2c4252;border-radius:12px;padding:18px 22px;min-width:240px;display:flex;flex-direction:column;align-items:center;gap:10px;color:#e6f0f4;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#busy .sp{width:34px;height:34px;border:3px solid #2c4252;border-top-color:#4fc3d9;border-radius:50%;animation:spn .8s linear infinite}@keyframes spn{to{transform:rotate(360deg)}}
+#busy .bar{width:200px;height:5px;background:#2c4252;border-radius:3px;overflow:hidden;display:none}#busy .bar i{display:block;height:100%;width:0;background:#4fc3d9;transition:width .2s}
+#toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);z-index:3100;background:#1d6b45;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}#toast.err{background:#8a2a2a}
 </style>
 </head>
 <body>
+<div id="busy"><div class="bx"><div class="sp"></div><div id="busyT">처리 중…</div><div class="bar" id="busyB"><i></i></div></div></div><div id="toast"></div>
 <div class="app">
 <aside class="side">
   <h1>위성지도</h1>
@@ -353,6 +359,8 @@ const dirReady=async()=>{if(!dirH)return false;try{let p=await dirH.queryPermiss
 async function freeName(dir,name){const i=name.lastIndexOf('.'),st=name.slice(0,i),ex=name.slice(i);for(let n=1;n<200;n++){const nm=n===1?name:`${st}_${n}${ex}`;try{await dir.getFileHandle(nm)}catch(e){return nm}}return name}
 async function saveBlob(blob,name,ok){if(ok&&dirH){try{const nm=await freeName(dirH,name),fh=await dirH.getFileHandle(nm,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();return dirH.name+'/'+nm}catch(e){console.warn('folder save failed',e)}}
   const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return '다운로드/'+name}
+function busy(t,f){const b=$('busy');if(t===false){b.classList.remove('on');return}$('busyT').textContent=t;const bb=$('busyB');if(f==null)bb.style.display='none';else{bb.style.display='block';bb.firstChild.style.width=Math.round(f*100)+'%'}b.classList.add('on')}
+let toastT;function toast(t,err){const e=$('toast');e.textContent=(err?'⚠ ':'✓ ')+t;e.classList.toggle('err',!!err);e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),err?5000:3500)}
 const saveText=(txt,name,type,ok)=>saveBlob(new Blob([txt],{type}),name,ok);
 function buildDXF(){
   const r=frameRect(),c0=toLL(r.x+r.w/2,r.y+r.h/2),code=crsFor(c0.getLng()),P=(la,ln)=>tm(la,ln,code),mS=mpp(c0.getLat(),M.z),E=[],lay=new Set(['FRAME']),f3=v=>v.toFixed(3);
@@ -374,12 +382,12 @@ function buildDXF(){
   H.push('0','ENDTAB','0','TABLE','2','STYLE','70','1','0','STYLE','2','KOR','70','0','40','0.0','41','1.0','50','0.0','71','0','42','2.5','3','malgun.ttf','4','','0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES');
   const all=H.concat(E,['0','ENDSEC','0','EOF']);
   return{txt:all.join('\r\n')+'\r\n',code,layers:lay.size,ents:E.length}}
-$('dxf').onclick=async()=>{try{const ok=await dirReady(),d=buildDXF(),where=await saveText(d.txt,baseName()+'.dxf','application/dxf',ok);$('dst').textContent=`DXF 저장 → ${where} · EPSG:${d.code} (${CRSN(d.code)}) · 레이어 ${d.layers}개 · 단위 m`}catch(e){$('dst').textContent='DXF 만들기 실패: '+e.message}};
-$('wld').onclick=async()=>{const ok=await dirReady(),r=frameRect(),c0=toLL(r.x+r.w/2,r.y+r.h/2),code=crsFor(c0.getLng()),W=Math.round(+S.outW||6000),Hh=Math.round(+S.outH||4243);
+$('dxf').onclick=async()=>{try{const ok=await dirReady();busy('DXF 만드는 중…');await new Promise(r=>setTimeout(r,30));const d=buildDXF();busy('DXF 저장 중…');const where=await saveText(d.txt,baseName()+'.dxf','application/dxf',ok);busy(false);$('dst').textContent=`DXF 저장 → ${where} · EPSG:${d.code} (${CRSN(d.code)}) · 레이어 ${d.layers}개 · 단위 m`;toast('DXF 저장 완료 → '+where)}catch(e){busy(false);$('dst').textContent='DXF 만들기 실패: '+e.message;toast('DXF 저장 실패: '+e.message,1)}};
+$('wld').onclick=async()=>{try{const ok=await dirReady();busy('위치파일 저장 중…');const r=frameRect(),c0=toLL(r.x+r.w/2,r.y+r.h/2),code=crsFor(c0.getLng()),W=Math.round(+S.outW||6000),Hh=Math.round(+S.outH||4243);
   const sc=(x,y)=>{const l=toLL(x,y);return tm(l.getLat(),l.getLng(),code)},tl=sc(r.x,r.y),tr=sc(r.x+r.w,r.y),bl=sc(r.x,r.y+r.h);
   const A=(tr[0]-tl[0])/W,D=(tr[1]-tl[1])/W,B=(bl[0]-tl[0])/Hh,Ee=(bl[1]-tl[1])/Hh,txt=[A,D,B,Ee,tl[0]+A/2+B/2,tl[1]+D/2+Ee/2].map(v=>v.toFixed(10)).join('\r\n')+'\r\n',base=baseName();
   const w1=await saveText(txt,base+'.pgw','text/plain',ok);await new Promise(r=>setTimeout(r,400));await saveText(txt,base+'.jgw','text/plain',ok);
-  $('dst').textContent=`위치파일 저장 → ${w1.replace(/\.pgw$/,'')}.pgw/.jgw · EPSG:${code} (${CRSN(code)}) · 픽셀당 ${Math.hypot(A,D).toFixed(3)}m. 같은 출력 크기로 받은 PNG/JPG와 같은 폴더에 두세요.`};
+  $('dst').textContent=`위치파일 저장 → ${w1.replace(/\.pgw$/,'')}.pgw/.jgw · EPSG:${code} (${CRSN(code)}) · 픽셀당 ${Math.hypot(A,D).toFixed(3)}m. 같은 출력 크기로 받은 PNG/JPG와 같은 폴더에 두세요.`;busy(false);toast('위치파일 저장 완료 → '+w1.replace(/\.pgw$/,'')+'.pgw/.jgw')}catch(e){busy(false);$('dst').textContent='위치파일 저장 실패: '+e.message;toast('위치파일 저장 실패: '+e.message,1)}};
 $('rclr').onclick=()=>{feats=[];$('rst').textContent='하천을 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('cclr').onclick=()=>{parcels=[];$('cst').textContent='지적도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('tclr').onclick=()=>{themes=[];$('tst').textContent='주제도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
@@ -472,7 +480,7 @@ async function renderHQ(){
   for(let i=0;i<jobs.length;i+=24){
     await Promise.all(jobs.slice(i,i+24).map(async([x,y])=>{let im=await loadImg(A(z,x,y));if(!im)im=await loadImg(A(z,x,y)+'?r=1');
       if(im)g.drawImage(im,x*256-ox,y*256-oy,256,256);else fail++;done++}));
-    $('mst').textContent=`사진 받는 중 ${done}/${jobs.length}`;
+    $('mst').textContent=`사진 받는 중 ${done}/${jobs.length}`;busy(`위성사진 받는 중 ${done}/${jobs.length}`,done/jobs.length);
   }
   if(filt()!=='brightness(100%) saturate(100%) contrast(100%)'){const t=document.createElement('canvas');t.width=W;t.height=H;const tg=t.getContext('2d');tg.drawImage(c,0,0);g.clearRect(0,0,W,H);g.filter=filt();g.drawImage(t,0,0);g.filter='none'}
   const P=p=>{const m=merc(p[0],p[1],z);return[m[0]-ox,m[1]-oy]};
@@ -497,10 +505,10 @@ async function renderHQ(){
 }
 $('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;let W,H;const r=frameRect(),d=b.dataset.w;if(d==='swap'){W=+S.outH;H=+S.outW}else if(d==='max'){const nw=toLL(r.x,r.y),se=toLL(r.x+r.w,r.y+r.h);for(let zz=19;zz>=6;zz--){const a=merc(nw.getLat(),nw.getLng(),zz),c2=merc(se.getLat(),se.getLng(),zz),w=Math.round(c2[0]-a[0]),h=Math.round(c2[1]-a[1]);if(w*h<=120e6&&w<=20000&&h<=20000){W=w;H=h;break}}}else{[W,H]=d.split(',').map(Number)}S.outW=W;S.outH=H;$('outW').value=W;$('outH').value=H;save();updFrame()};
 $('go').onclick=async()=>{$('go').disabled=true;last=null;$('pv').innerHTML='';$('modal').classList.add('open');
-  try{last=await renderHQ();$('pv').appendChild(last)}catch(e){$('mst').textContent='만들기 실패: '+e.message}
+  busy('이미지 준비 중…',0);try{last=await renderHQ();$('pv').appendChild(last);busy(false);toast('이미지 완성 — PNG/JPG 받기를 누르세요')}catch(e){busy(false);$('mst').textContent='만들기 실패: '+e.message;toast('만들기 실패: '+e.message,1)}
   $('go').disabled=false};
 $('close').onclick=()=>$('modal').classList.remove('open');
-const dl=async(type,ext,q)=>{if(!last)return;const ok=await dirReady();$('mst').textContent='파일 만드는 중…';try{const b=await new Promise((res,rej)=>last.toBlob(x=>x?res(x):rej(new Error('이미지가 너무 커요')),type,q));const where=await saveBlob(b,baseName()+'.'+ext,ok);$('mst').textContent=`저장 → ${where} · ${last.width} × ${last.height} px · ${(b.size/1048576).toFixed(1)}MB`}catch(e){$('mst').textContent='저장 실패: '+e.message}};
+const dl=async(type,ext,q)=>{if(!last)return;const ok=await dirReady();$('mst').textContent='파일 만드는 중…';busy(ext.toUpperCase()+' 파일 만드는 중…');await new Promise(r=>setTimeout(r,30));try{const b=await new Promise((res,rej)=>last.toBlob(x=>x?res(x):rej(new Error('이미지가 너무 커요')),type,q));const where=await saveBlob(b,baseName()+'.'+ext,ok);busy(false);toast(ext.toUpperCase()+' 저장 완료 → '+where);$('mst').textContent=`저장 → ${where} · ${last.width} × ${last.height} px · ${(b.size/1048576).toFixed(1)}MB`}catch(e){busy(false);$('mst').textContent='저장 실패: '+e.message;toast('저장 실패: '+e.message,1)}};
 $('save').onclick=()=>dl('image/png','png');$('saveJ').onclick=()=>dl('image/jpeg','jpg',.92);
 
 diag('지도 불러오는 중…');applyBase();drawItems();setMode('');
