@@ -175,8 +175,8 @@ label.row>span{white-space:nowrap}
     <div class="status">점선 틀 안을 위성·항공사진 원본으로 다시 그려 PNG로 만들어요.</div>
     <div class="sub">CAD 내보내기</div>
     <label class="row"><span>좌표계</span><select id="crs" style="flex:1;min-width:0"><optgroup label="GRS80 (세계측지계)"><option value="auto">GRS80 자동 (지역에 맞춤)</option><option value="5185">GRS80 서부원점 EPSG:5185</option><option value="5186">GRS80 중부원점 EPSG:5186</option><option value="5187">GRS80 동부원점 EPSG:5187</option><option value="5188">GRS80 동해원점 EPSG:5188</option></optgroup><optgroup label="Bessel (지적·구 측지계)"><option value="b-auto">Bessel 자동 (지역에 맞춤)</option><option value="5173">Bessel 서부원점 EPSG:5173</option><option value="5174">Bessel 중부원점 EPSG:5174</option><option value="5176">Bessel 동부원점 EPSG:5176</option><option value="5177">Bessel 동해원점 EPSG:5177</option></optgroup></select></label>
-    <div class="flex"><button id="dxf">DXF 받기</button><button id="wld">위치파일 받기</button></div>
-    <div class="status" id="dst">DXF는 선·지번·하천명을 레이어별로, 위치파일(.pgw/.jgw)은 PNG·JPG를 CAD 좌표에 맞출 때 써요.</div>
+    <div class="flex"><button id="dxf">DXF 받기</button><button id="shp">SHP 받기</button><button id="wld">위치파일 받기</button></div>
+    <div class="status" id="dst">DXF는 선·지번·하천명을 레이어별로, SHP는 QGIS·ArcGIS용 ZIP(레이어별, 이름 속성 포함), 위치파일(.pgw/.jgw)은 PNG·JPG를 CAD 좌표에 맞출 때 써요.</div>
   </section>
 </aside>
 <div class="mapwrap" id="wrap">
@@ -426,6 +426,49 @@ function buildDXF(){
   H.push('0','ENDTAB','0','TABLE','2','STYLE','70','1','0','STYLE','2','KOR','70','0','40','0.0','41','1.0','50','0.0','71','0','42','2.5','3','malgun.ttf','4','','0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES');
   const all=H.concat(E,['0','ENDSEC','0','EOF']);
   return{txt:all.join('\r\n')+'\r\n',code,layers:lay.size,ents:E.length}}
+/* ---------- SHP 내보내기 (ZIP: 레이어별 .shp/.shx/.dbf/.prj/.cpg) ---------- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zipStore(files){const te=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const f of files){const nm=te.encode(f.name),d=f.data,c=crc32(d),h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(h.buffer),nm,d);
+    const ch=new DataView(new ArrayBuffer(46));ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint32(16,c,true);ch.setUint32(20,d.length,true);ch.setUint32(24,d.length,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+    cen.push(new Uint8Array(ch.buffer),nm);off+=30+nm.length+d.length}
+  const cs=cen.reduce((s,a)=>s+a.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/zip'})}
+function prjWKT(code){const B=isBes(code),lon=TMP[code];
+  return B?`PROJCS["Korean 1985 / Modified Belt ${lon}",GEOGCS["Korean 1985",DATUM["Korean_Datum_1985",SPHEROID["Bessel 1841",6377397.155,299.1528128],TOWGS84[-115.80,474.99,674.11,1.16,-2.31,-1.63,6.43]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]],PROJECTION["Transverse_Mercator"],PARAMETER["latitude_of_origin",38],PARAMETER["central_meridian",${lon}],PARAMETER["scale_factor",1],PARAMETER["false_easting",200000],PARAMETER["false_northing",500000],UNIT["metre",1]]`
+   :`PROJCS["Korea 2000 / Belt 2010 ${lon}",GEOGCS["Korea 2000",DATUM["Geocentric_datum_of_Korea",SPHEROID["GRS 1980",6378137,298.257222101]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]],PROJECTION["Transverse_Mercator"],PARAMETER["latitude_of_origin",38],PARAMETER["central_meridian",${lon}],PARAMETER["scale_factor",1],PARAMETER["false_easting",200000],PARAMETER["false_northing",600000],UNIT["metre",1]]`}
+function shpLayer(type,recs){/* type 1 point · 3 polyline · 5 polygon; recs [{parts:[[[x,y]..]..],layer,name}] */
+  const te=new TextEncoder(),cont=recs.map(r=>{if(type===1){const b=new DataView(new ArrayBuffer(20));b.setInt32(0,1,true);b.setFloat64(4,r.parts[0][0][0],true);b.setFloat64(12,r.parts[0][0][1],true);return b}
+    const np=r.parts.reduce((s,p)=>s+p.length,0),b=new DataView(new ArrayBuffer(44+4*r.parts.length+16*np));let x0=1e20,y0=1e20,x1=-1e20,y1=-1e20;
+    for(const p of r.parts)for(const q of p){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])}r.bb=[x0,y0,x1,y1];
+    b.setInt32(0,type,true);[x0,y0,x1,y1].forEach((v,i)=>b.setFloat64(4+8*i,v,true));b.setInt32(36,r.parts.length,true);b.setInt32(40,np,true);
+    let k=0,o=44+4*r.parts.length;r.parts.forEach((p,i)=>{b.setInt32(44+4*i,k,true);k+=p.length;for(const q of p){b.setFloat64(o,q[0],true);b.setFloat64(o+8,q[1],true);o+=16}});return b});
+  let X0=1e20,Y0=1e20,X1=-1e20,Y1=-1e20;recs.forEach(r=>{const bb=r.bb||[r.parts[0][0][0],r.parts[0][0][1],r.parts[0][0][0],r.parts[0][0][1]];X0=Math.min(X0,bb[0]);Y0=Math.min(Y0,bb[1]);X1=Math.max(X1,bb[2]);Y1=Math.max(Y1,bb[3])});
+  const hdr=len=>{const h=new DataView(new ArrayBuffer(100));h.setInt32(0,9994);h.setInt32(24,len/2);h.setInt32(28,1000,true);h.setInt32(32,type,true);[X0,Y0,X1,Y1].forEach((v,i)=>h.setFloat64(36+8*i,v,true));return new Uint8Array(h.buffer)};
+  const shpLen=100+cont.reduce((s,c)=>s+8+c.byteLength,0),shp=new Uint8Array(shpLen),shx=new Uint8Array(100+8*recs.length);shp.set(hdr(shpLen),0);shx.set(hdr(shx.length),0);
+  let o=100;cont.forEach((c,i)=>{const rh=new DataView(shp.buffer,o,8);rh.setInt32(0,i+1);rh.setInt32(4,c.byteLength/2);const xh=new DataView(shx.buffer,100+8*i,8);xh.setInt32(0,o/2);xh.setInt32(4,c.byteLength/2);shp.set(new Uint8Array(c.buffer),o+8);o+=8+c.byteLength});
+  const F=[['LAYER',30],['NAME',100]],cut=(s,n)=>{let u=te.encode(s||'');if(u.length<=n)return u;let t=new TextDecoder().decode(u.slice(0,n));while(te.encode(t).length>n||t.endsWith('�'))t=t.slice(0,-1);return te.encode(t)};
+  const hl=32+32*F.length+1,rl=1+F.reduce((s,f)=>s+f[1],0),dbf=new Uint8Array(hl+rl*recs.length+1),dv=new DataView(dbf.buffer),d=new Date();
+  dbf[0]=3;dbf[1]=d.getFullYear()-1900;dbf[2]=d.getMonth()+1;dbf[3]=d.getDate();dv.setUint32(4,recs.length,true);dv.setUint16(8,hl,true);dv.setUint16(10,rl,true);
+  F.forEach((f,i)=>{const p=32+32*i;dbf.set(te.encode(f[0]),p);dbf[p+11]=67;dbf[p+16]=f[1]});dbf[hl-1]=13;
+  recs.forEach((r,i)=>{const p=hl+rl*i;dbf.fill(32,p,p+rl);let q=p+1;[r.layer,r.name].forEach((v,j)=>{dbf.set(cut(v,F[j][1]),q);q+=F[j][1]})});dbf[dbf.length-1]=26;
+  return{shp,shx,dbf}}
+function buildSHP(){const r=frameRect(),c0=toLL(r.x+r.w/2,r.y+r.h/2),code=crsFor(c0.getLng()),P=c=>tm(c[0],c[1],code),L={};
+  const area=p=>{let s=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];s+=a[0]*b[1]-b[0]*a[1]}return s/2};
+  const ring=(rg,outer)=>{let p=rg.map(P);if(p.length<3)return null;const a=p[0],z=p[p.length-1];if(a[0]!==z[0]||a[1]!==z[1])p.push(a);const s=area(p);if(outer?s>0:s<0)p.reverse();return p};
+  const add=(ly,type,parts,name)=>{parts=parts.filter(p=>p&&p.length>(type===3?1:type===5?3:0));if(!parts.length)return;(L[ly]=L[ly]||{type,recs:[]}).recs.push({parts,layer:ly,name})};
+  if(S.cOn)for(const p of parcels)add('PARCEL',5,p.rings.map((rg,i)=>ring(rg,i===0)),p.j);
+  for(const f of feats){if(!on(f.kind))continue;f.kind==='water'?add('RIVER_WATER',5,[ring(f.ll,true)],f.name):add('RIVER_'+f.kind.toUpperCase(),3,[f.ll.map(P)],f.name)}
+  for(const f of thVis()){if(f.pt){add(f.L+'_PT',1,[[P(f.c)]],f.lab);continue}
+    if(f.poly)add(f.L,5,f.polys.flatMap(pg=>pg.map((rg,i)=>ring(rg,i===0))),f.lab);else add(f.L+'_LN',3,f.parts.map(p=>p.map(P)),f.lab)}
+  const files=[],prj=new TextEncoder().encode(prjWKT(code)),cpg=new TextEncoder().encode('UTF-8');let n=0;
+  for(const ly in L){const{type,recs}=L[ly],o=shpLayer(type,recs);n+=recs.length;files.push({name:ly+'.shp',data:o.shp},{name:ly+'.shx',data:o.shx},{name:ly+'.dbf',data:o.dbf},{name:ly+'.prj',data:prj},{name:ly+'.cpg',data:cpg})}
+  if(!files.length)throw new Error('내보낼 선·면이 없어요. 지적도·하천·주제도를 먼저 불러와 주세요');
+  return{blob:zipStore(files),code,layers:Object.keys(L).length,n}}
+$('shp').onclick=async()=>{try{const ok=await dirReady();busy('SHP 만드는 중…');await new Promise(r=>setTimeout(r,30));const d=buildSHP();busy('SHP 저장 중…');const where=await saveBlob(d.blob,baseName()+'_shp.zip',ok);busy(false);$('dst').textContent=`SHP 저장 → ${where} · EPSG:${d.code} (${CRSN(d.code)}) · 레이어 ${d.layers}개 · 도형 ${d.n}개`;toast('SHP 저장 완료 → '+where)}catch(e){busy(false);$('dst').textContent='SHP 만들기 실패: '+e.message;toast('SHP 저장 실패: '+e.message,1)}};
 $('dxf').onclick=async()=>{try{const ok=await dirReady();busy('DXF 만드는 중…');await new Promise(r=>setTimeout(r,30));const d=buildDXF();busy('DXF 저장 중…');const where=await saveText(d.txt,baseName()+'.dxf','application/dxf',ok);busy(false);$('dst').textContent=`DXF 저장 → ${where} · EPSG:${d.code} (${CRSN(d.code)}) · 레이어 ${d.layers}개 · 단위 m`;toast('DXF 저장 완료 → '+where)}catch(e){busy(false);$('dst').textContent='DXF 만들기 실패: '+e.message;toast('DXF 저장 실패: '+e.message,1)}};
 $('wld').onclick=async()=>{try{const ok=await dirReady();busy('위치파일 저장 중…');const r=frameRect(),c0=toLL(r.x+r.w/2,r.y+r.h/2),code=crsFor(c0.getLng()),W=Math.round(+S.outW||6000),Hh=Math.round(+S.outH||4243);
   const sc=(x,y)=>{const l=toLL(x,y);return tm(l.getLat(),l.getLng(),code)},tl=sc(r.x,r.y),tr=sc(r.x+r.w,r.y),bl=sc(r.x,r.y+r.h);
