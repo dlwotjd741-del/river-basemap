@@ -712,7 +712,6 @@ const dl=async(type,ext,q)=>{if(!last)return;const ok=await dirReady();$('mst').
 $('save').onclick=()=>dl('image/png','png');$('saveJ').onclick=()=>dl('image/jpeg','jpg',.92);
 
 diag('지도 불러오는 중…');applyBase();drawItems();setMode('');
-}
 
 /* 하천 유역 칸: 하천 검색 · 현재 화면 불러오기 */
 let bsnRiv=null;
@@ -735,6 +734,7 @@ $('bload').onclick=async()=>{const cats=bsnCats();if(!cats.length){$('bst').text
   try{const a=toLL(0,Hd()),b=toLL(Wd(),0),out=[];for(const c of cats)out.push(...await loadBasin('BSN_'+c,a,b));bsnShow(out,'현재 화면 · '+bsnMsg(out))}catch(e){$('bst').textContent='불러오기 실패: '+e.message}$('bload').disabled=false};
 $('bclr').onclick=()=>{themes=themes.filter(f=>!/^BSN_/.test(f.L));$('bres').innerHTML='';$('bst').textContent='유역을 지웠어요.';render()};
 
+}
 /* 제목 클릭으로 접기·펼치기 (열 때마다 전부 접힌 상태로 시작) */
 (()=>{
   document.querySelectorAll('.side section>h2').forEach(h=>{const sec=h.parentElement;sec.classList.add('fold');
