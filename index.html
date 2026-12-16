@@ -738,7 +738,7 @@ $('bgo').onclick=async()=>{const q=$('bq').value.replace(/\s/g,'');if(!q){$('bst
 $('bq').addEventListener('keydown',e=>{if(e.key==='Enter')$('bgo').click()});
 $('bload').onclick=async()=>{const cats=bsnCats();if(!cats.length){$('bst').textContent='유역계·소유역·유로 중 하나 이상 체크해 주세요.';return}$('bload').disabled=true;
   try{const a=toLL(0,Hd()),b=toLL(Wd(),0),out=[];for(const c of cats)out.push(...await loadBasin('BSN_'+c,a,b));bsnSel.clear();bsnMark();themes=themes.filter(f=>!/^BSN_/.test(f.L)).concat(out);$('bst').textContent='현재 화면 · '+bsnMsg(out);render()}catch(e){$('bst').textContent='불러오기 실패: '+e.message}$('bload').disabled=false};
-$('bclr').onclick=()=>{bsnSel.clear();themes=themes.filter(f=>!/^BSN_/.test(f.L));bsnMark();$('bst').textContent='유역을 지웠어요.';render()};
+$('bclr').onclick=()=>{bsnSel.clear();bsnHits=[];themes=themes.filter(f=>!/^BSN_/.test(f.L));$('bres').innerHTML='';$('bq').value='';$('bst').textContent='유역과 검색 목록을 지웠어요.';render()};
 
 }
 /* 제목 클릭으로 접기·펼치기 (열 때마다 전부 접힌 상태로 시작) */
