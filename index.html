@@ -736,6 +736,7 @@ $('bgo').onclick=async()=>{const q=$('bq').value.replace(/\s/g,'');if(!q){$('bst
     for(const li of $('bres').children){const i=li.dataset.i;if(i==='all')li.onclick=bsnPickAll;else if(i!=null)li.onclick=()=>bsnPick(bsnHits[+i])}
     bsnMark();$('bst').textContent=bsnHits.length?bsnHits.length+'곳 찾음 · 누를 때마다 겹쳐서 추가돼요(다시 누르면 빠져요)':'도면 자료에 없는 하천이에요.'}catch(e){$('bst').textContent=e.message}};
 $('bq').addEventListener('keydown',e=>{if(e.key==='Enter')$('bgo').click()});
+$('bq').addEventListener('input',()=>{if(!$('bq').value.trim()){bsnHits=[];$('bres').innerHTML=''}});
 $('bload').onclick=async()=>{const cats=bsnCats();if(!cats.length){$('bst').textContent='유역계·소유역·유로 중 하나 이상 체크해 주세요.';return}$('bload').disabled=true;
   try{const a=toLL(0,Hd()),b=toLL(Wd(),0),out=[];for(const c of cats)out.push(...await loadBasin('BSN_'+c,a,b));bsnSel.clear();bsnMark();themes=themes.filter(f=>!/^BSN_/.test(f.L)).concat(out);$('bst').textContent='현재 화면 · '+bsnMsg(out);render()}catch(e){$('bst').textContent='불러오기 실패: '+e.message}$('bload').disabled=false};
 $('bclr').onclick=()=>{bsnSel.clear();bsnHits=[];themes=themes.filter(f=>!/^BSN_/.test(f.L));$('bres').innerHTML='';$('bq').value='';$('bst').textContent='유역과 검색 목록을 지웠어요.';render()};
