@@ -422,6 +422,11 @@ function loadRain(L,a,b){const la0=Math.min(a.getLat(),b.getLat()),la1=Math.max(
 /* 하천유역 유역계·소유역·유로 (사용자 제공 도면, basin/ 20km 격자 파일, GRS80 중부원점) */
 let bsnIdx=null;const bsnCache={};
 const bsnTile=k=>bsnCache[k]||(bsnCache[k]=fetch('basin/'+k+'.gz').then(r=>r.ok?r.arrayBuffer():null).then(async b=>{if(!b)return[];let u=new Uint8Array(b);if(u[0]===0x1f&&u[1]===0x8b)u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());return JSON.parse(new TextDecoder().decode(u))}).catch(()=>[]));
+/* 하천별 색: 이름으로 색상(hue)을 정해 화면·DXF(ACI)에 같이 씀. 유역계=굵은 실선, 소유역=가는 점선, 유로=중간 실선 */
+const bsnKey=l=>String(l||'').replace(/-\d+$/,'').replace(/\(.*?\)/g,'').trim()||'기타';
+const bsnHue=s=>{let h=2166136261;for(const ch of s){h^=ch.codePointAt(0);h=Math.imul(h,16777619)}return((h>>>0)%24)*15};
+const bsnHex=hu=>{const s=.85,l=.58,k=n=>(n+hu/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return'#'+[f(0),f(8),f(4)].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('')};
+const BSNW={B:[2.6,''],S:[1,'5 4'],C:[1.6,'']};
 async function loadBasin(L,a,b){
   if(!bsnIdx){const r=await fetch('basin/index.json');if(!r.ok)throw new Error('유역 자료를 못 찾았어요');bsnIdx=new Set(await r.json())}
   const la0=Math.min(a.getLat(),b.getLat()),la1=Math.max(a.getLat(),b.getLat()),ln0=Math.min(a.getLng(),b.getLng()),ln1=Math.max(a.getLng(),b.getLng());
@@ -431,7 +436,7 @@ async function loadBasin(L,a,b){
   const cat=L[4],out=[];let n=0;
   for(const k of ks){const fs=await bsnTile(k);$('tst').textContent=thName(L)+' 불러오는 중… '+(++n)+'/'+ks.length;
     for(const f of fs){if(f[0]!==cat)continue;const e=f[2];let x=e[0],y=e[1];const pts=[itm5186(x,y)];for(let j=2;j<e.length;j+=2){x+=e[j];y+=e[j+1];pts.push(itm5186(x,y))}
-      out.push({L,poly:false,polys:[[pts]],parts:[pts],lab:f[1],c:pts[pts.length>>1]})}}
+      const key=bsnKey(f[1]),hu=bsnHue(key);ACI[L+'_'+key]=10+hu/15*10;out.push({L,poly:false,polys:[[pts]],parts:[pts],lab:f[1],c:pts[pts.length>>1],gc:bsnHex(hu),sub:key,w:BSNW[cat][0],dash:BSNW[cat][1]})}}
   return out}
 async function loadTheme(L,a,b){
   if(L==='KHS')return loadHeritage(a,b);
@@ -561,7 +566,7 @@ function buildSHP(){const r=frameRect(),c0=toLL(r.x+r.w/2,r.y+r.h/2),code=crsFor
   if(S.cOn)for(const p of parcels)add('PARCEL',5,p.rings.map((rg,i)=>ring(rg,i===0)),p.j);
   for(const f of feats){if(!on(f.kind))continue;f.kind==='water'?add('RIVER_WATER',5,[ring(f.ll,true)],f.name):add('RIVER_'+f.kind.toUpperCase(),3,[f.ll.map(P)],f.name)}
   for(const f of thVis()){if(f.pt){add(f.L+'_PT',1,[[P(f.c)]],f.lab);continue}
-    if(f.poly)add(f.L+(f.sub?'_'+f.sub:''),5,f.polys.flatMap(pg=>pg.map((rg,i)=>ring(rg,i===0))),f.lab);else add(f.L+'_LN',3,f.parts.map(p=>p.map(P)),f.lab)}
+    if(f.poly)add(f.L+(f.sub?'_'+f.sub:''),5,f.polys.flatMap(pg=>pg.map((rg,i)=>ring(rg,i===0))),f.lab);else add(f.L+(f.sub?'_'+f.sub:'')+'_LN',3,f.parts.map(p=>p.map(P)),f.lab)}
   const files=[],prj=new TextEncoder().encode(prjWKT(code)),cpg=new TextEncoder().encode('UTF-8');let n=0;
   for(const ly in L){const{type,recs}=L[ly],o=shpLayer(type,recs);n+=recs.length;files.push({name:ly+'.shp',data:o.shp},{name:ly+'.shx',data:o.shx},{name:ly+'.dbf',data:o.dbf},{name:ly+'.prj',data:prj},{name:ly+'.cpg',data:cpg})}
   if(!files.length)throw new Error('내보낼 선·면이 없어요. 지적도·하천·주제도를 먼저 불러와 주세요');
@@ -587,7 +592,7 @@ function drawOverlay(){
   const d=ll=>ll.map((p,i)=>{const q=pt(p[0],p[1]);return(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}).join('');
   let svg='';
   for(const f of thVis())if(f.pt){const q=pt(f.c[0],f.c[1]);svg+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="4.5" fill="${thCol(f.L)}" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/>`}
-  for(const f of thVis()){const col=f.gc||thCol(f.L);let pd='';for(const r of f.parts)pd+=d(r)+(f.poly?'Z':'');svg+=f.poly?`<path d="${pd}" fill="${col}" fill-opacity="${thFill(f.L)}" fill-rule="evenodd" stroke="${col}" stroke-width="${S.tw}" stroke-linejoin="round"/>`:`<path d="${pd}" fill="none" stroke="${col}" stroke-width="${S.tw}" stroke-linecap="round" stroke-linejoin="round"/>`}
+  for(const f of thVis()){const col=f.gc||thCol(f.L);let pd='';for(const r of f.parts)pd+=d(r)+(f.poly?'Z':'');svg+=f.poly?`<path d="${pd}" fill="${col}" fill-opacity="${thFill(f.L)}" fill-rule="evenodd" stroke="${col}" stroke-width="${S.tw}" stroke-linejoin="round"/>`:`<path d="${pd}" fill="none" stroke="${col}" stroke-width="${S.tw*(f.w||1)}"${f.dash?` stroke-dasharray="${f.dash}"`:""} stroke-linecap="round" stroke-linejoin="round"/>`}
   if(S.cOn&&parcels.length){let pd='';for(const p of parcels)for(const ring of p.rings)pd+=d(ring)+'Z';svg+=`<path d="${pd}" fill="none" stroke="${S.ccol}" stroke-width="${S.cw}" stroke-linejoin="round"/>`}
   for(const k of['water','stream','canal','river'])for(const f of feats){if(f.kind!==k||!on(k))continue;
     if(k==='water')svg+=`<path d="${d(f.ll)}Z" fill="${S.color}" fill-opacity=".35"/>`;
@@ -672,7 +677,7 @@ async function renderHQ(){
   if(filt()!=='brightness(100%) saturate(100%) contrast(100%)'){const t=document.createElement('canvas');t.width=W;t.height=H;const tg=t.getContext('2d');tg.drawImage(c,0,0);g.clearRect(0,0,W,H);g.filter=filt();g.drawImage(t,0,0);g.filter='none'}
   const P=p=>{const m=merc(p[0],p[1],z);return[m[0]-ox,m[1]-oy]};
   const path=ll=>{g.beginPath();ll.forEach((p,i)=>{const q=P(p);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])})};
-  if(thVis().length){g.save();g.lineJoin=g.lineCap='round';g.lineWidth=S.tw*k;for(const f of thVis()){const col=f.gc||thCol(f.L);g.beginPath();for(const r of f.parts){r.forEach((c,i)=>{const q=P(c);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});if(f.poly)g.closePath()}if(f.poly&&thFill(f.L)>0){g.globalAlpha=thFill(f.L);g.fillStyle=col;g.fill('evenodd');g.globalAlpha=1}g.strokeStyle=col;g.stroke()}for(const f of thVis())if(f.pt){const q=P(f.c);g.beginPath();g.arc(q[0],q[1],4.5*k,0,Math.PI*2);g.fillStyle=thCol(f.L);g.fill();g.lineWidth=1.5*k;g.strokeStyle='rgba(0,0,0,.6)';g.stroke()}g.restore()}
+  if(thVis().length){g.save();g.lineJoin=g.lineCap='round';g.lineWidth=S.tw*k;for(const f of thVis()){const col=f.gc||thCol(f.L);g.lineWidth=S.tw*k*(f.w||1);g.setLineDash(f.dash?f.dash.split(' ').map(v=>v*k):[]);g.beginPath();for(const r of f.parts){r.forEach((c,i)=>{const q=P(c);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});if(f.poly)g.closePath()}if(f.poly&&thFill(f.L)>0){g.globalAlpha=thFill(f.L);g.fillStyle=col;g.fill('evenodd');g.globalAlpha=1}g.strokeStyle=col;g.stroke()}for(const f of thVis())if(f.pt){const q=P(f.c);g.beginPath();g.arc(q[0],q[1],4.5*k,0,Math.PI*2);g.fillStyle=thCol(f.L);g.fill();g.lineWidth=1.5*k;g.strokeStyle='rgba(0,0,0,.6)';g.stroke()}g.restore()}
   if(S.cOn&&parcels.length){g.save();g.strokeStyle=S.ccol;g.lineWidth=S.cw*k;g.lineJoin='round';g.beginPath();for(const p of parcels)for(const ring of p.rings){ring.forEach((c,i)=>{const q=P(c);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.closePath()}g.stroke();g.restore()}
   g.lineCap=g.lineJoin='round';
   for(const kd of['water','stream','canal','river'])for(const ft of feats){if(ft.kind!==kd||!on(kd))continue;path(ft.ll);
