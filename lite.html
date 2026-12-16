@@ -713,26 +713,32 @@ $('save').onclick=()=>dl('image/png','png');$('saveJ').onclick=()=>dl('image/jpe
 
 diag('지도 불러오는 중…');applyBase();drawItems();setMode('');
 
-/* 하천 유역 칸: 하천 검색 · 현재 화면 불러오기 */
-let bsnRiv=null;
+/* 하천 유역 칸: 하천 검색 · 여러 하천 겹쳐 보기 · 현재 화면 불러오기 */
+let bsnRiv=null,bsnHits=[];const bsnSel=new Map();
 const bsnRivers=async()=>{if(!bsnRiv){const r=await fetch('basin/rivers.json');if(!r.ok)throw new Error('하천 목록을 못 받았어요');bsnRiv=await r.json()}return bsnRiv};
 const bsnCats=()=>['B','S','C'].filter(c=>S['t_BSN_'+c]);
 const bsnFeat=(cat,f)=>{const e=f[2];let x=e[0],y=e[1];const pts=[itm5186(x,y)];for(let j=2;j<e.length;j+=2){x+=e[j];y+=e[j+1];pts.push(itm5186(x,y))}const L='BSN_'+cat,key=bsnKey(f[1]),hu=bsnHue(key);ACI[L+'_'+key]=10+hu/15*10;return{L,poly:false,polys:[[pts]],parts:[pts],lab:f[1],c:pts[pts.length>>1],gc:bsnHex(hu),sub:key,w:BSNW[cat][0],dash:BSNW[cat][1]}};
-const bsnShow=(fs,msg)=>{themes=themes.filter(f=>!/^BSN_/.test(f.L)).concat(fs);$('bst').textContent=msg;render()};
 const bsnMsg=fs=>['B','S','C'].filter(c=>S['t_BSN_'+c]).map(c=>thName('BSN_'+c).replace('(도면)','')+' '+fs.filter(f=>f.L==='BSN_'+c).length).join(' · ');
 const bsnFit=(la0,ln0,la1,ln1)=>{let z=19;for(;z>5;z--){const a=merc(la1,ln0,z),b=merc(la0,ln1,z);if(b[0]-a[0]<=Wd()*0.85&&b[1]-a[1]<=Hd()*0.85)break}setView((la0+la1)/2,(ln0+ln1)/2,z)};
-async function bsnPick(r){const[key,reg,la0,ln0,la1,ln1,tl]=r;if(!bsnCats().length)['B','S','C'].forEach(c=>{S['t_BSN_'+c]=true;const el=document.querySelector('[data-k="t_BSN_'+c+'"]');if(el)el.checked=true});save();
-  const cats=bsnCats(),out=[];$('bst').textContent=key+'('+reg+') 유역 불러오는 중…';
-  try{for(const k of tl.split(',')){const fs=await bsnTile(k);for(const f of fs)if(cats.includes(f[0])&&bsnKey(f[1])===key)out.push(bsnFeat(f[0],f))}}catch(e){$('bst').textContent='불러오기 실패: '+e.message;return}
-  bsnFit(la0,ln0,la1,ln1);bsnShow(out,key+'('+reg+') · '+bsnMsg(out))}
+const bsnId=r=>r[0]+'|'+r[1];
+const bsnFitSel=()=>{let a=90,b=180,c=-90,d=-180;for(const{r}of bsnSel.values()){a=Math.min(a,r[2]);b=Math.min(b,r[3]);c=Math.max(c,r[4]);d=Math.max(d,r[5])}if(c>a)bsnFit(a,b,c,d)};
+const bsnMark=()=>{for(const li of $('bres').children){const i=li.dataset.i;if(i==null||i==='all')continue;const on=bsnSel.has(bsnId(bsnHits[+i]));li.style.background=on?'rgba(56,189,248,.22)':'';li.firstChild.textContent=on?'✓ ':''}};
+const bsnRefresh=()=>{const all=[...bsnSel.values()].flatMap(v=>v.fs);themes=themes.filter(f=>!/^BSN_/.test(f.L)).concat(all);bsnMark();
+  $('bst').textContent=bsnSel.size?bsnSel.size+'곳 겹쳐 보는 중: '+[...bsnSel.values()].map(v=>v.r[0]+'('+v.r[1]+')').join(', ')+' · '+bsnMsg(all):'선택한 하천이 없어요.';render()};
+const bsnLoad=async r=>{const out=[];for(const k of r[6].split(',')){const fs=await bsnTile(k);for(const f of fs)if(bsnKey(f[1])===r[0])out.push(bsnFeat(f[0],f))}return out};
+const bsnAuto=()=>{if(!bsnCats().length){['B','S','C'].forEach(c=>{S['t_BSN_'+c]=true;const el=document.querySelector('[data-k="t_BSN_'+c+'"]');if(el)el.checked=true});save()}};
+async function bsnPick(r){const id=bsnId(r);if(bsnSel.has(id)){bsnSel.delete(id);bsnRefresh();return}bsnAuto();
+  $('bst').textContent=r[0]+'('+r[1]+') 유역 불러오는 중…';try{bsnSel.set(id,{r,fs:await bsnLoad(r)})}catch(e){$('bst').textContent='불러오기 실패: '+e.message;return}bsnFitSel();bsnRefresh()}
+async function bsnPickAll(){bsnAuto();let n=0;for(const r of bsnHits){const id=bsnId(r);if(bsnSel.has(id))continue;$('bst').textContent='불러오는 중… '+(++n)+'/'+bsnHits.length;try{bsnSel.set(id,{r,fs:await bsnLoad(r)})}catch(e){}}bsnFitSel();bsnRefresh()}
 $('bgo').onclick=async()=>{const q=$('bq').value.replace(/\s/g,'');if(!q){$('bst').textContent='하천 이름을 입력해 주세요.';return}
-  try{const R=await bsnRivers(),hit=R.filter(r=>r[0].replace(/\s/g,'').includes(q)).sort((a,b)=>(a[0]===q?0:1)-(b[0]===q?0:1)||a[0].length-b[0].length).slice(0,40);
-    $('bres').innerHTML=hit.length?hit.map(r=>'<li><b>'+esc(r[0])+'</b> <span>'+esc(r[1])+'</span></li>').join(''):'<li>찾는 하천이 없어요</li>';
-    [...$('bres').children].forEach((li,i)=>{if(hit[i])li.onclick=()=>bsnPick(hit[i])});$('bst').textContent=hit.length?hit.length+'곳 찾음 · 눌러서 불러오기':'도면 자료에 없는 하천이에요.'}catch(e){$('bst').textContent=e.message}};
+  try{const R=await bsnRivers();bsnHits=R.filter(r=>r[0].replace(/\s/g,'').includes(q)).sort((a,b)=>(a[0]===q?0:1)-(b[0]===q?0:1)||a[0].length-b[0].length).slice(0,40);
+    $('bres').innerHTML=bsnHits.length?(bsnHits.length>1?'<li data-i="all"><b>▶ 검색된 '+bsnHits.length+'곳 모두 겹쳐 보기</b></li>':'')+bsnHits.map((r,i)=>'<li data-i="'+i+'"><span></span><b>'+esc(r[0])+'</b> <span>'+esc(r[1])+'</span></li>').join(''):'<li>찾는 하천이 없어요</li>';
+    for(const li of $('bres').children){const i=li.dataset.i;if(i==='all')li.onclick=bsnPickAll;else if(i!=null)li.onclick=()=>bsnPick(bsnHits[+i])}
+    bsnMark();$('bst').textContent=bsnHits.length?bsnHits.length+'곳 찾음 · 누를 때마다 겹쳐서 추가돼요(다시 누르면 빠져요)':'도면 자료에 없는 하천이에요.'}catch(e){$('bst').textContent=e.message}};
 $('bq').addEventListener('keydown',e=>{if(e.key==='Enter')$('bgo').click()});
 $('bload').onclick=async()=>{const cats=bsnCats();if(!cats.length){$('bst').textContent='유역계·소유역·유로 중 하나 이상 체크해 주세요.';return}$('bload').disabled=true;
-  try{const a=toLL(0,Hd()),b=toLL(Wd(),0),out=[];for(const c of cats)out.push(...await loadBasin('BSN_'+c,a,b));bsnShow(out,'현재 화면 · '+bsnMsg(out))}catch(e){$('bst').textContent='불러오기 실패: '+e.message}$('bload').disabled=false};
-$('bclr').onclick=()=>{themes=themes.filter(f=>!/^BSN_/.test(f.L));$('bres').innerHTML='';$('bst').textContent='유역을 지웠어요.';render()};
+  try{const a=toLL(0,Hd()),b=toLL(Wd(),0),out=[];for(const c of cats)out.push(...await loadBasin('BSN_'+c,a,b));bsnSel.clear();bsnMark();themes=themes.filter(f=>!/^BSN_/.test(f.L)).concat(out);$('bst').textContent='현재 화면 · '+bsnMsg(out);render()}catch(e){$('bst').textContent='불러오기 실패: '+e.message}$('bload').disabled=false};
+$('bclr').onclick=()=>{bsnSel.clear();themes=themes.filter(f=>!/^BSN_/.test(f.L));bsnMark();$('bst').textContent='유역을 지웠어요.';render()};
 
 }
 /* 제목 클릭으로 접기·펼치기 (열 때마다 전부 접힌 상태로 시작) */
