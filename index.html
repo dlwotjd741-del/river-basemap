@@ -133,13 +133,21 @@ label.row>span{white-space:nowrap}
   </section>
 
   <section>
+    <h2>하천 유역</h2>
+    <div class="flex"><input id="bq" placeholder="하천 이름 (예: 태화강, 동천)" style="flex:1;min-width:0"><button id="bgo">검색</button></div>
+    <ul class="results" id="bres"></ul>
+    <div class="tgrid c3" style="margin-top:6px"><label><input type="checkbox" data-k="t_BSN_B"><i class="sw" style="background:#facc15"></i>유역계</label><label><input type="checkbox" data-k="t_BSN_S"><i class="sw" style="background:#f472b6"></i>소유역</label><label><input type="checkbox" data-k="t_BSN_C"><i class="sw" style="background:#22d3ee"></i>유로</label></div>
+    <div class="flex" style="margin-top:8px"><button id="bload" style="flex:3">현재 화면 유역 불러오기</button><button id="bclr">지우기</button></div>
+    <div class="status" id="bst">하천 이름으로 찾으면 그 하천 유역만 불러와요. 도면 자료(GRS80 중부원점)예요.</div>
+  </section>
+
+  <section>
     <h2>연속주제도</h2>
     <div class="tg">하천·규제</div><div class="tgrid c2"><label><input type="checkbox" data-k="t_LT_C_WKMSTRM"><i class="sw" style="background:#22d3ee"></i>하천망(국가·지방)</label><label><input type="checkbox" data-k="t_LT_C_UD801"><i class="sw" style="background:#f43f5e"></i>개발제한구역</label></div>
     <div class="tg">용도지역</div><div class="tgrid c2"><label><input type="checkbox" data-k="t_LT_C_UQ111"><i class="sw" style="background:#fb923c"></i>도시지역</label><label><input type="checkbox" data-k="t_LT_C_UQ112"><i class="sw" style="background:#a3e635"></i>관리지역</label><label><input type="checkbox" data-k="t_LT_C_UQ113"><i class="sw" style="background:#4ade80"></i>농림지역</label><label><input type="checkbox" data-k="t_LT_C_UQ114"><i class="sw" style="background:#c084fc"></i>자연환경보전</label></div>
     <div class="tg">용도지구·구역</div><div class="tgrid c2"><label><input type="checkbox" data-k="t_UQ121"><i class="sw" style="background:#38bdf8"></i>경관지구</label><label><input type="checkbox" data-k="t_UQ123"><i class="sw" style="background:#818cf8"></i>고도지구</label><label><input type="checkbox" data-k="t_UQ124"><i class="sw" style="background:#f87171"></i>방화지구</label><label><input type="checkbox" data-k="t_UQ126"><i class="sw" style="background:#c084fc"></i>보호지구</label><label><input type="checkbox" data-k="t_UQ128"><i class="sw" style="background:#fbbf24"></i>취락지구</label><label><input type="checkbox" data-k="t_UQ129"><i class="sw" style="background:#fb7185"></i>개발진흥지구</label><label><input type="checkbox" data-k="t_UQ130"><i class="sw" style="background:#94a3b8"></i>특정용도제한</label><label><input type="checkbox" data-k="t_UQ162"><i class="sw" style="background:#4ade80"></i>도시자연공원</label></div>
     <div class="tg">행정경계</div><div class="tgrid c3"><label><input type="checkbox" data-k="t_LT_C_ADSIGG_INFO"><i class="sw" style="background:#ffffff"></i>시군구</label><label><input type="checkbox" data-k="t_LT_C_ADEMD_INFO"><i class="sw" style="background:#f472b6"></i>읍면동</label><label><input type="checkbox" data-k="t_LT_C_ADRI_INFO"><i class="sw" style="background:#94a3b8"></i>리</label><label><input type="checkbox" data-k="t_GNM"><i class="sw" style="background:#f8fafc"></i>지명</label></div>
     <div class="tg">유역</div><div class="tgrid c3"><label><input type="checkbox" data-k="t_WKMBBSN"><i class="sw" style="background:#60a5fa"></i>대권역</label><label><input type="checkbox" data-k="t_WKMMBSN"><i class="sw" style="background:#38bdf8"></i>중권역</label><label><input type="checkbox" data-k="t_WKMSBSN"><i class="sw" style="background:#7dd3fc"></i>표준유역</label></div>
-    <div class="tg">하천유역(도면)</div><div class="tgrid c3"><label><input type="checkbox" data-k="t_BSN_B"><i class="sw" style="background:#facc15"></i>유역계</label><label><input type="checkbox" data-k="t_BSN_S"><i class="sw" style="background:#f472b6"></i>소유역</label><label><input type="checkbox" data-k="t_BSN_C"><i class="sw" style="background:#22d3ee"></i>유로</label></div>
     <div class="tg">강우관측소</div><div class="tgrid c2"><label><input type="checkbox" data-k="t_RF_K"><i class="sw" style="background:#facc15"></i>기상청</label><label><input type="checkbox" data-k="t_RF_M"><i class="sw" style="background:#38bdf8"></i>환경부</label><label><input type="checkbox" data-k="t_RF_W"><i class="sw" style="background:#34d399"></i>수자원공사</label></div>
     <div class="tg">티센망</div><div class="tgrid c2"><label><input type="checkbox" data-k="t_THSN"><i class="sw" style="background:#f472b6"></i>지역빈도해석 615곳</label><label><input type="checkbox" data-k="t_THSN_K"><i class="sw" style="background:#facc15"></i>기상청</label><label><input type="checkbox" data-k="t_THSN_M"><i class="sw" style="background:#38bdf8"></i>환경부</label><label><input type="checkbox" data-k="t_THSN_W"><i class="sw" style="background:#34d399"></i>수자원공사</label></div>
     <div class="tg">우량관측소(도면)</div><div class="tgrid c2"><label><input type="checkbox" data-k="t_UR_M"><i class="sw" style="background:#a78bfa"></i>환경부 425</label><label><input type="checkbox" data-k="t_UR_W"><i class="sw" style="background:#f472b6"></i>수자원공사 189</label><label><input type="checkbox" data-k="t_UR_H"><i class="sw" style="background:#f97316"></i>한수원 21</label><label><input type="checkbox" data-k="t_UR_S"><i class="sw" style="background:#e5e7eb"></i>기상청 AWS 505</label></div>
@@ -455,9 +463,9 @@ async function loadTheme(L,a,b){
       const si=soilInfo(L,pr);out.push({L,poly,polys,parts,gc:si&&si.gc,lab:si?si.lab:pr.rn||pr.road_name||pr.mntn_nm||pr.riv_nm||pr.st_nm||pr.land_kpyo||(pr.bbsnnm?pr.bbsnnm+(pr.bbsncd?' ('+pr.bbsncd+')':''):'')||(pr.mbsnnm?pr.mbsnnm+(pr.mbsncd?' ('+pr.mbsncd+')':''):'')||(pr.sbsnnm?pr.sbsnnm+(pr.sbsncd?' ('+pr.sbsncd+')':''):'')||pr.mpa_nam||pr.park_name||pr.dgm_nm||(pr.alias&&pr.alias!==pr.uname?pr.alias:'')||pr.uname||(pr.region&&pr.project?pr.project+' '+pr.region:pr.region)||(pr.name?pr.name+' 매립':'')||pr.li_kor_nm||pr.emd_kor_nm||pr.sig_kor_nm||'',c})}
     $('tst').textContent=`${thName(L)} 불러오는 중… ${out.length}개`;if(page>=+r.page.total)break}
   return out}
-async function loadThemes(a,b){const Ls=TH.filter(t=>S['t_'+t[0]]).map(t=>t[0]);if(!Ls.length){$('tst').textContent='불러올 주제도를 하나 이상 체크해 주세요.';return}
+async function loadThemes(a,b){const Ls=TH.filter(t=>S['t_'+t[0]]&&!/^BSN_/.test(t[0])).map(t=>t[0]);if(!Ls.length){$('tst').textContent='불러올 주제도를 하나 이상 체크해 주세요.';return}
   const all=[],miss=[];for(const L of Ls){const t=TH.find(x=>x[0]===L),codes=(t&&t[3]?t[3]:L).split(',');for(const C of codes){try{const fs=await loadTheme(C,a,b);for(const f of fs)f.L=L;all.push(...fs)}catch(e){if(!/NOT_FOUND/.test(e.message))miss.push(thName(L)+': '+e.message)}}}
-  themes=all;$('tst').textContent='불러옴 · '+Ls.map(L=>thName(L)+' '+all.filter(f=>f.L===L).length).join(' · ')+(miss.length?' / 실패 '+miss.join(', '):'')}
+  themes=themes.filter(f=>/^BSN_/.test(f.L)).concat(all);$('tst').textContent='불러옴 · '+Ls.map(L=>thName(L)+' '+all.filter(f=>f.L===L).length).join(' · ')+(miss.length?' / 실패 '+miss.join(', '):'')}
 const thVis=()=>S.tOn?themes.filter(f=>S['t_'+f.L]):[];
 const thLabels=(P,box,gap,sc=1)=>{const placed=[];if(!S.tLab)return placed;const m=20*sc,[bw,bh]=box;
   for(const f of thVis()){if(!f.lab||f.nolab)continue;let cand=null;
@@ -705,6 +713,27 @@ $('save').onclick=()=>dl('image/png','png');$('saveJ').onclick=()=>dl('image/jpe
 
 diag('지도 불러오는 중…');applyBase();drawItems();setMode('');
 }
+
+/* 하천 유역 칸: 하천 검색 · 현재 화면 불러오기 */
+let bsnRiv=null;
+const bsnRivers=async()=>{if(!bsnRiv){const r=await fetch('basin/rivers.json');if(!r.ok)throw new Error('하천 목록을 못 받았어요');bsnRiv=await r.json()}return bsnRiv};
+const bsnCats=()=>['B','S','C'].filter(c=>S['t_BSN_'+c]);
+const bsnFeat=(cat,f)=>{const e=f[2];let x=e[0],y=e[1];const pts=[itm5186(x,y)];for(let j=2;j<e.length;j+=2){x+=e[j];y+=e[j+1];pts.push(itm5186(x,y))}const L='BSN_'+cat,key=bsnKey(f[1]),hu=bsnHue(key);ACI[L+'_'+key]=10+hu/15*10;return{L,poly:false,polys:[[pts]],parts:[pts],lab:f[1],c:pts[pts.length>>1],gc:bsnHex(hu),sub:key,w:BSNW[cat][0],dash:BSNW[cat][1]}};
+const bsnShow=(fs,msg)=>{themes=themes.filter(f=>!/^BSN_/.test(f.L)).concat(fs);$('bst').textContent=msg;render()};
+const bsnMsg=fs=>['B','S','C'].filter(c=>S['t_BSN_'+c]).map(c=>thName('BSN_'+c).replace('(도면)','')+' '+fs.filter(f=>f.L==='BSN_'+c).length).join(' · ');
+const bsnFit=(la0,ln0,la1,ln1)=>{let z=19;for(;z>5;z--){const a=merc(la1,ln0,z),b=merc(la0,ln1,z);if(b[0]-a[0]<=Wd()*0.85&&b[1]-a[1]<=Hd()*0.85)break}setView((la0+la1)/2,(ln0+ln1)/2,z)};
+async function bsnPick(r){const[key,reg,la0,ln0,la1,ln1,tl]=r;if(!bsnCats().length)['B','S','C'].forEach(c=>{S['t_BSN_'+c]=true;const el=document.querySelector('[data-k="t_BSN_'+c+'"]');if(el)el.checked=true});save();
+  const cats=bsnCats(),out=[];$('bst').textContent=key+'('+reg+') 유역 불러오는 중…';
+  try{for(const k of tl.split(',')){const fs=await bsnTile(k);for(const f of fs)if(cats.includes(f[0])&&bsnKey(f[1])===key)out.push(bsnFeat(f[0],f))}}catch(e){$('bst').textContent='불러오기 실패: '+e.message;return}
+  bsnFit(la0,ln0,la1,ln1);bsnShow(out,key+'('+reg+') · '+bsnMsg(out))}
+$('bgo').onclick=async()=>{const q=$('bq').value.replace(/\s/g,'');if(!q){$('bst').textContent='하천 이름을 입력해 주세요.';return}
+  try{const R=await bsnRivers(),hit=R.filter(r=>r[0].replace(/\s/g,'').includes(q)).sort((a,b)=>(a[0]===q?0:1)-(b[0]===q?0:1)||a[0].length-b[0].length).slice(0,40);
+    $('bres').innerHTML=hit.length?hit.map(r=>'<li><b>'+esc(r[0])+'</b> <span>'+esc(r[1])+'</span></li>').join(''):'<li>찾는 하천이 없어요</li>';
+    [...$('bres').children].forEach((li,i)=>{if(hit[i])li.onclick=()=>bsnPick(hit[i])});$('bst').textContent=hit.length?hit.length+'곳 찾음 · 눌러서 불러오기':'도면 자료에 없는 하천이에요.'}catch(e){$('bst').textContent=e.message}};
+$('bq').addEventListener('keydown',e=>{if(e.key==='Enter')$('bgo').click()});
+$('bload').onclick=async()=>{const cats=bsnCats();if(!cats.length){$('bst').textContent='유역계·소유역·유로 중 하나 이상 체크해 주세요.';return}$('bload').disabled=true;
+  try{const a=toLL(0,Hd()),b=toLL(Wd(),0),out=[];for(const c of cats)out.push(...await loadBasin('BSN_'+c,a,b));bsnShow(out,'현재 화면 · '+bsnMsg(out))}catch(e){$('bst').textContent='불러오기 실패: '+e.message}$('bload').disabled=false};
+$('bclr').onclick=()=>{themes=themes.filter(f=>!/^BSN_/.test(f.L));$('bres').innerHTML='';$('bst').textContent='유역을 지웠어요.';render()};
 
 /* 제목 클릭으로 접기·펼치기 (열 때마다 전부 접힌 상태로 시작) */
 (()=>{
