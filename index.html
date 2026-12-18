@@ -47,7 +47,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:
 .size{font-size:12.5px;color:var(--mute);margin:8px 0}
 .mapwrap{position:relative;height:100vh;overflow:hidden}
 #map{position:absolute;inset:0;background:#1b2327}
-#map{overflow:hidden;touch-action:none;cursor:grab;user-select:none}#map.drag{cursor:grabbing}#tiles,#ovl,#svg{position:absolute;inset:0}#tiles{filter:var(--f)}#sido{position:absolute;inset:0;pointer-events:none;filter:brightness(0) invert(1) drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}#sidol,#sggl{position:absolute;inset:0;pointer-events:none}#sggl div{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:#f1f5f9;font-weight:600;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000}#sidol div{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:#fff;font-weight:700;letter-spacing:1px;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000}#sido img{position:absolute;width:256px;height:256px;-webkit-user-drag:none}#tiles img{position:absolute;width:256px;height:256px;-webkit-user-drag:none;pointer-events:none}#svg{width:100%;height:100%;pointer-events:none;overflow:visible}#ovl>*{position:absolute}.rlab span{transform-origin:center}.zbtn{position:absolute;z-index:465;right:12px;top:12px;display:flex;flex-direction:column;gap:4px}.zbtn button{width:40px;height:40px;padding:0;font-size:20px;font-weight:700;background:#fff;color:#0f1d22;border:0;box-shadow:0 1px 4px rgba(0,0,0,.35)}.attr{position:absolute;z-index:460;right:0;bottom:0;background:rgba(255,255,255,.75);color:#333;font-size:10px;padding:1px 6px}
+#map{overflow:hidden;touch-action:none;cursor:grab;user-select:none}#map.drag{cursor:grabbing}#tiles,#ovl,#svg{position:absolute;inset:0}#tiles{filter:var(--f)}#shc{position:absolute;inset:0;pointer-events:none;opacity:.9}#sido{position:absolute;inset:0;pointer-events:none;filter:brightness(0) invert(1) drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}#sidol,#sggl{position:absolute;inset:0;pointer-events:none}#sggl div{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:#f1f5f9;font-weight:600;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000}#sidol div{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:#fff;font-weight:700;letter-spacing:1px;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000}#sido img{position:absolute;width:256px;height:256px;-webkit-user-drag:none}#tiles img{position:absolute;width:256px;height:256px;-webkit-user-drag:none;pointer-events:none}#svg{width:100%;height:100%;pointer-events:none;overflow:visible}#ovl>*{position:absolute}.rlab span{transform-origin:center}.zbtn{position:absolute;z-index:465;right:12px;top:12px;display:flex;flex-direction:column;gap:4px}.zbtn button{width:40px;height:40px;padding:0;font-size:20px;font-weight:700;background:#fff;color:#0f1d22;border:0;box-shadow:0 1px 4px rgba(0,0,0,.35)}.attr{position:absolute;z-index:460;right:0;bottom:0;background:rgba(255,255,255,.75);color:#333;font-size:10px;padding:1px 6px}
 .frame{position:absolute;z-index:450;pointer-events:none;outline:2px dashed rgba(255,255,255,.9);box-shadow:0 0 0 9999px rgba(0,0,0,.42)}
 .hint{position:absolute;z-index:460;left:50%;top:12px;transform:translateX(-50%);background:rgba(10,20,25,.85);color:#fff;padding:6px 12px;border-radius:20px;font-size:12.5px;pointer-events:none;white-space:nowrap}.hint:empty{display:none}
 .diag{position:absolute;z-index:470;left:12px;right:12px;bottom:12px;background:#7c2d12;color:#fff;padding:12px 14px;border-radius:10px;font-size:13.5px;line-height:1.6}.diag:empty{display:none}.diag code{background:rgba(255,255,255,.15);padding:1px 5px;border-radius:4px}
@@ -142,6 +142,7 @@ body.sidehide .app{grid-template-columns:0px minmax(0,1fr)}body.sidehide .side{t
     <div class="flex"><input id="bq" placeholder="하천 이름 (예: 태화강, 동천)" style="flex:1;min-width:0"><button id="bgo">검색</button></div>
     <ul class="results" id="bres"></ul>
     <div class="tgrid c3" style="margin-top:6px"><label><input type="checkbox" data-k="t_BSN_B"><i class="sw" style="background:#facc15"></i>유역계</label><label><input type="checkbox" data-k="t_BSN_S"><i class="sw" style="background:#f472b6"></i>소유역</label><label><input type="checkbox" data-k="t_BSN_C"><i class="sw" style="background:#22d3ee"></i>유로</label></div>
+    <div class="chk" style="margin-top:6px"><label><input type="checkbox" data-k="shc"><i class="sw" style="background:#5eead4"></i>소하천구역 (브이월드 · 11단계 이상 확대 시)</label></div>
     <div class="flex" style="margin-top:8px"><button id="bload" style="flex:3">현재 화면 유역 불러오기</button><button id="bclr">지우기</button></div>
     <div class="status" id="bst">하천 이름으로 찾으면 그 하천 유역만 불러와요. 도면 자료(GRS80 중부원점)예요.</div>
   </section>
@@ -210,7 +211,7 @@ body.sidehide .app{grid-template-columns:0px minmax(0,1fr)}body.sidehide .side{t
   </section>
 </aside>
 <div class="mapwrap" id="wrap"><button id="sidetg" class="sidetg" title="패널 접기" onpointerdown="event.stopPropagation()" onclick="const h=document.body.classList.toggle('sidehide');this.textContent=h?'▶':'◀';this.title=h?'패널 펼치기':'패널 접기'">◀</button>
-  <div id="map"><div id="tiles"></div><div id="sido"></div><div id="sggl"></div><div id="sidol"></div><svg id="svg"></svg><div id="ovl"></div></div><div class="zbtn"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button></div><div class="attr" id="attr"></div>
+  <div id="map"><div id="tiles"></div><div id="shc"></div><div id="sido"></div><div id="sggl"></div><div id="sidol"></div><svg id="svg"></svg><div id="ovl"></div></div><div class="zbtn"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button></div><div class="attr" id="attr"></div>
   <div class="frame" id="frame"></div>
   <div id="decoBox" style="position:absolute;z-index:455;pointer-events:none"></div>
   <div class="hint" id="hint"></div>
@@ -252,7 +253,7 @@ function drawTiles(){
     im.style.left=Math.round(x*256-t[0])+'px';im.style.top=Math.round(y*256-t[1])+'px';
   }
   for(const [k,im] of tileEls)if(!want.has(k)){im.remove();tileEls.delete(k)}
-  drawSido(t,z,n);
+  drawSido(t,z,n);drawShc(t,z,n);
   $('attr').textContent=(useV?'영상 © 국토교통부 브이월드':'영상 © Esri, Maxar')+' · 하천 © OpenStreetMap · 검색 브이월드';
 }
 const sidoEls=new Map(),SR=20037508.342789244,SGZ=9;
@@ -275,6 +276,18 @@ function drawSido(t,z,n){
       e.style.display=show?'':'none';if(!show)return;const tx=z>=9?d[1]:d[0];e.textContent=tx;e.style.left=px+'px';e.style.top=py+'px';e.style.fontSize=fs+'px';used.push([px,py,tx.length*(fs+1)*.52+4,fs*.7])})}
   drawSgg(z,W,H,used);
 }
+const shcEls=new Map();
+function drawShc(t,z,n){
+  const want=new Set(),lay=S.shc&&z>=11?'lt_c_uj301':'';
+  if(lay)for(let x=Math.floor(t[0]/256);x<=Math.floor((t[0]+Wd())/256);x++)for(let y=Math.floor(t[1]/256);y<=Math.floor((t[1]+Hd())/256);y++){
+    if(y<0||y>=n)continue;const xx=((x%n)+n)%n,key=`${lay}/${z}/${xx}/${y}`;want.add(key);
+    let im=shcEls.get(key);
+    if(!im){const s=2*SR/n,x0=-SR+xx*s,y1=SR-y*s;im=new Image();im.alt='';im.onerror=()=>{im.style.visibility='hidden';const n=+(im.dataset.rt||0);if(n<5)setTimeout(()=>{if(shcEls.get(key)===im){im.dataset.rt=n+1;im.src=im.src.replace(/&_r=\d+$/,'')+'&_r='+Date.now()}},2000*(n+1))};im.onload=()=>{im.style.visibility=''};
+      im.src=`https://api.vworld.kr/req/wms?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=${lay}&STYLES=${lay}&CRS=EPSG:900913&BBOX=${x0},${y1-s},${x0+s},${y1}&WIDTH=256&HEIGHT=256&FORMAT=image/png&TRANSPARENT=true&KEY=${VKEY}&DOMAIN=${VDOM}`;
+      shcEls.set(key,im);$('shc').appendChild(im)}
+    im.style.left=Math.round(x*256-t[0])+'px';im.style.top=Math.round(y*256-t[1])+'px';
+  }
+  for(const [k,im] of shcEls)if(!want.has(k)){im.remove();shcEls.delete(k)}}
 /* 시군구 이름: 이름,위도,경도,보이기 시작 레벨,(구가 있는 시만) 구 이름으로 바뀌는 레벨 · 넓은 순 · 브이월드 시군구 경계(2026-12)에서 계산 */
 function drawSgg(z,W,H,used){
   const L=$('sggl');if(!S.sgg||z<SGZ){if(L.childElementCount)L.innerHTML='';return}
