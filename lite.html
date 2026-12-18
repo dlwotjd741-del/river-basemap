@@ -246,11 +246,12 @@ const dispV=()=>S.src==='vworld'||(S.src==='auto'&&M.z>=15);
 const tileEls=new Map();let tOk=0,tErr=0;
 function drawTiles(){
   const t=TL(),z=M.z,n=2**z,useV=dispV(),A=useV?VW:ES,B=useV?ES:VW,want=new Set();
-  for(let x=Math.floor(t[0]/256);x<=Math.floor((t[0]+Wd())/256);x++)for(let y=Math.floor(t[1]/256);y<=Math.floor((t[1]+Hd())/256);y++){
-    if(y<0||y>=n)continue;const xx=((x%n)+n)%n,key=`${useV}/${z}/${xx}/${y}`;want.add(key);
+  const tz=z===13?14:z,fz=2**(tz-z),T0=t[0]*fz,T1=t[1]*fz,nt=2**tz,ts=256/fz;
+  for(let x=Math.floor(T0/256);x<=Math.floor((T0+Wd()*fz)/256);x++)for(let y=Math.floor(T1/256);y<=Math.floor((T1+Hd()*fz)/256);y++){
+    if(y<0||y>=nt)continue;const xx=((x%nt)+nt)%nt,key=`${useV}/${tz}/${xx}/${y}`;want.add(key);
     let im=tileEls.get(key);
-    if(!im){im=new Image();im.alt='';im.onload=()=>{im.style.visibility='';tOk++;if(tOk===1)diag('')};im.onerror=()=>{if(!im.dataset.fb){im.dataset.fb=1;im.src=A(z,xx,y)+'?r=1'}else{tErr++;im.style.visibility='hidden';const n=+(im.dataset.rt||0);if(n<6)setTimeout(()=>{if(tileEls.get(key)===im){im.dataset.rt=n+1;im.src=A(z,xx,y)+'?rt='+Date.now()}},1500*(n+1));if(!tOk&&tErr>3)diag('위성사진 서버에 연결되지 않아요. 회사망에서 <b>xdworld.vworld.kr</b> 접속이 열려 있어야 해요.')}};im.src=A(z,xx,y);tileEls.set(key,im);$('tiles').appendChild(im)}
-    im.style.left=Math.round(x*256-t[0])+'px';im.style.top=Math.round(y*256-t[1])+'px';
+    if(!im){im=new Image();im.alt='';im.onload=()=>{im.style.visibility='';tOk++;if(tOk===1)diag('')};im.onerror=()=>{if(!im.dataset.fb){im.dataset.fb=1;im.src=A(tz,xx,y)+'?r=1'}else{tErr++;im.style.visibility='hidden';const n=+(im.dataset.rt||0);if(n<6)setTimeout(()=>{if(tileEls.get(key)===im){im.dataset.rt=n+1;im.src=A(tz,xx,y)+'?rt='+Date.now()}},1500*(n+1));if(!tOk&&tErr>3)diag('위성사진 서버에 연결되지 않아요. 회사망에서 <b>xdworld.vworld.kr</b> 접속이 열려 있어야 해요.')}};im.src=A(tz,xx,y);tileEls.set(key,im);$('tiles').appendChild(im)}
+    im.style.left=Math.round((x*256-T0)/fz)+'px';im.style.top=Math.round((y*256-T1)/fz)+'px';im.style.width=im.style.height=ts+'px';
   }
   for(const [k,im] of tileEls)if(!want.has(k)){im.remove();tileEls.delete(k)}
   drawSido(t,z,n);drawShc(t,z,n);
