@@ -291,9 +291,11 @@ $('zin').onclick=()=>zoomAt(1);$('zout').onclick=()=>zoomAt(-1);
 mapEl.addEventListener('wheel',e=>{e.preventDefault();const r=mapEl.getBoundingClientRect();if(Math.abs(e.deltaY)<4)return;zoomAt(e.deltaY<0?1:-1,e.clientX-r.left,e.clientY-r.top)},{passive:false});
 mapEl.addEventListener('dblclick',e=>{const r=mapEl.getBoundingClientRect();zoomAt(1,e.clientX-r.left,e.clientY-r.top)});
 let drag=null;
-mapEl.addEventListener('pointerdown',e=>{if(e.target.closest('.ulab,.upt'))return;drag={x:e.clientX,y:e.clientY,c:merc(M.lat,M.lng,M.z),moved:false};mapEl.setPointerCapture(e.pointerId)});
-mapEl.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4){drag.moved=true;mapEl.classList.add('drag')}
-  if(drag.moved){const[a,b]=unmerc(drag.c[0]-dx,drag.c[1]-dy,M.z);M.lat=a;M.lng=wrapLng(b);render()}});
+mapEl.addEventListener('pointerdown',e=>{if(e.target.closest('.ulab,.upt'))return;drag={x:e.clientX,y:e.clientY,c:merc(M.lat,M.lng,M.z),z:M.z,moved:false};mapEl.setPointerCapture(e.pointerId)});
+mapEl.addEventListener('pointermove',e=>{if(!drag)return;if(e.pointerType==='mouse'&&e.buttons===0){dragEnd();return}const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4){drag.moved=true;mapEl.classList.add('drag')}
+  if(drag.moved){if(drag.z!==M.z){drag.x=e.clientX;drag.y=e.clientY;drag.c=merc(M.lat,M.lng,M.z);drag.z=M.z;return}const[a,b]=unmerc(drag.c[0]-dx,drag.c[1]-dy,M.z);M.lat=Math.max(-85,Math.min(85,a));M.lng=wrapLng(b);render()}});
+function dragEnd(){if(!drag)return;const d=drag;drag=null;mapEl.classList.remove('drag');if(d.moved){S.view=[M.lat,M.lng,M.z];save()}render()}
+mapEl.addEventListener('pointercancel',dragEnd);mapEl.addEventListener('lostpointercapture',()=>{if(drag&&drag.moved)dragEnd()});
 mapEl.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;mapEl.classList.remove('drag');
   if(d.moved){S.view=[M.lat,M.lng,M.z];save();render();return}const r=mapEl.getBoundingClientRect();onMapClick(toLL(e.clientX-r.left,e.clientY-r.top))});
 new ResizeObserver(render).observe($('wrap'));
