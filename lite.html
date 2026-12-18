@@ -115,7 +115,7 @@ body.sidehide .app{grid-template-columns:0px minmax(0,1fr)}body.sidehide .side{t
     <div class="chk"><label><input type="checkbox" data-k="sido">광역시도 경계 상시 표시</label><label><input type="checkbox" data-k="sgg">시군구 경계 상시 표시</label></div>
   </section>
 
-  <section>
+  <section style="display:none">
     <h2>하천</h2>
     <div class="flex"><button id="load" style="flex:3">현재 화면의 하천 불러오기</button><button id="rclr">지우기</button></div>
     <div class="status" id="rst">OpenStreetMap 하천 데이터를 가져옵니다.</div>
@@ -141,9 +141,9 @@ body.sidehide .app{grid-template-columns:0px minmax(0,1fr)}body.sidehide .side{t
     <h2>전국하천유역</h2>
     <div class="flex"><input id="bq" placeholder="하천 이름 (예: 태화강, 동천)" style="flex:1;min-width:0"><button id="bgo">검색</button></div>
     <ul class="results" id="bres"></ul>
-    <div class="tgrid c3" style="margin-top:6px"><label><input type="checkbox" data-k="t_BSN_B"><i class="sw" style="background:#facc15"></i>유역계</label><label><input type="checkbox" data-k="t_BSN_S"><i class="sw" style="background:#f472b6"></i>소유역</label><label><input type="checkbox" data-k="t_BSN_C"><i class="sw" style="background:#22d3ee"></i>유로</label></div>
-    <div class="flex" style="margin-top:8px"><button id="bload" style="flex:3">현재 화면 유역 불러오기</button><button id="bclr">지우기</button></div>
-    <div class="status" id="bst">하천 이름으로 찾으면 그 하천 유역만 불러와요. 도면 자료(GRS80 중부원점)예요.</div>
+    <div class="tgrid c3" style="display:none"><label><input type="checkbox" data-k="t_BSN_B"><i class="sw" style="background:#facc15"></i>유역계</label><label><input type="checkbox" data-k="t_BSN_S"><i class="sw" style="background:#f472b6"></i>소유역</label><label><input type="checkbox" data-k="t_BSN_C"><i class="sw" style="background:#22d3ee"></i>유로</label></div>
+    <div class="flex" style="margin-top:8px"><button id="bload" style="display:none">현재 화면 유역 불러오기</button><button id="bclr" style="flex:1">지우기</button></div>
+    <div class="status" id="bst">하천 이름으로 찾으면 그 하천의 유역계·소유역·유로를 불러와요. 도면 자료(GRS80 중부원점)예요.</div>
   </section>
 
   <section>
@@ -233,7 +233,7 @@ const KEY='riverBaseLocal.v1';
 const D={bright:100,sat:100,contrast:100,dark:0,kRiver:true,kStream:true,kCanal:true,kWater:true,sido:true,sgg:true,color:'#38bdf8',wRiver:5,wStream:2,names:true,streamNames:false,fs:16,ls:15,ratio:'1.4142',cOn:true,cLab:false,ccol:'#ffe14d',cw:1,cfs:11,fOn:false,fsc:100,tOn:true,tLab:true,tw:2,tfa:20,tfs:12,t_LT_C_WKMSTRM:true,t_LT_C_UD801:true,mul:'6000',outW:6000,src:'auto',view:[37.4797,127.0466,15]};
 let S={...D},items=[];
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S={...D,...s.S};items=s.items||[]}}catch(e){}
-S.src='vworld';if(!S.outH)S.outH=Math.round((+S.outW||6000)/(+S.ratio||1.4142));const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,items}))}catch(e){}};
+S.src='vworld';S.kRiver=S.kStream=S.kCanal=S.kWater=false;if(!S.outH)S.outH=Math.round((+S.outW||6000)/(+S.ratio||1.4142));const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,items}))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const diag=h=>{$('diag').innerHTML=h};
@@ -783,7 +783,7 @@ const bsnMark=()=>{for(const li of $('bres').children){const i=li.dataset.i;if(i
 const bsnRefresh=()=>{const all=[...bsnSel.values()].flatMap(v=>v.fs);themes=themes.filter(f=>!/^BSN_/.test(f.L)).concat(all);bsnMark();
   $('bst').textContent=bsnSel.size?bsnSel.size+'곳 겹쳐 보는 중: '+[...bsnSel.values()].map(v=>v.r[0]+'('+v.r[1]+')').join(', ')+' · '+bsnMsg(all):'선택한 하천이 없어요.';render()};
 const bsnLoad=async r=>{const out=[];for(const k of r[6].split(',')){const fs=await bsnTile(k);for(const f of fs)if(bsnKey(f[1])===r[0])out.push(bsnFeat(f[0],f))}return out};
-const bsnAuto=()=>{if(!bsnCats().length){['B','S','C'].forEach(c=>{S['t_BSN_'+c]=true;const el=document.querySelector('[data-k="t_BSN_'+c+'"]');if(el)el.checked=true});save()}};
+const bsnAuto=()=>{if(true){['B','S','C'].forEach(c=>{S['t_BSN_'+c]=true;const el=document.querySelector('[data-k="t_BSN_'+c+'"]');if(el)el.checked=true});save()}};
 async function bsnPick(r){const id=bsnId(r);if(bsnSel.has(id)){bsnSel.delete(id);bsnRefresh();return}bsnAuto();
   $('bst').textContent=r[0]+'('+r[1]+') 유역 불러오는 중…';try{bsnSel.set(id,{r,fs:await bsnLoad(r)})}catch(e){$('bst').textContent='불러오기 실패: '+e.message;return}bsnFitSel();bsnRefresh()}
 async function bsnPickAll(){bsnAuto();let n=0;for(const r of bsnHits){const id=bsnId(r);if(bsnSel.has(id))continue;$('bst').textContent='불러오는 중… '+(++n)+'/'+bsnHits.length;try{bsnSel.set(id,{r,fs:await bsnLoad(r)})}catch(e){}}bsnFitSel();bsnRefresh()}
