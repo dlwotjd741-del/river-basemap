@@ -792,10 +792,11 @@ const shcId=g=>g.sido+'|'+g.sigg+'|'+g.name;
 const shcFeat=g=>{let big=null,ba=-1;const out=g.raw.map(f=>{const P=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;const polys=P.map(pg=>pg.map(r=>r.map(c=>[c[1],c[0]])));let ar=0;for(const pg of P){const r=pg[0];for(let i=0,k=r.length-1;i<r.length;k=i++)ar+=(r[k][0]-r[i][0])*(r[k][1]+r[i][1])}ar=Math.abs(ar);const o={L:/예정지/.test(f.properties.uname||'')?'SHC_P':'SHC',poly:true,pt:false,polys,parts:polys.flat(),lab:g.name,nolab:1,sub:g.name};if(ar>ba){ba=ar;big=o}return o});if(big)big.nolab=0;return out};
 const shcFitG=gs=>{let a=90,b=180,c=-90,d=-180;for(const g of gs){a=Math.min(a,g.bb[0]);b=Math.min(b,g.bb[1]);c=Math.max(c,g.bb[2]);d=Math.max(d,g.bb[3])}if(c>a)bsnFit(a,b,c,d)};
 const shcMark=()=>{for(const li of $('sres').children){const i=li.dataset.i;if(i==null||i==='all')continue;const on=shcSel.has(shcId(shcHits[+i]));li.style.background=on?'rgba(94,234,212,.22)':'';li.firstChild.textContent=on?'✓ ':''}};
-const shcAuto=()=>{S.t_SHC=true;S.t_SHC_P=true;if(!S.tOn)S.tOn=true;save()};
+const shcHatch=()=>{if(S.shc)return;S.shc=true;const e=document.querySelector('[data-k="shc"]');if(e)e.checked=true;save();render()};
+const shcAuto=()=>{S.t_SHC=true;S.t_SHC_P=true;if(!S.tOn)S.tOn=true;shcHatch();save()};
 const shcRefresh=()=>{const all=[...shcSel.values()].flatMap(v=>v.fs);themes=themes.filter(f=>!/^SHC/.test(f.L)).concat(all);shcMark();$('sst').textContent=shcSel.size?shcSel.size+'곳 표시 중: '+[...shcSel.values()].map(v=>v.g.name+'('+v.g.sigg+')').join(', '):'선택한 소하천이 없어요.';render()};
 const shcPick=g=>{const id=shcId(g);if(shcSel.has(id))shcSel.delete(id);else{shcAuto();shcSel.set(id,{g,fs:shcFeat(g)});shcFitG([g])}shcRefresh()};
-$('sgo').onclick=async()=>{const raw=$('sq').value.trim();if(!raw){$('sst').textContent='소하천 이름을 입력해 주세요.';return}
+$('sgo').onclick=async()=>{const raw=$('sq').value.trim();if(!raw){$('sst').textContent='소하천 이름을 입력해 주세요.';return}shcHatch();
   const tk=raw.split(/\s+/),nm=tk.find(t=>/(천|강|계곡|골)$/.test(t))||tk[tk.length-1],rg=tk.filter(t=>t!==nm).map(t=>t.replace(/(특별자치시|특별자치도|광역시|특별시|시|군|구|도)$/,'')).filter(Boolean);
   $('sst').textContent='"'+nm+'" 소하천구역 찾는 중…';$('sres').innerHTML='';
   const lk=p=>'<PropertyIsLike wildCard="*" singleChar="." escapeChar="!"><PropertyName>'+p+'</PropertyName><Literal>*'+nm+'*</Literal></PropertyIsLike>';
