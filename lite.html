@@ -282,7 +282,7 @@ function drawSido(t,z,n){
 }
 const shcEls=new Map();
 function drawShc(t,z,n){
-  const want=new Set(),lay=S.shc&&z>=11?'lt_c_uj301':'';
+  const want=new Set(),lay=S.shc&&z>=11&&!(window.__shcN>0)?'lt_c_uj301':'';
   if(lay)for(let x=Math.floor(t[0]/256);x<=Math.floor((t[0]+Wd())/256);x++)for(let y=Math.floor(t[1]/256);y<=Math.floor((t[1]+Hd())/256);y++){
     if(y<0||y>=n)continue;const xx=((x%n)+n)%n,key=`${lay}/${z}/${xx}/${y}`;want.add(key);
     let im=shcEls.get(key);
@@ -643,11 +643,11 @@ let dragItem=null;
 var OVO=null;
 function drawOverlay(){OVO={c:merc(M.lat,M.lng,M.z),z:M.z};$('svg').style.transform='';$('ovl').style.transform='';$('svg').style.overflow='visible';
   const d=ll=>{let s='',px=1e9,py=1e9;const n=ll.length;for(let i=0;i<n;i++){const q=pt(ll[i][0],ll[i][1]);if(i&&i<n-1&&Math.abs(q[0]-px)+Math.abs(q[1]-py)<1)continue;px=q[0];py=q[1];s+=(s?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}return s};
-  let svg='';
+  let svg='<defs><pattern id="hshc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)"><rect width="7" height="7" fill="#5eead4" fill-opacity=".18"/><line x1="0" y1="0" x2="0" y2="7" stroke="#5eead4" stroke-width="2.4"/></pattern><pattern id="hshcp" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#a7f3d0" stroke-width="1.6" stroke-dasharray="3 2"/></pattern></defs>';
   for(const f of thVis())if(f.pt){const q=pt(f.c[0],f.c[1]);svg+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="4.5" fill="${thCol(f.L)}" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/>`}
   const dw=ll=>{let s='',px=1e9,py=1e9;const n=ll.length;for(let i=0;i<n;i++){const q=merc(ll[i][0],ll[i][1],M.z);if(i&&i<n-1&&Math.abs(q[0]-px)+Math.abs(q[1]-py)<1)continue;px=q[0];py=q[1];s+=(s?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}return s};
   {const T0=TL();svg+='<g transform="translate('+(-T0[0]).toFixed(1)+','+(-T0[1]).toFixed(1)+')">'}
-  for(const f of thVis()){const col=f.gc||thCol(f.L);if(f._z!==M.z){let p='';for(const r of f.parts)p+=dw(r)+(f.poly?'Z':'');f._d=p;f._z=M.z}const pd=f._d;svg+=f.poly?`<path d="${pd}" fill="${col}" fill-opacity="${thFill(f.L)}" fill-rule="evenodd" stroke="${col}" stroke-width="${S.tw}" stroke-linejoin="round"/>`:`<path d="${pd}" fill="none" stroke="${col}" stroke-width="${S.tw*(f.w||1)}"${f.dash?` stroke-dasharray="${f.dash}"`:""} stroke-linecap="round" stroke-linejoin="round"/>`}
+  for(const f of thVis()){const col=f.gc||thCol(f.L);if(f._z!==M.z){let p='';for(const r of f.parts)p+=dw(r)+(f.poly?'Z':'');f._d=p;f._z=M.z}const pd=f._d;svg+=f.poly?`<path d="${pd}" fill="${/^SHC/.test(f.L)?(f.L==='SHC_P'?'url(#hshcp)':'url(#hshc)'):col}" fill-opacity="${/^SHC/.test(f.L)?1:thFill(f.L)}" fill-rule="evenodd" stroke="${col}" stroke-width="${S.tw}" stroke-linejoin="round"/>`:`<path d="${pd}" fill="none" stroke="${col}" stroke-width="${S.tw*(f.w||1)}"${f.dash?` stroke-dasharray="${f.dash}"`:""} stroke-linecap="round" stroke-linejoin="round"/>`}
   svg+='</g>';
   if(S.cOn&&parcels.length){let pd='';for(const p of parcels)for(const ring of p.rings)pd+=d(ring)+'Z';svg+=`<path d="${pd}" fill="none" stroke="${S.ccol}" stroke-width="${S.cw}" stroke-linejoin="round"/>`}
   for(const k of['water','stream','canal','river'])for(const f of feats){if(f.kind!==k||!on(k))continue;
@@ -792,9 +792,9 @@ const shcId=g=>g.sido+'|'+g.sigg+'|'+g.name;
 const shcFeat=g=>{let big=null,ba=-1;const out=g.raw.map(f=>{const P=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;const polys=P.map(pg=>pg.map(r=>r.map(c=>[c[1],c[0]])));let ar=0;for(const pg of P){const r=pg[0];for(let i=0,k=r.length-1;i<r.length;k=i++)ar+=(r[k][0]-r[i][0])*(r[k][1]+r[i][1])}ar=Math.abs(ar);const o={L:/예정지/.test(f.properties.uname||'')?'SHC_P':'SHC',poly:true,pt:false,polys,parts:polys.flat(),lab:g.name,nolab:1,sub:g.name};if(ar>ba){ba=ar;big=o}return o});if(big)big.nolab=0;return out};
 const shcFitG=gs=>{let a=90,b=180,c=-90,d=-180;for(const g of gs){a=Math.min(a,g.bb[0]);b=Math.min(b,g.bb[1]);c=Math.max(c,g.bb[2]);d=Math.max(d,g.bb[3])}if(c>a)bsnFit(a,b,c,d)};
 const shcMark=()=>{for(const li of $('sres').children){const i=li.dataset.i;if(i==null||i==='all')continue;const on=shcSel.has(shcId(shcHits[+i]));li.style.background=on?'rgba(94,234,212,.22)':'';li.firstChild.textContent=on?'✓ ':''}};
-const shcHatch=()=>{if(S.shc)return;S.shc=true;const e=document.querySelector('[data-k="shc"]');if(e)e.checked=true;save();render()};
+const shcHatch=()=>{return;if(S.shc)return;S.shc=true;const e=document.querySelector('[data-k="shc"]');if(e)e.checked=true;save();render()};
 const shcAuto=()=>{S.t_SHC=true;S.t_SHC_P=true;if(!S.tOn)S.tOn=true;shcHatch();save()};
-const shcRefresh=()=>{const all=[...shcSel.values()].flatMap(v=>v.fs);themes=themes.filter(f=>!/^SHC/.test(f.L)).concat(all);shcMark();$('sst').textContent=shcSel.size?shcSel.size+'곳 표시 중: '+[...shcSel.values()].map(v=>v.g.name+'('+v.g.sigg+')').join(', '):'선택한 소하천이 없어요.';render()};
+const shcRefresh=()=>{window.__shcN=shcSel.size;const all=[...shcSel.values()].flatMap(v=>v.fs);themes=themes.filter(f=>!/^SHC/.test(f.L)).concat(all);shcMark();$('sst').textContent=shcSel.size?shcSel.size+'곳 표시 중: '+[...shcSel.values()].map(v=>v.g.name+'('+v.g.sigg+')').join(', '):'선택한 소하천이 없어요.';render()};
 const shcPick=g=>{const id=shcId(g);if(shcSel.has(id))shcSel.delete(id);else{shcAuto();shcSel.set(id,{g,fs:shcFeat(g)});shcFitG([g])}shcRefresh()};
 $('sgo').onclick=async()=>{const raw=$('sq').value.trim();if(!raw){$('sst').textContent='소하천 이름을 입력해 주세요.';return}shcHatch();
   const tk=raw.split(/\s+/),nm=tk.find(t=>/(천|강|계곡|골)$/.test(t))||tk[tk.length-1],rg=tk.filter(t=>t!==nm).map(t=>t.replace(/(특별자치시|특별자치도|광역시|특별시|시|군|구|도)$/,'')).filter(Boolean);
@@ -810,7 +810,7 @@ $('sgo').onclick=async()=>{const raw=$('sq').value.trim();if(!raw){$('sst').text
   shcMark();$('sst').textContent=shcHits.length+'곳 찾았어요'+((d.numberMatched||d.totalFeatures)>1000?' (결과가 많아 일부만 · 지역명을 같이 넣어 보세요)':'')+'. 누르면 지도에 그려요.'};
 $('sq').addEventListener('keydown',e=>{if(e.key==='Enter')$('sgo').click()});
 $('sq').addEventListener('input',()=>{if(!$('sq').value.trim())$('sres').innerHTML=''});
-$('sclr').onclick=()=>{shcSel.clear();shcHits=[];$('sres').innerHTML='';$('sq').value='';themes=themes.filter(f=>!/^SHC/.test(f.L));$('sst').textContent='소하천을 지웠어요.';render()};
+$('sclr').onclick=()=>{shcSel.clear();window.__shcN=0;shcHits=[];$('sres').innerHTML='';$('sq').value='';themes=themes.filter(f=>!/^SHC/.test(f.L));$('sst').textContent='소하천을 지웠어요.';render()};
 $('bgo').onclick=async()=>{const q=$('bq').value.replace(/\s/g,'');if(!q){$('bst').textContent='하천 이름을 입력해 주세요.';return}
   try{const R=await bsnRivers();bsnHits=R.filter(r=>r[0].replace(/\s/g,'').includes(q)).sort((a,b)=>(a[0]===q?0:1)-(b[0]===q?0:1)||a[0].length-b[0].length).slice(0,40);
     $('bres').innerHTML=bsnHits.length?(bsnHits.length>1?'<li data-i="all"><b>▶ 검색된 '+bsnHits.length+'곳 모두 겹쳐 보기</b></li>':'')+bsnHits.map((r,i)=>'<li data-i="'+i+'"><span></span><b>'+esc(r[0])+'</b> <span>'+esc(r[1])+'</span></li>').join(''):'<li>찾는 하천이 없어요</li>';
