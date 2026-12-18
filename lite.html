@@ -295,7 +295,7 @@ mapEl.addEventListener('pointerdown',e=>{if(e.target.closest('.ulab,.upt'))retur
 mapEl.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4){drag.moved=true;mapEl.classList.add('drag')}
   if(drag.moved){const[a,b]=unmerc(drag.c[0]-dx,drag.c[1]-dy,M.z);M.lat=a;M.lng=wrapLng(b);render()}});
 mapEl.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;mapEl.classList.remove('drag');
-  if(d.moved){S.view=[M.lat,M.lng,M.z];save();return}const r=mapEl.getBoundingClientRect();onMapClick(toLL(e.clientX-r.left,e.clientY-r.top))});
+  if(d.moved){S.view=[M.lat,M.lng,M.z];save();render();return}const r=mapEl.getBoundingClientRect();onMapClick(toLL(e.clientX-r.left,e.clientY-r.top))});
 new ResizeObserver(render).observe($('wrap'));
 
 const filt=()=>`brightness(${S.bright*(1-S.dark/100)}%) saturate(${S.sat}%) contrast(${S.contrast}%)`;
@@ -612,7 +612,10 @@ function drawOverlay(){OVO={c:merc(M.lat,M.lng,M.z),z:M.z};$('svg').style.transf
   const d=ll=>{let s='',px=1e9,py=1e9;const n=ll.length;for(let i=0;i<n;i++){const q=pt(ll[i][0],ll[i][1]);if(i&&i<n-1&&Math.abs(q[0]-px)+Math.abs(q[1]-py)<1)continue;px=q[0];py=q[1];s+=(s?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}return s};
   let svg='';
   for(const f of thVis())if(f.pt){const q=pt(f.c[0],f.c[1]);svg+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="4.5" fill="${thCol(f.L)}" stroke="#000" stroke-opacity=".6" stroke-width="1.5"/>`}
-  for(const f of thVis()){const col=f.gc||thCol(f.L);let pd='';for(const r of f.parts)pd+=d(r)+(f.poly?'Z':'');svg+=f.poly?`<path d="${pd}" fill="${col}" fill-opacity="${thFill(f.L)}" fill-rule="evenodd" stroke="${col}" stroke-width="${S.tw}" stroke-linejoin="round"/>`:`<path d="${pd}" fill="none" stroke="${col}" stroke-width="${S.tw*(f.w||1)}"${f.dash?` stroke-dasharray="${f.dash}"`:""} stroke-linecap="round" stroke-linejoin="round"/>`}
+  const dw=ll=>{let s='',px=1e9,py=1e9;const n=ll.length;for(let i=0;i<n;i++){const q=merc(ll[i][0],ll[i][1],M.z);if(i&&i<n-1&&Math.abs(q[0]-px)+Math.abs(q[1]-py)<1)continue;px=q[0];py=q[1];s+=(s?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}return s};
+  {const T0=TL();svg+='<g transform="translate('+(-T0[0]).toFixed(1)+','+(-T0[1]).toFixed(1)+')">'}
+  for(const f of thVis()){const col=f.gc||thCol(f.L);if(f._z!==M.z){let p='';for(const r of f.parts)p+=dw(r)+(f.poly?'Z':'');f._d=p;f._z=M.z}const pd=f._d;svg+=f.poly?`<path d="${pd}" fill="${col}" fill-opacity="${thFill(f.L)}" fill-rule="evenodd" stroke="${col}" stroke-width="${S.tw}" stroke-linejoin="round"/>`:`<path d="${pd}" fill="none" stroke="${col}" stroke-width="${S.tw*(f.w||1)}"${f.dash?` stroke-dasharray="${f.dash}"`:""} stroke-linecap="round" stroke-linejoin="round"/>`}
+  svg+='</g>';
   if(S.cOn&&parcels.length){let pd='';for(const p of parcels)for(const ring of p.rings)pd+=d(ring)+'Z';svg+=`<path d="${pd}" fill="none" stroke="${S.ccol}" stroke-width="${S.cw}" stroke-linejoin="round"/>`}
   for(const k of['water','stream','canal','river'])for(const f of feats){if(f.kind!==k||!on(k))continue;
     if(k==='water')svg+=`<path d="${d(f.ll)}Z" fill="${S.color}" fill-opacity=".35"/>`;
