@@ -148,8 +148,7 @@ body.sidehide .app{grid-template-columns:0px minmax(0,1fr)}body.sidehide .side{t
 
   <section>
     <h2 title="눌러서 펼치기·접기">소하천</h2>
-    <div class="chk"><label><input type="checkbox" data-k="shc"><i class="sw" style="background:#5eead4"></i>전체 소하천구역 표시 (11단계 이상 확대 시)</label></div>
-    <div class="flex" style="margin-top:6px"><input id="sq" placeholder="소하천 이름 (예: 송산천, 화성 송산천)" style="flex:1;min-width:0"><button id="sgo">검색</button><button id="sclr">지우기</button></div>
+        <div class="flex"><input id="sq" placeholder="소하천 이름 (예: 송산천, 화성 송산천)" style="flex:1;min-width:0"><button id="sgo">검색</button><button id="sclr">지우기</button></div>
     <ul class="results" id="sres"></ul>
     <div class="status" id="sst">소하천 이름으로 찾으면 그 소하천구역을 지도에 그려요(브이월드 연속주제도).</div>
   </section>
@@ -286,7 +285,7 @@ function drawSido(t,z,n){
 }
 const shcEls=new Map();
 function drawShc(t,z,n){
-  const want=new Set(),lay=S.shc&&z>=11&&!(window.__shcN>0)?'lt_c_uj301':'';
+  const want=new Set(),lay='';
   if(lay)for(let x=Math.floor(t[0]/256);x<=Math.floor((t[0]+Wd())/256);x++)for(let y=Math.floor(t[1]/256);y<=Math.floor((t[1]+Hd())/256);y++){
     if(y<0||y>=n)continue;const xx=((x%n)+n)%n,key=`${lay}/${z}/${xx}/${y}`;want.add(key);
     let im=shcEls.get(key);
