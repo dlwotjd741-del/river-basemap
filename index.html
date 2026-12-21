@@ -170,7 +170,7 @@ body.sidehide .app{grid-template-columns:0px minmax(0,1fr)}body.sidehide .side{t
     <h2 title="눌러서 펼치기·접기">유역 만들기</h2>
     <div class="flex"><button id="wsPick" style="flex:1">출구 지점 찍기</button><button id="wsAdd" style="flex:1">분할 지점 추가</button></div>
     <div class="chk" style="margin-top:6px"><label><input type="checkbox" id="wsAuto" checked>지류 합류점에서 소유역 자동 분할</label></div>
-    <label class="row">소유역 최소 면적(km²)<input type="number" id="wsMin" value="5" min="0.1" step="0.5" style="width:72px"></label>
+    <label class="row">소유역 최소 면적(km²)<input type="number" id="wsMin" value="10" min="0.1" step="0.5" style="width:72px"></label>
     <div class="tgrid c3" style="margin-top:6px"><label><input type="checkbox" data-k="t_WSD_B"><i class="sw" style="background:#fde047"></i>유역계</label><label><input type="checkbox" data-k="t_WSD_S"><i class="sw" style="background:#fb7185"></i>소유역</label><label><input type="checkbox" data-k="t_WSD_C"><i class="sw" style="background:#38bdf8"></i>유로</label></div>
     <ul class="results" id="wsres"></ul>
     <div class="flex" style="margin-top:8px"><button id="wsClr" style="flex:1">지우기</button></div>
@@ -933,7 +933,7 @@ async function wsWin(ci){const[z,k]=WS_CFG[ci],[la,ln]=wsOut,c=merc(la,ln,z),tx=
 async function wsRun(){if(!wsOut)return;if(wsBusy){wsBusy=2;return}wsBusy=1;const st=$('wsst');let r=null,ctx=null;
   try{for(let ci=wsCtx&&wsCtx.la===wsOut[0]&&wsCtx.ln===wsOut[1]?wsCtx.ci:0;ci<WS_CFG.length;ci++){
       st.textContent='지형 자료 받는 중… (격자 '+Math.round(wsCell(WS_CFG[ci][0],wsOut[0]))+'m)';
-      ctx=await wsWin(ci);const A=ctx.cell*ctx.cell,mn=Math.max(.05,+$('wsMin').value||5),auto=$('wsAuto').checked;
+      ctx=await wsWin(ci);const A=ctx.cell*ctx.cell,mn=Math.max(.05,+$('wsMin').value||10),auto=$('wsAuto').checked;
       const P=(la,ln)=>{const m=merc(la,ln,ctx.z);return[m[0]-ctx.ox,m[1]-ctx.oy]};
       st.textContent='유역 계산 중… (격자 '+Math.round(ctx.cell)+'m)';
       r=await wsCall({W:ctx.W,H:ctx.H,dem:ctx.dem.slice(),out:P(...wsOut),snapR:Math.max(3,Math.round(300/ctx.cell)),manR:Math.max(2,Math.round(150/ctx.cell)),
