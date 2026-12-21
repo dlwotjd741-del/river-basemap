@@ -217,6 +217,8 @@ body.sidehide .app{grid-template-columns:0px minmax(0,1fr)}body.sidehide .side{t
     <div class="chk"><label><input type="checkbox" data-k="fOn">저장 영역(점선 틀) 보기</label></div>
     <label class="row"><span style="flex:1">저장 글자 크기</span><span id="fscv" style="font-weight:700;min-width:40px;text-align:right"></span><input type="range" min="50" max="300" step="10" data-k="fsc"></label>
         <div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px"><span style="flex:1;white-space:nowrap">출력 크기 (px)</span><input type="number" id="outW" data-k="outW" min="300" max="20000" step="10" aria-label="가로 픽셀" style="width:82px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;text-align:right"><span>×</span><input type="number" id="outH" data-k="outH" min="300" max="20000" step="10" aria-label="세로 픽셀" style="width:82px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;text-align:right"></div>
+    <div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px"><span style="flex:1;white-space:nowrap" title="브이월드 위성사진을 몇 레벨 타일로 받을지 정해요. 높을수록 선명하지만 사진이 커져요.">위성사진 레벨</span><select id="hqZ" aria-label="위성사진 레벨" style="padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px"><option value="">자동(출력 크기에 맞춤)</option><option value="19">19 (가장 선명)</option><option value="18">18</option><option value="17">17</option><option value="16">16</option><option value="15">15</option><option value="14">14</option><option value="13">13</option><option value="12">12</option></select></div>
+    <div id="hqZi" style="font-size:12px;color:var(--mut,#94a3b8);margin-top:4px"></div>
     <div class="presets" id="presets"><button data-w="1920,1080">FHD</button><button data-w="3840,2160">4K</button><button data-w="3508,2480">A4 300dpi</button><button data-w="4961,3508">A3 300dpi</button><button data-w="max">사진 최대</button><button data-w="swap">가로↔세로</button></div>
     <div class="size" id="size"></div>
     <div class="sub">저장 위치·이름</div>
@@ -713,6 +715,10 @@ function buildDXF2000(img,code,txt0){
   P(0,'ENDSEC',0,'EOF');
   const seed=(hn+1).toString(16).toUpperCase();
   return{txt:o.join('\r\n').replace('@@SEED@@',seed)+'\r\n',code,layers:allL.length,ents:n}}
+/* ---------- 위성사진 레벨 ---------- */
+function hqInfo(){const el=$('hqZi');if(!el)return;try{const r=frameRect();if(!r||!(r.w>0)){el.textContent='';return}const G=hqGeom(r),c=toLL(r.x+r.w/2,r.y+r.h/2),m=156543.03392*Math.cos(c.getLat()*Math.PI/180)/2**G.z;
+  el.textContent='사진 레벨 '+G.z+' · 약 '+(m<1?m.toFixed(2):m.toFixed(1))+' m/px · 원본 '+G.W.toLocaleString()+'×'+G.H.toLocaleString()+'px'+(G.capped?' · 레벨 '+G.z0+'은 너무 커서(1억2천만 화소 넘음) '+G.z+'로 낮췄어요. 테두리를 줄이면 올라가요.':'')}catch(e){el.textContent=''}}
+{const sel=$('hqZ');if(sel){sel.value=S.hqZ?String(S.hqZ):'';sel.onchange=()=>{S.hqZ=sel.value;save();hqInfo()}}setInterval(()=>{if(!document.hidden)hqInfo()},800)}
 $('dxfimg').onclick=async()=>{try{const ok=await dirReady();busy('위성사진 만드는 중…',0);
   const cv=await renderHQ(true);const r=frameRect(),c0=toLL(r.x+r.w/2,r.y+r.h/2),code=crsFor(c0.getLng());
   const sc=(x,y)=>{const l=toLL(x,y);return tm(l.getLat(),l.getLng(),code)},tl=sc(r.x,r.y),tr=sc(r.x+r.w,r.y),bl=sc(r.x,r.y+r.h),br=sc(r.x+r.w,r.y+r.h),W=cv.width,Hh=cv.height;
@@ -813,10 +819,10 @@ let last=null;
 const isBlank=im=>{try{const t=document.createElement('canvas');t.width=t.height=8;const tg=t.getContext('2d');tg.drawImage(im,0,0,8,8);const d=tg.getImageData(0,0,8,8).data;let mn=[255,255,255],mx=[0,0,0];for(let i=0;i<d.length;i+=4)for(let c=0;c<3;c++){mn[c]=Math.min(mn[c],d[i+c]);mx[c]=Math.max(mx[c],d[i+c])}return mx.every((v,c)=>v-mn[c]<5)}catch(e){return false}};
 function hqGeom(r){
   const nw=toLL(r.x,r.y),se=toLL(r.x+r.w,r.y+r.h);
-  const T=Math.round(Math.max(300,Math.min(20000,+S.outW||6000)));let z=Math.max(3,Math.min(19,Math.ceil(Math.log2(T*360/((se.getLng()-nw.getLng())*256)))));
+  const T=Math.round(Math.max(300,Math.min(20000,+S.outW||6000)));let z=+S.hqZ?Math.max(6,Math.min(19,+S.hqZ)):Math.max(3,Math.min(19,Math.ceil(Math.log2(T*360/((se.getLng()-nw.getLng())*256)))));
   const size=zz=>{const a=merc(nw.getLat(),nw.getLng(),zz),b=merc(se.getLat(),se.getLng(),zz);return{a,W:Math.round(b[0]-a[0]),H:Math.round(b[1]-a[1])}};
-  let g=size(z);while(z>6&&g.W*g.H>120e6){z--;g=size(z)}
-  return{z,...g,k:g.W/r.w,T,TH:Math.round(Math.max(300,Math.min(20000,+S.outH||4243)))};
+  let g=size(z);const z0=z;while(z>6&&g.W*g.H>120e6){z--;g=size(z)}
+  return{z,z0,capped:z<z0,...g,k:g.W/r.w,T,TH:Math.round(Math.max(300,Math.min(20000,+S.outH||4243)))};
 }
 const loadImg=u=>new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=u});
 async function renderHQ(baseOnly){
