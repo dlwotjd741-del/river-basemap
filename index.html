@@ -167,6 +167,17 @@ body.sidehide .app{grid-template-columns:0px minmax(0,1fr)}body.sidehide .side{t
   </section>
 
   <section>
+    <h2 title="눌러서 펼치기·접기">유역 만들기</h2>
+    <div class="flex"><button id="wsPick" style="flex:1">출구 지점 찍기</button><button id="wsAdd" style="flex:1">분할 지점 추가</button></div>
+    <div class="chk" style="margin-top:6px"><label><input type="checkbox" id="wsAuto" checked>지류 합류점에서 소유역 자동 분할</label></div>
+    <label class="row">소유역 최소 면적(km²)<input type="number" id="wsMin" value="5" min="0.1" step="0.5" style="width:72px"></label>
+    <div class="tgrid c3" style="margin-top:6px"><label><input type="checkbox" data-k="t_WSD_B"><i class="sw" style="background:#fde047"></i>유역계</label><label><input type="checkbox" data-k="t_WSD_S"><i class="sw" style="background:#fb7185"></i>소유역</label><label><input type="checkbox" data-k="t_WSD_C"><i class="sw" style="background:#38bdf8"></i>유로</label></div>
+    <ul class="results" id="wsres"></ul>
+    <div class="flex" style="margin-top:8px"><button id="wsClr" style="flex:1">지우기</button></div>
+    <div class="status" id="wsst">'출구 지점 찍기'를 누르고 하천 하류 지점을 클릭하면 지형(SRTM 30m)으로 유역과 소유역을 그려요. 개략 검토용이에요.</div>
+  </section>
+
+  <section>
     <h2>연속주제도</h2>
     <div class="tg">하천·규제</div><div class="tgrid c2"><label><input type="checkbox" data-k="t_LT_C_WKMSTRM"><i class="sw" style="background:#22d3ee"></i>하천망(국가·지방)</label><label><input type="checkbox" data-k="t_LT_C_UD801"><i class="sw" style="background:#f43f5e"></i>개발제한구역</label></div>
     <div class="tg">용도지역</div><div class="tgrid c2"><label><input type="checkbox" data-k="t_LT_C_UQ111"><i class="sw" style="background:#fb923c"></i>도시지역</label><label><input type="checkbox" data-k="t_LT_C_UQ112"><i class="sw" style="background:#a3e635"></i>관리지역</label><label><input type="checkbox" data-k="t_LT_C_UQ113"><i class="sw" style="background:#4ade80"></i>농림지역</label><label><input type="checkbox" data-k="t_LT_C_UQ114"><i class="sw" style="background:#c084fc"></i>자연환경보전</label></div>
@@ -401,8 +412,8 @@ async function loadParcels(a,b){
 $('cload').onclick=async()=>{if(M.z<16){$('cst').textContent='범위가 너무 넓어요. 16레벨 이상으로 더 확대한 뒤 눌러 주세요.';return}$('cload').disabled=true;
   try{parcels=await loadParcels(toLL(0,Hd()),toLL(Wd(),0));$('cst').textContent=`지적도 ${parcels.length}필지 불러옴`;render()}catch(e){$('cst').textContent='지적도 불러오기 실패: '+e.message}
   $('cload').disabled=false};
-const TH=[['LT_C_WKMSTRM','하천망','#22d3ee'],['LT_C_UD801','개발제한구역','#f43f5e'],['LT_C_UQ111','도시지역','#fb923c'],['LT_C_UQ112','관리지역','#a3e635'],['LT_C_UQ113','농림지역','#4ade80'],['LT_C_UQ114','자연환경보전지역','#c084fc'],['LT_C_ADSIGG_INFO','시군구','#ffffff'],['LT_C_ADEMD_INFO','읍면동','#f472b6'],['LT_C_ADRI_INFO','리','#94a3b8'],['WKMBBSN','대권역','#60a5fa','LT_C_WKMBBSN'],['WKMMBSN','중권역','#38bdf8','LT_C_WKMMBSN'],['WKMSBSN','표준유역','#7dd3fc','LT_C_WKMSBSN'],['REPLAN','매립 기본계획','#fbbf24','LT_C_WGISREPLAN'],['RECOMP','매립 준공','#d97706','LT_C_WGISRECOMP'],['PL2USE','이용연안해역','#2dd4bf','LT_C_WGISPL2USE'],['PL2ABS','보전연안해역','#0d9488','LT_C_WGISPL2ABS'],['MPA','해양보호구역','#1d4ed8','LT_C_TFISMPA'],['UP201','재해위험지구','#ef4444','LT_C_UP201'],['UP401','급경사재해예방','#b45309','LT_C_UP401'],['UQ156','방재시설','#e879f9','LT_C_UPISUQ156'],['UM710','상수원보호','#0ea5e9','LT_C_UM710'],['WET','습지보호구역','#84cc16','LT_C_WGISARWET'],['UF151','산림보호구역','#15803d','LT_C_UF151'],['NPARK','자연공원','#65a30d','LT_C_WGISNPGUG,LT_C_WGISNPDO,LT_C_WGISNPGUN'],['UO301','국가유산보호구역','#a16207','LT_C_UO301'],['KHS','국가유산','#eab308'],['RF_K','기상청','#facc15'],['RF_M','환경부','#38bdf8'],['RF_W','수자원공사','#34d399'],['THSN','티센망(지역빈도해석)','#f472b6'],['THSN_K','티센망(기상청)','#facc15'],['THSN_M','티센망(환경부)','#38bdf8'],['THSN_W','티센망(수자원공사)','#34d399'],['UR_M','우량-환경부','#a78bfa'],['UR_W','우량-수자원공사','#f472b6'],['UR_H','우량-한수원','#f97316'],['UR_S','우량-기상청AWS','#e5e7eb'],['WL_M','수위-환경부','#60a5fa'],['WL_W','수위-수자원공사','#2dd4bf'],['WL_H','수위-한수원','#fb923c'],['WL_A','수위-농어촌공사','#a3e635'],['WL_N','수위-환경과학원','#f43f5e'],['WL_XM','신설수위-환경부','#e879f9'],['WL_XW','신설수위-수자원공사','#c084fc'],['WL_XH','신설수위-한수원','#fda4af'],['WL_XA','신설수위-농어촌공사','#d9f99d'],['WL_QM','유량-환경부','#fde047'],['WL_QW','유량-수자원공사','#fdba74'],['WL_QH','유량-한수원','#fca5a5'],['WL_QA','유량-농어촌공사','#86efac'],['SHC','소하천구역(검색)','#5eead4'],['SHC_P','소하천예정지(검색)','#a7f3d0'],['BSN_B','유역계(도면)','#facc15'],['BSN_S','소유역(도면)','#f472b6'],['BSN_C','유로(도면)','#22d3ee'],['UO501','전통사찰보존','#f59e0b','LT_C_UO501'],['UQ125','방재지구','#f97316','LT_C_UQ125'],['UQ151','도시계획 도로','#facc15','LT_C_UPISUQ151'],['UQ158','환경기초시설','#a78bfa','LT_C_UPISUQ158'],['WQ','수질측정 지점','#22c55e','LT_P_WEISSITEMA'],['ECZ1','생태자연도 1등급','#15803d'],['ECZ2','생태자연도 2등급','#a3e635'],['ECZ3','생태자연도 3등급','#fde047'],['UQ121','경관지구','#38bdf8','LT_C_UQ121'],['UQ123','고도지구','#818cf8','LT_C_UQ123'],['UQ124','방화지구','#f87171','LT_C_UQ124'],['UQ126','보호지구','#c084fc','LT_C_UQ126'],['UQ128','취락지구','#fbbf24','LT_C_UQ128'],['UQ129','개발진흥지구','#fb7185','LT_C_UQ129'],['UQ130','특정용도제한지구','#94a3b8','LT_C_UQ130'],['UQ162','도시자연공원구역','#4ade80','LT_C_UQ162'],['UQ152','교통시설','#fde68a','LT_C_UPISUQ152'],['UQ153','공간시설','#86efac','LT_C_UPISUQ153'],['UQ154','유통공급시설','#fdba74','LT_C_UPISUQ154'],['UQ155','공공문화체육','#93c5fd','LT_C_UPISUQ155'],['UQ157','보건위생시설','#f9a8d4','LT_C_UPISUQ157'],['UQ159','기타기반시설','#d4d4d8','LT_C_UPISUQ159'],['UQ161','지구단위계획','#2dd4bf','LT_C_UPISUQ161'],['UQ171','개발행위허가제한','#f43f5e','LT_C_UPISUQ171'],['GNM','지명','#f8fafc','LT_P_NSNMSSITENM'],['RDNM','도로명 도로','#fde68a','LT_L_SPRD'],['RLINK','교통링크','#fb923c','LT_L_MOCTLINK'],['CLIMB','등산로','#f472b6','LT_L_FRSTCLIMB']];
-const thFill=L=>/^LT_C_AD|^WKM/.test(L)?0:S.tfa/100;
+const TH=[['LT_C_WKMSTRM','하천망','#22d3ee'],['LT_C_UD801','개발제한구역','#f43f5e'],['LT_C_UQ111','도시지역','#fb923c'],['LT_C_UQ112','관리지역','#a3e635'],['LT_C_UQ113','농림지역','#4ade80'],['LT_C_UQ114','자연환경보전지역','#c084fc'],['LT_C_ADSIGG_INFO','시군구','#ffffff'],['LT_C_ADEMD_INFO','읍면동','#f472b6'],['LT_C_ADRI_INFO','리','#94a3b8'],['WKMBBSN','대권역','#60a5fa','LT_C_WKMBBSN'],['WKMMBSN','중권역','#38bdf8','LT_C_WKMMBSN'],['WKMSBSN','표준유역','#7dd3fc','LT_C_WKMSBSN'],['REPLAN','매립 기본계획','#fbbf24','LT_C_WGISREPLAN'],['RECOMP','매립 준공','#d97706','LT_C_WGISRECOMP'],['PL2USE','이용연안해역','#2dd4bf','LT_C_WGISPL2USE'],['PL2ABS','보전연안해역','#0d9488','LT_C_WGISPL2ABS'],['MPA','해양보호구역','#1d4ed8','LT_C_TFISMPA'],['UP201','재해위험지구','#ef4444','LT_C_UP201'],['UP401','급경사재해예방','#b45309','LT_C_UP401'],['UQ156','방재시설','#e879f9','LT_C_UPISUQ156'],['UM710','상수원보호','#0ea5e9','LT_C_UM710'],['WET','습지보호구역','#84cc16','LT_C_WGISARWET'],['UF151','산림보호구역','#15803d','LT_C_UF151'],['NPARK','자연공원','#65a30d','LT_C_WGISNPGUG,LT_C_WGISNPDO,LT_C_WGISNPGUN'],['UO301','국가유산보호구역','#a16207','LT_C_UO301'],['KHS','국가유산','#eab308'],['RF_K','기상청','#facc15'],['RF_M','환경부','#38bdf8'],['RF_W','수자원공사','#34d399'],['THSN','티센망(지역빈도해석)','#f472b6'],['THSN_K','티센망(기상청)','#facc15'],['THSN_M','티센망(환경부)','#38bdf8'],['THSN_W','티센망(수자원공사)','#34d399'],['UR_M','우량-환경부','#a78bfa'],['UR_W','우량-수자원공사','#f472b6'],['UR_H','우량-한수원','#f97316'],['UR_S','우량-기상청AWS','#e5e7eb'],['WL_M','수위-환경부','#60a5fa'],['WL_W','수위-수자원공사','#2dd4bf'],['WL_H','수위-한수원','#fb923c'],['WL_A','수위-농어촌공사','#a3e635'],['WL_N','수위-환경과학원','#f43f5e'],['WL_XM','신설수위-환경부','#e879f9'],['WL_XW','신설수위-수자원공사','#c084fc'],['WL_XH','신설수위-한수원','#fda4af'],['WL_XA','신설수위-농어촌공사','#d9f99d'],['WL_QM','유량-환경부','#fde047'],['WL_QW','유량-수자원공사','#fdba74'],['WL_QH','유량-한수원','#fca5a5'],['WL_QA','유량-농어촌공사','#86efac'],['SHC','소하천구역(검색)','#5eead4'],['SHC_P','소하천예정지(검색)','#a7f3d0'],['WSD_B','유역계(생성)','#fde047'],['WSD_S','소유역(생성)','#fb7185'],['WSD_C','유로(생성)','#38bdf8'],['WSD_O','출구(생성)','#f43f5e'],['BSN_B','유역계(도면)','#facc15'],['BSN_S','소유역(도면)','#f472b6'],['BSN_C','유로(도면)','#22d3ee'],['UO501','전통사찰보존','#f59e0b','LT_C_UO501'],['UQ125','방재지구','#f97316','LT_C_UQ125'],['UQ151','도시계획 도로','#facc15','LT_C_UPISUQ151'],['UQ158','환경기초시설','#a78bfa','LT_C_UPISUQ158'],['WQ','수질측정 지점','#22c55e','LT_P_WEISSITEMA'],['ECZ1','생태자연도 1등급','#15803d'],['ECZ2','생태자연도 2등급','#a3e635'],['ECZ3','생태자연도 3등급','#fde047'],['UQ121','경관지구','#38bdf8','LT_C_UQ121'],['UQ123','고도지구','#818cf8','LT_C_UQ123'],['UQ124','방화지구','#f87171','LT_C_UQ124'],['UQ126','보호지구','#c084fc','LT_C_UQ126'],['UQ128','취락지구','#fbbf24','LT_C_UQ128'],['UQ129','개발진흥지구','#fb7185','LT_C_UQ129'],['UQ130','특정용도제한지구','#94a3b8','LT_C_UQ130'],['UQ162','도시자연공원구역','#4ade80','LT_C_UQ162'],['UQ152','교통시설','#fde68a','LT_C_UPISUQ152'],['UQ153','공간시설','#86efac','LT_C_UPISUQ153'],['UQ154','유통공급시설','#fdba74','LT_C_UPISUQ154'],['UQ155','공공문화체육','#93c5fd','LT_C_UPISUQ155'],['UQ157','보건위생시설','#f9a8d4','LT_C_UPISUQ157'],['UQ159','기타기반시설','#d4d4d8','LT_C_UPISUQ159'],['UQ161','지구단위계획','#2dd4bf','LT_C_UPISUQ161'],['UQ171','개발행위허가제한','#f43f5e','LT_C_UPISUQ171'],['GNM','지명','#f8fafc','LT_P_NSNMSSITENM'],['RDNM','도로명 도로','#fde68a','LT_L_SPRD'],['RLINK','교통링크','#fb923c','LT_L_MOCTLINK'],['CLIMB','등산로','#f472b6','LT_L_FRSTCLIMB']];
+const thFill=L=>/^LT_C_AD|^WKM|^WSD/.test(L)?0:S.tfa/100;
 const thCol=L=>(TH.find(t=>t[0]===L)||[])[2]||'#fff',thName=L=>(TH.find(t=>t[0]===L)||[])[1]||L;
 let themes=[];
 /* 토양 등급: 좋음(초록) → 나쁨(빨강) */
@@ -511,9 +522,9 @@ async function loadTheme(L,a,b){
       const si=soilInfo(L,pr);out.push({L,poly,polys,parts,gc:si&&si.gc,lab:si?si.lab:pr.rn||pr.road_name||pr.mntn_nm||pr.riv_nm||pr.st_nm||pr.land_kpyo||(pr.bbsnnm?pr.bbsnnm+(pr.bbsncd?' ('+pr.bbsncd+')':''):'')||(pr.mbsnnm?pr.mbsnnm+(pr.mbsncd?' ('+pr.mbsncd+')':''):'')||(pr.sbsnnm?pr.sbsnnm+(pr.sbsncd?' ('+pr.sbsncd+')':''):'')||pr.mpa_nam||pr.park_name||pr.dgm_nm||(pr.alias&&pr.alias!==pr.uname?pr.alias:'')||pr.uname||(pr.region&&pr.project?pr.project+' '+pr.region:pr.region)||(pr.name?pr.name+' 매립':'')||pr.li_kor_nm||pr.emd_kor_nm||pr.sig_kor_nm||'',c})}
     $('tst').textContent=`${thName(L)} 불러오는 중… ${out.length}개`;if(page>=+r.page.total)break}
   return out}
-async function loadThemes(a,b){const Ls=TH.filter(t=>S['t_'+t[0]]&&!/^(BSN_|RF_|THSN|UR_|WL_|SHC)/.test(t[0])).map(t=>t[0]);if(!Ls.length){$('tst').textContent='불러올 주제도를 하나 이상 체크해 주세요.';return}
+async function loadThemes(a,b){const Ls=TH.filter(t=>S['t_'+t[0]]&&!/^(BSN_|RF_|THSN|UR_|WL_|SHC|WSD)/.test(t[0])).map(t=>t[0]);if(!Ls.length){$('tst').textContent='불러올 주제도를 하나 이상 체크해 주세요.';return}
   const all=[],miss=[];for(const L of Ls){const t=TH.find(x=>x[0]===L),codes=(t&&t[3]?t[3]:L).split(',');for(const C of codes){try{const fs=await loadTheme(C,a,b);for(const f of fs)f.L=L;all.push(...fs)}catch(e){if(!/NOT_FOUND/.test(e.message))miss.push(thName(L)+': '+e.message)}}}
-  themes=themes.filter(f=>/^(BSN_|RF_|THSN|UR_|WL_|SHC)/.test(f.L)).concat(all);$('tst').textContent='불러옴 · '+Ls.map(L=>thName(L)+' '+all.filter(f=>f.L===L).length).join(' · ')+(miss.length?' / 실패 '+miss.join(', '):'')}
+  themes=themes.filter(f=>/^(BSN_|RF_|THSN|UR_|WL_|SHC|WSD)/.test(f.L)).concat(all);$('tst').textContent='불러옴 · '+Ls.map(L=>thName(L)+' '+all.filter(f=>f.L===L).length).join(' · ')+(miss.length?' / 실패 '+miss.join(', '):'')}
 const thVis=()=>S.tOn?themes.filter(f=>S['t_'+f.L]):[];
 const thLabels=(P,box,gap,sc=1)=>{const placed=[];if(!S.tLab)return placed;const m=20*sc,[bw,bh]=box;
   for(const f of thVis()){if(!f.lab||f.nolab)continue;let cand=null;
@@ -637,7 +648,7 @@ $('wld').onclick=async()=>{try{const ok=await dirReady();busy('위치파일 저�
 $('rclr').onclick=()=>{feats=[];$('rst').textContent='하천을 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('cclr').onclick=()=>{parcels=[];$('cst').textContent='지적도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('tnone').onclick=()=>{let n=0;document.querySelectorAll('input[data-k^="t_"]').forEach(el=>{if(el.checked){el.checked=false;el.dispatchEvent(new Event('input',{bubbles:true}));n++}});$('tst').textContent=n?`체크 ${n}개를 해제했어요.`:'해제할 체크가 없어요.';render()};
-$('tclr').onclick=()=>{themes=themes.filter(f=>/^(BSN_|RF_|THSN|UR_|WL_|SHC)/.test(f.L));$('tst').textContent='주제도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
+$('tclr').onclick=()=>{themes=themes.filter(f=>/^(BSN_|RF_|THSN|UR_|WL_|SHC|WSD)/.test(f.L));$('tst').textContent='주제도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('tload').onclick=async()=>{if(M.z<13&&TH.some(t=>S['t_'+t[0]]&&!/^(RF_.|THSN(_.)?|UR_.|WL_.|BSN_.)$/.test(t[0]))){$('tst').textContent='범위가 너무 넓어요. 13레벨 이상으로 확대한 뒤 눌러 주세요. (강우관측소·티센망만 체크하면 넓은 범위도 돼요)';return}$('tload').disabled=true;
   try{await loadThemes(toLL(0,Hd()),toLL(Wd(),0));render()}catch(e){$('tst').textContent='주제도 불러오기 실패: '+e.message}
   $('tload').disabled=false};
@@ -682,7 +693,7 @@ const hints={label:'지도를 클릭하면 위 입력칸의 글자가 놓입니�
 function setMode(m){mode=m;pend=null;document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('hint').textContent=hints[m]||'';mapEl.style.cursor=m?'crosshair':'';render()}
 $('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
-function onMapClick(l){const p=[l.getLat(),l.getLng()];
+function onMapClick(l){if(wsMode){wsClick(l);return}const p=[l.getLat(),l.getLng()];
   if(mode==='label')items.push({t:'label',p,text:$('newText').value||'글자'});
   else if(mode==='pt')items.push({t:'pt',p,text:'P'+(items.filter(i=>i.t==='pt').length+1)});
   else if(mode==='arrow'){if(!pend){pend=p;$('hint').textContent='흐름 끝점(하류 쪽)을 클릭하세요';render();return}items.push({t:'arrow',a:pend,b:p});pend=null;$('hint').textContent=hints.arrow}
@@ -815,6 +826,145 @@ $('sgo').onclick=async()=>{const raw=$('sq').value.trim();if(!raw){$('sst').text
 $('sq').addEventListener('keydown',e=>{if(e.key==='Enter')$('sgo').click()});
 $('sq').addEventListener('input',()=>{if(!$('sq').value.trim())$('sres').innerHTML=''});
 $('sclr').onclick=()=>{shcSel.clear();window.__shcN=0;shcHits=[];$('sres').innerHTML='';$('sq').value='';themes=themes.filter(f=>!/^SHC/.test(f.L));$('sst').textContent='소하천을 지웠어요.';render()};
+const WS_SRC=`self.onmessage=e=>{try{self.postMessage(run(e.data))}catch(err){self.postMessage({err:String(err&&err.message||err)})}};
+function rdp(p,tol){const n=p.length/2;if(n<3)return p.slice();const k=new Uint8Array(n);k[0]=k[n-1]=1;const st=[0,n-1];
+  while(st.length){const b=st.pop(),a=st.pop();const ax=p[2*a],ay=p[2*a+1],dx=p[2*b]-ax,dy=p[2*b+1]-ay,L=Math.hypot(dx,dy);let md=-1,mi=-1;
+    for(let i=a+1;i<b;i++){const d=L?Math.abs(dy*(p[2*i]-ax)-dx*(p[2*i+1]-ay))/L:Math.hypot(p[2*i]-ax,p[2*i+1]-ay);if(d>md){md=d;mi=i}}
+    if(md>tol){k[mi]=1;st.push(a,mi,mi,b)}}
+  const o=[];for(let i=0;i<n;i++)if(k[i])o.push(p[2*i],p[2*i+1]);return o}
+function rdpRing(p,tol){const n=p.length/2;if(n<8)return p.slice();const m=n>>1;const a=rdp(p.slice(0,2*m+2),tol),b=rdp(p.slice(2*m).concat([p[0],p[1]]),tol);return a.slice(0,-2).concat(b.slice(0,-2))}
+function run(q){
+  const W=q.W,H=q.H,dem=q.dem,N=W*H,EPS=1e-4;
+  const DX=[1,1,0,-1,-1,-1,0,1],DY=[0,1,1,1,0,-1,-1,-1],DL=[1,Math.SQRT2,1,Math.SQRT2,1,Math.SQRT2,1,Math.SQRT2];
+  /* 1. priority-flood + epsilon */
+  const F=new Float64Array(N),vis=new Uint8Array(N),hk=new Float64Array(N+1),hi=new Int32Array(N+1);let hn=0;
+  const push=(k,i)=>{let j=++hn;while(j>1){const pj=j>>1;if(hk[pj]<=k)break;hk[j]=hk[pj];hi[j]=hi[pj];j=pj}hk[j]=k;hi[j]=i};
+  const pop=()=>{const r=hi[1],lk=hk[hn],li=hi[hn];hn--;let j=1;for(;;){let c=j<<1;if(c>hn)break;if(c<hn&&hk[c+1]<hk[c])c++;if(hk[c]>=lk)break;hk[j]=hk[c];hi[j]=hi[c];j=c}hk[j]=lk;hi[j]=li;return r};
+  const seed=i=>{if(!vis[i]){vis[i]=1;F[i]=dem[i];push(F[i],i)}};
+  for(let x=0;x<W;x++){seed(x);seed((H-1)*W+x)}for(let y=1;y<H-1;y++){seed(y*W);seed(y*W+W-1)}
+  while(hn){const c=pop(),fc=F[c],cx=c%W,cy=(c-cx)/W;
+    for(let d=0;d<8;d++){const nx=cx+DX[d],ny=cy+DY[d];if(nx<0||ny<0||nx>=W||ny>=H)continue;const n=ny*W+nx;if(vis[n])continue;vis[n]=1;const v=dem[n];F[n]=v>fc?v:fc+EPS;push(F[n],n)}}
+  /* 2. D8 steepest descent on filled surface */
+  const rec=new Int32Array(N).fill(-1);
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,fi=F[i];let b=-1,bs=0;for(let d=0;d<8;d++){const n=i+DY[d]*W+DX[d],s=(fi-F[n])/DL[d];if(s>bs){bs=s;b=n}}rec[i]=b}
+  /* 3. accumulation + topological order (upstream -> downstream) */
+  const ind=new Uint8Array(N);for(let i=0;i<N;i++)if(rec[i]>=0)ind[rec[i]]++;
+  const ord=new Int32Array(N);let qh=0,qt=0;for(let i=0;i<N;i++)if(!ind[i])ord[qt++]=i;
+  const acc=new Float32Array(N).fill(1);
+  while(qh<qt){const c=ord[qh++],r=rec[c];if(r>=0){acc[r]+=acc[c];if(--ind[r]===0)ord[qt++]=r}}
+  const stp=(a,b)=>(a%W!==b%W&&((a/W)|0)!==((b/W)|0))?Math.SQRT2:1;
+  const snap=(px,py,R)=>{const x0=Math.floor(px),y0=Math.floor(py);let best=-1,ba=-1;for(let y=y0-R;y<=y0+R;y++)for(let x=x0-R;x<=x0+R;x++){if(x<2||y<2||x>=W-2||y>=H-2||(x-x0)*(x-x0)+(y-y0)*(y-y0)>R*R)continue;const i=y*W+x;if(acc[i]>ba){ba=acc[i];best=i}}return best};
+  const out=snap(q.out[0],q.out[1],q.snapR);if(out<0)return{err:'출구 지점이 계산 범위 밖이에요'};
+  /* 4. basin mask */
+  const inb=new Uint8Array(N);inb[out]=1;for(let k=qt-1;k>=0;k--){const c=ord[k];if(c===out)continue;const r=rec[c];if(r>=0&&inb[r])inb[c]=1}
+  let nb=0,edge=false;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!inb[y*W+x])continue;nb++;if(x<3||y<3||x>=W-3||y>=H-3)edge=true}
+  if(edge&&!q.final)return{edge:true,nb};
+  /* 5. outlets: basin outlet + auto junctions + manual */
+  const oid=new Int32Array(N),info=[];let nid=0;
+  const addO=(i,kind)=>{if(oid[i])return;oid[i]=++nid;info[nid]={cell:i,kind}};
+  addO(out,'outlet');
+  const mc=q.minCells;
+  if(mc>0){const sc=new Uint8Array(N);for(let i=0;i<N;i++){if(!inb[i]||acc[i]<mc)continue;const r=rec[i];if(r>=0&&inb[r])sc[r]++}
+    for(let i=0;i<N;i++){if(!inb[i]||acc[i]<mc)continue;const r=rec[i];if(r>=0&&inb[r]&&sc[r]>=2)addO(i,'auto')}}
+  const man=[];for(const m of q.manual||[]){const i=snap(m[0],m[1],q.manR);if(i>=0&&inb[i]){addO(i,'manual');man.push(i)}else man.push(-1)}
+  const lab=new Int32Array(N);
+  const relabel=()=>{for(let k=qt-1;k>=0;k--){const c=ord[k];if(!inb[c])continue;lab[c]=oid[c]||lab[rec[c]]}};
+  relabel();
+  if(mc>0){const cnt=new Float64Array(nid+1);for(let i=0;i<N;i++)if(lab[i])cnt[lab[i]]++;let ch=false;
+    for(let id=2;id<=nid;id++)if(info[id].kind==='auto'&&cnt[id]<mc*0.5){oid[info[id].cell]=0;ch=true}
+    if(ch)relabel()}
+  /* 6. distances: downstream distance to outlet, longest upstream path */
+  const Dd=new Float32Array(N);for(let k=qt-1;k>=0;k--){const c=ord[k];if(!inb[c]||c===out)continue;const r=rec[c];Dd[c]=Dd[r]+stp(c,r)}
+  const Lp=new Float32Array(N);for(let k=0;k<qt;k++){const c=ord[k];if(!inb[c]||c===out)continue;const r=rec[c];const v=Lp[c]+stp(c,r);if(v>Lp[r])Lp[r]=v}
+  const mainFrom=s=>{const pts=[];let c=s;for(let g=0;g<N;g++){pts.push(c%W+.5,((c/W)|0)+.5);let bn=-1,bv=-1;const cx=c%W,cy=(c/W)|0;for(let d=0;d<8;d++){const nx=cx+DX[d],ny=cy+DY[d];if(nx<0||ny<0||nx>=W||ny>=H)continue;const n=ny*W+nx;if(rec[n]!==c||!inb[n])continue;const v=Lp[n]+DL[d];if(v>bv){bv=v;bn=n}}if(bn<0)break;c=bn}return pts};
+  /* 7. sub-basins (renumber: upstream first) */
+  const ids=[];const cnt=new Float64Array(nid+1);for(let i=0;i<N;i++)if(lab[i])cnt[lab[i]]++;
+  for(let id=1;id<=nid;id++)if(cnt[id]>0&&oid[info[id].cell]===id)ids.push(id);
+  ids.sort((a,b)=>Dd[info[b].cell]-Dd[info[a].cell]);const re=new Int32Array(nid+1);ids.forEach((id,k)=>re[id]=k+1);
+  for(let i=0;i<N;i++)if(lab[i])lab[i]=re[lab[i]];
+  /* 8. vectorize labels -> rings */
+  const tr=(L,nlab)=>{const E=[];for(let k=0;k<=nlab;k++)E.push(new Map());const W1=W+1;
+    const add=(k,a,b)=>{const m=E[k];const l=m.get(a);if(l)l.push(b);else m.set(a,[b])};
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,k=L[i];if(!k)continue;
+      if(y===0||L[i-W]!==k)add(k,y*W1+x,y*W1+x+1);
+      if(x===W-1||L[i+1]!==k)add(k,y*W1+x+1,(y+1)*W1+x+1);
+      if(y===H-1||L[i+W]!==k)add(k,(y+1)*W1+x+1,(y+1)*W1+x);
+      if(x===0||L[i-1]!==k)add(k,(y+1)*W1+x,y*W1+x)}
+    const res=[];for(let k=1;k<=nlab;k++){const m=E[k],rs=[];
+      while(m.size){const s=m.keys().next().value;let c=s;const ring=[];
+        for(let g=0;g<4*N;g++){ring.push(c%W1,(c/W1)|0);const l=m.get(c);if(!l)break;const n=l.pop();if(!l.length)m.delete(c);c=n;if(c===s)break}
+        if(ring.length>=8){let a=0;for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2)a+=(ring[j]-ring[i])*(ring[j+1]+ring[i+1]);if(Math.abs(a)/2>=3)rs.push(rdpRing(ring,q.tol))}}
+      rs.sort((a,b)=>b.length-a.length);res.push(rs)}
+    return res};
+  const bmask=new Int32Array(N);for(let i=0;i<N;i++)if(inb[i])bmask[i]=1;
+  const basin=tr(bmask,1)[0];
+  const subR=ids.length>1?tr(lab,ids.length):[];
+  const subs=ids.map((id,k)=>{const c=info[id].cell;return{n:k+1,cells:cnt[id],kind:info[id].kind,ox:c%W+.5,oy:((c/W)|0)+.5,L:Lp[c],rings:subR[k]||[]}});
+  /* 9. stream lines */
+  const sth=q.streamCells,sd=new Uint8Array(N),seen=new Uint8Array(N),lines=[];
+  for(let i=0;i<N;i++){if(!inb[i]||acc[i]<sth)continue;const r=rec[i];if(r>=0&&inb[r])sd[r]++}
+  for(let i=0;i<N;i++){if(!inb[i]||acc[i]<sth||sd[i])continue;let c=i;seen[c]=1;const pts=[c%W+.5,((c/W)|0)+.5];
+    for(let g=0;g<N;g++){const r=rec[c];if(r<0||!inb[r])break;pts.push(r%W+.5,((r/W)|0)+.5);if(seen[r])break;seen[r]=1;c=r}
+    if(pts.length>=4)lines.push(rdp(pts,.6))}
+  const main=rdp(mainFrom(out),.6);
+  return{nb,edge,out:[out%W+.5,((out/W)|0)+.5],Lmain:Lp[out],basin,subs,lines,main,man:man.map(i=>i<0?null:[i%W+.5,((i/W)|0)+.5])};
+}
+`;
+/* ---------- 유역 만들기 (지형 SRTM 기반) ---------- */
+let wsMode='',wsOut=null,wsMan=[],wsCtx=null,wsBusy=false,wsWk=null,wsLast=null;
+const wsTiles=new Map();
+const wsTile=(z,x,y)=>{const k=z+'/'+x+'/'+y;if(wsTiles.has(k))return wsTiles.get(k);
+  const p=new Promise((res,rej)=>{const im=new Image();im.crossOrigin='anonymous';
+    im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,256,256).data,a=new Float32Array(65536);for(let i=0,j=0;i<65536;i++,j+=4)a[i]=d[j]*256+d[j+1]+d[j+2]/256-32768;res(a)};
+    im.onerror=()=>{wsTiles.delete(k);rej(new Error('지형 자료 서버(s3.amazonaws.com)에 연결되지 않아요'))};
+    im.src='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+z+'/'+x+'/'+y+'.png'});
+  wsTiles.set(k,p);return p};
+const wsCell=(z,lat)=>40075016.686*Math.cos(lat*Math.PI/180)/(256*2**z);
+const wsCall=q=>new Promise(res=>{if(!wsWk)wsWk=new Worker(URL.createObjectURL(new Blob([WS_SRC],{type:'text/javascript'})));
+  wsWk.onmessage=e=>res(e.data);wsWk.onerror=e=>{e.preventDefault();res({err:e.message||'계산 오류'})};wsWk.postMessage(q,[q.dem.buffer])});
+const WS_CFG=[[12,1],[12,2],[12,3],[11,2],[11,3],[10,2],[10,3],[9,3]];
+async function wsWin(ci){const[z,k]=WS_CFG[ci],[la,ln]=wsOut,c=merc(la,ln,z),tx=Math.floor(c[0]/256),ty=Math.floor(c[1]/256),n=2**z,S2=2*k+1,W=S2*256;
+  if(wsCtx&&wsCtx.ci===ci&&wsCtx.la===la&&wsCtx.ln===ln)return wsCtx;
+  const dem=new Float32Array(W*W),jobs=[];
+  for(let j=0;j<S2;j++)for(let i=0;i<S2;i++){const x=((tx-k+i)%n+n)%n,y=ty-k+j;if(y<0||y>=n)continue;
+    jobs.push(wsTile(z,x,y).then(a=>{for(let r=0;r<256;r++)dem.set(a.subarray(r*256,r*256+256),(j*256+r)*W+i*256)}))}
+  await Promise.all(jobs);
+  return wsCtx={ci,z,la,ln,ox:(tx-k)*256,oy:(ty-k)*256,W,H:W,dem,cell:wsCell(z,la)}}
+async function wsRun(){if(!wsOut)return;if(wsBusy){wsBusy=2;return}wsBusy=1;const st=$('wsst');let r=null,ctx=null;
+  try{for(let ci=wsCtx&&wsCtx.la===wsOut[0]&&wsCtx.ln===wsOut[1]?wsCtx.ci:0;ci<WS_CFG.length;ci++){
+      st.textContent='지형 자료 받는 중… (격자 '+Math.round(wsCell(WS_CFG[ci][0],wsOut[0]))+'m)';
+      ctx=await wsWin(ci);const A=ctx.cell*ctx.cell,mn=Math.max(.05,+$('wsMin').value||5),auto=$('wsAuto').checked;
+      const P=(la,ln)=>{const m=merc(la,ln,ctx.z);return[m[0]-ctx.ox,m[1]-ctx.oy]};
+      st.textContent='유역 계산 중… (격자 '+Math.round(ctx.cell)+'m)';
+      r=await wsCall({W:ctx.W,H:ctx.H,dem:ctx.dem.slice(),out:P(...wsOut),snapR:Math.max(3,Math.round(300/ctx.cell)),manR:Math.max(2,Math.round(150/ctx.cell)),
+        minCells:auto?mn*1e6/A:0,streamCells:Math.max(10,(auto?Math.min(mn,1):.5)*1e6/A),manual:wsMan.map(m=>P(...m)),tol:.8,final:ci===WS_CFG.length-1});
+      if(r.err||!r.edge||ci===WS_CFG.length-1)break}
+    if(r.err){st.textContent='유역 만들기 실패: '+r.err;return}
+    wsLast={r,ctx};wsDraw(r,ctx)}
+  catch(e){st.textContent='유역 만들기 실패: '+e.message}
+  finally{const again=wsBusy===2;wsBusy=0;if(again)wsRun()}}
+function wsDraw(r,ctx){const A=ctx.cell*ctx.cell/1e6,km=ctx.cell/1000,P=(x,y)=>unmerc(ctx.ox+x,ctx.oy+y,ctx.z),PL=a=>{const o=[];for(let i=0;i<a.length;i+=2)o.push(P(a[i],a[i+1]));return o};
+  const fs=[],area=r.nb*A,many=r.subs.length>1;
+  const br=r.basin.map(PL);if(br.length)fs.push({L:'WSD_B',poly:true,pt:false,polys:[br],parts:br,lab:'',nolab:1,w:2});
+  if(many)for(const s of r.subs){const rg=s.rings.map(PL);if(!rg.length)continue;fs.push({L:'WSD_S',poly:true,pt:false,polys:[rg],parts:rg,lab:'S'+s.n+' '+(s.cells*A).toFixed(2)+'km²',w:1,dash:'6 4'})}
+  for(const l of r.lines)fs.push({L:'WSD_C',poly:false,pt:false,polys:[],parts:[PL(l)],lab:'',nolab:1,w:1});
+  if(r.main.length>=4)fs.push({L:'WSD_C',poly:false,pt:false,polys:[],parts:[PL(r.main)],lab:'',nolab:1,w:2.2});
+  fs.push({L:'WSD_O',poly:false,pt:true,polys:[],parts:[],lab:'출구 A='+area.toFixed(2)+'km² L='+(r.Lmain*km).toFixed(2)+'km',c:P(r.out[0],r.out[1])});
+  r.man.forEach((m,i)=>{if(m)fs.push({L:'WSD_O',poly:false,pt:true,polys:[],parts:[],lab:'P'+(i+1),c:P(m[0],m[1])})});
+  for(const c of['B','S','C','O']){S['t_WSD_'+c]=true;const el=document.querySelector('[data-k="t_WSD_'+c+'"]');if(el)el.checked=true}if(!S.tOn)S.tOn=true;save();
+  themes=themes.filter(f=>!/^WSD/.test(f.L)).concat(fs);
+  const ul=$('wsres');ul.innerHTML='';const li=t=>{const e=document.createElement('li');e.textContent=t;ul.appendChild(e)};
+  li('전체 유역 '+area.toFixed(2)+' km² · 유로연장 '+(r.Lmain*km).toFixed(2)+' km');
+  if(many)for(const s of r.subs)li('S'+s.n+' · '+(s.cells*A).toFixed(2)+' km²'+(s.kind==='manual'?' (지정)':s.kind==='outlet'?' (출구부)':''));
+  $('wsst').textContent='유역 '+area.toFixed(2)+'km² · 소유역 '+(many?r.subs.length:1)+'개 · 격자 '+Math.round(ctx.cell)+'m'+(r.edge?' · 유역이 너무 커서 일부만 계산됐어요':'')+'. 지형(SRTM) 기반 개략값이에요.';
+  render()}
+function wsSetMode(m){wsMode=wsMode===m?'':m;$('wsPick').textContent=wsMode==='out'?'찍기 취소':'출구 지점 찍기';$('wsAdd').textContent=wsMode==='add'?'추가 끝내기':'분할 지점 추가';
+  mapEl.style.cursor=wsMode?'crosshair':'';if(wsMode)$('wsst').textContent=wsMode==='out'?'지도에서 하천 하류(출구) 지점을 클릭하세요.':'나눌 지점(합류부·관측소 등)을 클릭하세요. 여러 개 찍을 수 있어요.'}
+function wsClick(l){const p=[l.getLat(),l.getLng()];if(wsMode==='out'){wsOut=p;wsMan=[];wsSetMode('out');wsRun()}else if(wsMode==='add'){if(!wsOut){$('wsst').textContent='먼저 출구 지점을 찍어 주세요.';return}wsMan.push(p);wsRun()}}
+$('wsPick').onclick=()=>wsSetMode('out');
+$('wsAdd').onclick=()=>{if(!wsOut){$('wsst').textContent='먼저 출구 지점을 찍어 주세요.';return}wsSetMode('add')};
+$('wsAuto').onchange=()=>{if(wsOut)wsRun()};$('wsMin').onchange=()=>{if(wsOut)wsRun()};
+$('wsClr').onclick=()=>{wsOut=null;wsMan=[];wsCtx=null;wsLast=null;if(wsMode)wsSetMode(wsMode);themes=themes.filter(f=>!/^WSD/.test(f.L));$('wsres').innerHTML='';$('wsst').textContent='유역을 지웠어요.';render()};
 $('bgo').onclick=async()=>{const q=$('bq').value.replace(/\s/g,'');if(!q){$('bst').textContent='하천 이름을 입력해 주세요.';return}
   try{const R=await bsnRivers();bsnHits=R.filter(r=>r[0].replace(/\s/g,'').includes(q)).sort((a,b)=>(a[0]===q?0:1)-(b[0]===q?0:1)||a[0].length-b[0].length).slice(0,40);
     $('bres').innerHTML=bsnHits.length?(bsnHits.length>1?'<li data-i="all"><b>▶ 검색된 '+bsnHits.length+'곳 모두 겹쳐 보기</b></li>':'')+bsnHits.map((r,i)=>'<li data-i="'+i+'"><span></span><b>'+esc(r[0])+'</b> <span>'+esc(r[1])+'</span></li>').join(''):'<li>찾는 하천이 없어요</li>';
