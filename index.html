@@ -1124,13 +1124,13 @@ function bfUnion(polys){const E=new Map();const K=p=>p[0]+','+p[1];
   const used=new Set(),rings=[];for(const e0 of E.values()){if(used.has(e0))continue;const r=[e0.a];let e=e0,g=0;while(e&&!used.has(e)&&g++<2e6){used.add(e);r.push(e.b);e=(nx.get(K(e.b))||[]).find(x=>!used.has(x))}if(r.length>3&&K(r[0])===K(r[r.length-1]))rings.push(r)}
   return rings}
 function bfNest(tiles,nm){const P=[],T=[],seen=new Set();
-  for(const t of tiles){for(const f of t.f){if(f[0]!=='S'||bsnKey(f[1])!==nm)continue;const e=f[4],key=e[0]+','+e[1]+','+e.length;if(seen.has(key))continue;seen.add(key);let x=e[0],y=e[1];const p=[[x,y]];for(let i=2;i<e.length;i+=2){x+=e[i];y+=e[i+1];p.push([x,y])}if(p.length<3)continue;if(p[0][0]!==p[p.length-1][0]||p[0][1]!==p[p.length-1][1])p.push(p[0]);P.push(p)}
+  for(const t of tiles){for(const f of t.f){if(f[0]!=='S'||bsnKey(f[1])!==nm)continue;const e=f[4],key=e[0]+','+e[1]+','+e.length;if(seen.has(key))continue;seen.add(key);let x=e[0],y=e[1];const p=[[x,y]];for(let i=2;i<e.length;i+=2){x+=e[i];y+=e[i+1];p.push([x,y])}if(p.length<3)continue;if(p[0][0]!==p[p.length-1][0]||p[0][1]!==p[p.length-1][1])p.push(p[0]);p.rc=t.L[f[2]].slice(0,7);P.push(p)}
     for(const tx of t.t){const ln=t.L[tx[0]];if(!ln.includes(nm))continue;const pr=/소유역/.test(ln)?0:/산정지점|지점번호/.test(ln)?1:-1;if(pr<0)continue;const m=/^(\d{7})_(\d{2})(\d)$/.exec(String(tx[5]));if(!m)continue;const q=(tx[6]&&tx[7]!=null)?[tx[7],tx[8]]:[tx[1],tx[2]];T.push({code:String(tx[5]),rc:m[1],i:+m[2],tr:+m[3],q,h:tx[3],pr})}}
   T.sort((a,b)=>a.pr-b.pr);
   const pip=(p,q)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>q[1])!==(b[1]>q[1])&&q[0]<(b[0]-a[0])*(q[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
-  const mem=[];for(const t of T){if(mem.some(m=>m.code===t.code))continue;const k=P.findIndex((p,ix)=>!mem.some(m=>m.k===ix)&&pip(p,t.q));if(k>=0)mem.push(Object.assign({k},t))}
+  const mem=[];for(const t of T){if(mem.some(m=>m.code===t.code))continue;const k=P.findIndex((p,ix)=>p.rc===t.rc&&!mem.some(m=>m.k===ix)&&pip(p,t.q));if(k>=0)mem.push(Object.assign({k},t))}
   const sa=r=>{let s=0;for(let i=0;i<r.length-1;i++)s+=r[i][0]*r[i+1][1]-r[i+1][0]*r[i][1];return s/2};
-  const out=[];const mk=(ms,own,kind)=>{if(ms.length<2)return;const rings=bfUnion(ms.map(m=>P[m.k]));if(!rings.length)return;out.push({code:own.code,kind,rings,A:Math.abs(rings.reduce((s,r)=>s+sa(r),0))/1e12,q:own.q,h:own.h,n:ms.length})};
+  const out=[];const mk=(ms,own,kind)=>{if(ms.length<2)return;const rings=bfUnion(ms.map(m=>P[m.k]));if(!rings.length)return;out.push({code:own.code,kind,rings,A:ms.reduce((s,m)=>s+Math.abs(sa(P[m.k])),0)/1e12,q:own.q,h:own.h,n:ms.length})};
   for(const rc of [...new Set(mem.map(m=>m.rc))]){const M=mem.filter(m=>m.rc===rc);const mains=[...new Set(M.filter(m=>m.tr===0).map(m=>m.i))].sort((a,b)=>a-b);
     for(const i of mains){const own=M.find(m=>m.i===i&&m.tr===0),all=M.filter(m=>m.i>=i),trib=M.filter(m=>m.i===i&&m.tr>0);
       if(trib.length){mk(all.filter(m=>!trib.includes(m)),own,'전');mk(all,own,'후')}else mk(all,own,'')}}
