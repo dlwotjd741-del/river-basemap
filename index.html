@@ -1130,7 +1130,7 @@ function bfNest(tiles,nm){const P=[],T=[],seen=new Set();
   const pip=(p,q)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>q[1])!==(b[1]>q[1])&&q[0]<(b[0]-a[0])*(q[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
   const mem=[];for(const t of T){if(mem.some(m=>m.code===t.code))continue;const k=P.findIndex((p,ix)=>p.rc===t.rc&&!mem.some(m=>m.k===ix)&&pip(p,t.q));if(k>=0)mem.push(Object.assign({k},t))}
   const sa=r=>{let s=0;for(let i=0;i<r.length-1;i++)s+=r[i][0]*r[i+1][1]-r[i+1][0]*r[i][1];return s/2};
-  const out=[];const mk=(ms,own,kind)=>{if(ms.length<2)return;const rings=bfUnion(ms.map(m=>P[m.k]));if(!rings.length)return;out.push({code:own.code,kind,rings,A:ms.reduce((s,m)=>s+Math.abs(sa(P[m.k])),0)/1e12,q:own.q,h:own.h,n:ms.length})};
+  const out=[];const mk=(ms,own,kind)=>{if(ms.length<2)return;const Asum=ms.reduce((s,m)=>s+Math.abs(sa(P[m.k])),0);const rings=bfUnion(ms.map(m=>P[m.k])).filter(r=>sa(r)>Asum*0.01);if(!rings.length)return;out.push({code:own.code,kind,rings,A:Asum/1e12,q:own.q,h:own.h,n:ms.length})};
   for(const rc of [...new Set(mem.map(m=>m.rc))]){const M=mem.filter(m=>m.rc===rc);const mains=[...new Set(M.filter(m=>m.tr===0).map(m=>m.i))].sort((a,b)=>a-b);
     for(const i of mains){const own=M.find(m=>m.i===i&&m.tr===0),all=M.filter(m=>m.i>=i),trib=M.filter(m=>m.i===i&&m.tr>0);
       if(trib.length){mk(all.filter(m=>!trib.includes(m)),own,'전');mk(all,own,'후')}else mk(all,own,'')}}
