@@ -170,6 +170,7 @@ body.sidehide .app{grid-template-columns:0px minmax(0,1fr)}body.sidehide .side{t
     <h2 title="눌러서 펼치기·접기">유역 만들기</h2>
     <div class="flex"><button id="wsPick" style="flex:1">출구 지점 찍기</button><button id="wsAdd" style="flex:1">분할 지점 추가</button></div>
     <div class="chk" style="margin-top:6px"><label><input type="checkbox" id="wsAuto" checked>지류 합류점에서 소유역 자동 분할</label></div>
+    <div class="chk"><label><input type="checkbox" id="wsExact">찍은 점을 그대로 출구로 사용 (물길 자동 맞춤 끄기)</label></div>
     <label class="row">소유역 최소 면적(km²)<input type="number" id="wsMin" value="10" min="0.1" step="0.5" style="width:72px"></label>
     <div class="tgrid c3" style="margin-top:6px"><label><input type="checkbox" data-k="t_WSD_B"><i class="sw" style="background:#fde047"></i>유역계</label><label><input type="checkbox" data-k="t_WSD_S"><i class="sw" style="background:#fb7185"></i>소유역</label><label><input type="checkbox" data-k="t_WSD_C"><i class="sw" style="background:#38bdf8"></i>유로</label></div>
     <ul class="results" id="wsres"></ul>
@@ -855,8 +856,8 @@ function run(q){
   const stp=(a,b)=>(a%W!==b%W&&((a/W)|0)!==((b/W)|0))?Math.SQRT2:1;
   const snap=(px,py,R)=>{const x0=Math.floor(px),y0=Math.floor(py);let best=-1,ba=-1;for(let y=y0-R;y<=y0+R;y++)for(let x=x0-R;x<=x0+R;x++){if(x<2||y<2||x>=W-2||y>=H-2||(x-x0)*(x-x0)+(y-y0)*(y-y0)>R*R)continue;const i=y*W+x;if(acc[i]>ba){ba=acc[i];best=i}}return best};
   const snap2=(px,py,R,thr)=>{const x0=Math.floor(px),y0=Math.floor(py);let best=-1,bd=1e9,ba=-1;for(let y=y0-R;y<=y0+R;y++)for(let x=x0-R;x<=x0+R;x++){if(x<2||y<2||x>=W-2||y>=H-2)continue;const d=(x-x0)*(x-x0)+(y-y0)*(y-y0);if(d>R*R)continue;const i=y*W+x;if(acc[i]<thr)continue;if(d<bd||(d===bd&&acc[i]>ba)){bd=d;ba=acc[i];best=i}}return best>=0?best:snap(px,py,R)};
-  const snapB=(px,py)=>{if(!q.burn)return -1;const Rb=q.burnR,x0=Math.floor(px),y0=Math.floor(py);let best=-1,bd=1e18;for(let y=y0-Rb;y<=y0+Rb;y++)for(let x=x0-Rb;x<=x0+Rb;x++){if(x<2||y<2||x>=W-2||y>=H-2)continue;const d=(x-x0)*(x-x0)+(y-y0)*(y-y0);if(d>Rb*Rb)continue;const i=y*W+x;if(q.burn[i]&&acc[i]>=q.burnMin&&d<bd){bd=d;best=i}}return best<0?-1:snap(best%W,(best/W)|0,2)};
-  const snapA=(px,py,R)=>{const b=snapB(px,py);return b>=0?b:snap(px,py,R)};
+  const snapB=(px,py)=>{if(!q.burn)return -1;const Rb=q.burnR,x0=Math.floor(px),y0=Math.floor(py);let best=-1,bd=1e18;for(let y=y0-Rb;y<=y0+Rb;y++)for(let x=x0-Rb;x<=x0+Rb;x++){if(x<2||y<2||x>=W-2||y>=H-2)continue;const d=(x-x0)*(x-x0)+(y-y0)*(y-y0);if(d>Rb*Rb)continue;const i=y*W+x;if(q.burn[i]&&acc[i]>=q.burnMin&&d<bd){bd=d;best=i}}return best<0?-1:snap(best%W,(best/W)|0,1)};
+  const snapA=(px,py,R)=>{if(q.exact)return snap(px,py,0);const b=snapB(px,py);return b>=0?b:snap(px,py,R)};
   const out=snapA(q.out[0],q.out[1],q.snapR);if(out<0)return{err:'출구 지점이 계산 범위 밖이에요'};
   /* 4. basin mask */
   const inb=new Uint8Array(N);inb[out]=1;for(let k=qt-1;k>=0;k--){const c=ord[k];if(c===out)continue;const r=rec[c];if(r>=0&&inb[r])inb[c]=1}
@@ -925,7 +926,7 @@ const wsTile=(z,x,y)=>{const k=z+'/'+x+'/'+y;if(wsTiles.has(k))return wsTiles.ge
 const wsCell=(z,lat)=>40075016.686*Math.cos(lat*Math.PI/180)/(256*2**z);
 const wsCall=q=>new Promise(res=>{if(!wsWk)wsWk=new Worker(URL.createObjectURL(new Blob([WS_SRC],{type:'text/javascript'})));
   wsWk.onmessage=e=>res(e.data);wsWk.onerror=e=>{e.preventDefault();res({err:e.message||'계산 오류'})};wsWk.postMessage(q,[q.dem.buffer])});
-const WS_CFG=[[13,1],[12,1],[12,2],[12,3],[11,2],[11,3],[10,2],[10,3],[9,3]];
+const WS_CFG=[[14,1],[13,1],[12,1],[12,2],[12,3],[11,2],[11,3],[10,2],[10,3],[9,3]];
 async function wsWin(ci){const[z,k]=WS_CFG[ci],[la,ln]=wsOut,c=merc(la,ln,z),tx=Math.floor(c[0]/256),ty=Math.floor(c[1]/256),n=2**z,S2=2*k+1,W=S2*256;
   if(wsCtx&&wsCtx.ci===ci&&wsCtx.la===la&&wsCtx.ln===ln)return wsCtx;
   const dem=new Float32Array(W*W),jobs=[];
@@ -950,7 +951,7 @@ async function wsRun(){if(!wsOut)return;if(wsBusy){wsBusy=2;return}wsBusy=1;cons
       const P=(la,ln)=>{const m=merc(la,ln,ctx.z);return[m[0]-ctx.ox,m[1]-ctx.oy]};
       st.textContent='유역 계산 중… (격자 '+Math.round(ctx.cell)+'m)';
       r=await wsCall({W:ctx.W,H:ctx.H,dem:ctx.dem.slice(),out:P(...wsOut),snapR:Math.max(2,Math.round(90/ctx.cell)),manR:Math.max(2,Math.round(90/ctx.cell)),snapMin:0.05e6/A,
-        minCells:auto?mn*1e6/A:0,streamCells:Math.max(10,(auto?Math.min(mn,1):.5)*1e6/A),manual:wsMan.map(m=>P(...m)),burn:ctx.burnMask?ctx.burnMask.slice():null,burnR:Math.max(3,Math.round(300/ctx.cell)),burnMin:0.5e6/A,tol:.8,final:ci===WS_CFG.length-1});
+        minCells:auto?mn*1e6/A:0,streamCells:Math.max(10,(auto?Math.min(mn,1):.5)*1e6/A),manual:wsMan.map(m=>P(...m)),exact:$('wsExact').checked,burn:ctx.burnMask?ctx.burnMask.slice():null,burnR:Math.max(3,Math.round(300/ctx.cell)),burnMin:0.5e6/A,tol:.8,final:ci===WS_CFG.length-1});
       if(r.err||!r.edge||ci===WS_CFG.length-1)break}
     if(r.err){st.textContent='유역 만들기 실패: '+r.err;return}
     wsLast={r,ctx};wsDraw(r,ctx)}
@@ -962,22 +963,22 @@ function wsDraw(r,ctx){const A=ctx.cell*ctx.cell/1e6,km=ctx.cell/1000,P=(x,y)=>u
   if(many)for(const s of r.subs){const rg=s.rings.map(PL);if(!rg.length)continue;fs.push({L:'WSD_S',poly:true,pt:false,polys:[rg],parts:rg,lab:'S'+s.n+' '+(s.cells*A).toFixed(2)+'km²',w:1,dash:'6 4'})}
   for(const l of r.lines)fs.push({L:'WSD_C',poly:false,pt:false,polys:[],parts:[PL(l)],lab:'',nolab:1,w:1});
   if(r.main.length>=4)fs.push({L:'WSD_C',poly:false,pt:false,polys:[],parts:[PL(r.main)],lab:'',nolab:1,w:2.2});
-  fs.push({L:'WSD_O',poly:false,pt:true,polys:[],parts:[],lab:'출구 A='+area.toFixed(2)+'km² L='+(r.Lmain*km).toFixed(2)+'km',c:P(r.out[0],r.out[1])});
-  r.man.forEach((m,i)=>{if(m)fs.push({L:'WSD_O',poly:false,pt:true,polys:[],parts:[],lab:'P'+(i+1),c:P(m[0],m[1])})});
+  fs.push({L:'WSD_O',poly:false,pt:true,polys:[],parts:[],lab:'출구 A='+area.toFixed(2)+'km² L='+(r.Lmain*km).toFixed(2)+'km',c:wsOut.slice()});
+  r.man.forEach((m,i)=>{if(m)fs.push({L:'WSD_O',poly:false,pt:true,polys:[],parts:[],lab:'P'+(i+1),c:wsMan[i].slice()})});
   for(const c of['B','S','C','O']){S['t_WSD_'+c]=true;const el=document.querySelector('[data-k="t_WSD_'+c+'"]');if(el)el.checked=true}if(!S.tOn)S.tOn=true;save();
   themes=themes.filter(f=>!/^WSD/.test(f.L)).concat(fs);
   const ul=$('wsres');ul.innerHTML='';const li=t=>{const e=document.createElement('li');e.textContent=t;ul.appendChild(e)};
   li('전체 유역 '+area.toFixed(2)+' km² · 유로연장 '+(r.Lmain*km).toFixed(2)+' km');
   if(many)for(const s of r.subs)li('S'+s.n+' · '+(s.cells*A).toFixed(2)+' km²'+(s.kind==='manual'?' (지정)':s.kind==='outlet'?' (출구부)':''));
   const mv=wsOut?(()=>{const a=merc(wsOut[0],wsOut[1],ctx.z);return Math.round(Math.hypot(a[0]-ctx.ox-r.out[0],a[1]-ctx.oy-r.out[1])*ctx.cell)})():0;
-  $('wsst').textContent=(mv>25?'찍은 곳에서 '+mv+'m 떨어진 물길로 출구를 맞췄어요. ':'')+'유역 '+area.toFixed(2)+'km² · 소유역 '+(many?r.subs.length:1)+'개 · 격자 '+Math.round(ctx.cell)+'m'+(ctx.burned?' · 하천 도면 유로 반영':'')+(r.edge?' · 유역이 너무 커서 일부만 계산됐어요':'')+'. 지형(SRTM) 기반 개략값이에요.';
+  $('wsst').textContent=(!$('wsExact').checked&&mv>25?'찍은 곳에서 '+mv+'m 떨어진 물길로 출구를 맞췄어요. ':'')+'유역 '+area.toFixed(2)+'km² · 소유역 '+(many?r.subs.length:1)+'개 · 격자 '+Math.round(ctx.cell)+'m'+(ctx.burned?' · 하천 도면 유로 반영':'')+(r.edge?' · 유역이 너무 커서 일부만 계산됐어요':'')+'. 지형(SRTM) 기반 개략값이에요.';
   render()}
 function wsSetMode(m){wsMode=wsMode===m?'':m;$('wsPick').textContent=wsMode==='out'?'찍기 취소':'출구 지점 찍기';$('wsAdd').textContent=wsMode==='add'?'추가 끝내기':'분할 지점 추가';
   mapEl.style.cursor=wsMode?'crosshair':'';if(wsMode)$('wsst').textContent=wsMode==='out'?'지도에서 하천 하류(출구) 지점을 클릭하세요.':'나눌 지점(합류부·관측소 등)을 클릭하세요. 여러 개 찍을 수 있어요.'}
 function wsClick(l){const p=[l.getLat(),l.getLng()];if(wsMode==='out'){wsOut=p;wsMan=[];wsSetMode('out');wsRun()}else if(wsMode==='add'){if(!wsOut){$('wsst').textContent='먼저 출구 지점을 찍어 주세요.';return}wsMan.push(p);wsRun()}}
 $('wsPick').onclick=()=>wsSetMode('out');
 $('wsAdd').onclick=()=>{if(!wsOut){$('wsst').textContent='먼저 출구 지점을 찍어 주세요.';return}wsSetMode('add')};
-$('wsAuto').onchange=()=>{if(wsOut)wsRun()};$('wsMin').onchange=()=>{if(wsOut)wsRun()};
+$('wsAuto').onchange=()=>{if(wsOut)wsRun()};$('wsExact').onchange=()=>{if(wsOut)wsRun()};$('wsMin').onchange=()=>{if(wsOut)wsRun()};
 $('wsClr').onclick=()=>{wsOut=null;wsMan=[];wsCtx=null;wsLast=null;if(wsMode)wsSetMode(wsMode);themes=themes.filter(f=>!/^WSD/.test(f.L));$('wsres').innerHTML='';$('wsst').textContent='유역을 지웠어요.';render()};
 $('bgo').onclick=async()=>{const q=$('bq').value.replace(/\s/g,'');if(!q){$('bst').textContent='하천 이름을 입력해 주세요.';return}
   try{const R=await bsnRivers();bsnHits=R.filter(r=>r[0].replace(/\s/g,'').includes(q)).sort((a,b)=>(a[0]===q?0:1)-(b[0]===q?0:1)||a[0].length-b[0].length).slice(0,40);
