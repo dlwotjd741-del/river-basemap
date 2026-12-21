@@ -971,7 +971,7 @@ function wsDraw(r,ctx){const A=ctx.cell*ctx.cell/1e6,km=ctx.cell/1000,P=(x,y)=>u
   li('전체 유역 '+area.toFixed(2)+' km² · 유로연장 '+(r.Lmain*km).toFixed(2)+' km');
   if(many)for(const s of r.subs)li('S'+s.n+' · '+(s.cells*A).toFixed(2)+' km²'+(s.kind==='manual'?' (지정)':s.kind==='outlet'?' (출구부)':''));
   const mv=wsOut?(()=>{const a=merc(wsOut[0],wsOut[1],ctx.z);return Math.round(Math.hypot(a[0]-ctx.ox-r.out[0],a[1]-ctx.oy-r.out[1])*ctx.cell)})():0;
-  $('wsst').textContent=(!$('wsExact').checked&&mv>25?'찍은 곳에서 '+mv+'m 떨어진 물길로 출구를 맞췄어요. ':'')+'유역 '+area.toFixed(2)+'km² · 소유역 '+(many?r.subs.length:1)+'개 · 격자 '+Math.round(ctx.cell)+'m'+(ctx.burned?' · 하천 도면 유로 반영':'')+(r.edge?' · 유역이 너무 커서 일부만 계산됐어요':'')+'. 지형(SRTM) 기반 개략값이에요.';
+  $('wsst').textContent=(!$('wsExact').checked&&mv>50?'찍은 곳에서 '+mv+'m 떨어진 물길로 출구를 맞췄어요. ':'')+'유역 '+area.toFixed(2)+'km² · 소유역 '+(many?r.subs.length:1)+'개 · 격자 '+Math.round(ctx.cell)+'m'+(r.nb*A<0.05&&$('wsExact').checked?' · 찍은 점에 물이 거의 모이지 않아요(평지·바다). 자동 맞춤을 켜 보세요':'')+(ctx.burned?' · 하천 도면 유로 반영':'')+(r.edge?' · 유역이 너무 커서 일부만 계산됐어요':'')+'. 지형(SRTM) 기반 개략값이에요.';
   render()}
 function wsSetMode(m){wsMode=wsMode===m?'':m;$('wsPick').textContent=wsMode==='out'?'찍기 취소':'출구 지점 찍기';$('wsAdd').textContent=wsMode==='add'?'추가 끝내기':'분할 지점 추가';
   mapEl.style.cursor=wsMode?'crosshair':'';if(wsMode)$('wsst').textContent=wsMode==='out'?'지도에서 하천 하류(출구) 지점을 클릭하세요.':'나눌 지점(합류부·관측소 등)을 클릭하세요. 여러 개 찍을 수 있어요.'}
