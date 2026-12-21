@@ -590,8 +590,8 @@ function buildDXF(){
   for(const f of feats){if(!on(f.kind))continue;pl('RIVER_'+f.kind.toUpperCase(),f.ll.map(c=>P(c[0],c[1])),f.kind==='water')}
   if(S.names)for(const a of anchors())tx('RIVER_NAME',sc(a.x,a.y),S.fs*mS,a.name,-a.ang);
   for(const f of thVis())if(f.pt){const q=P(f.c[0],f.c[1]);lay.add(f.L);E.push('0','CIRCLE','8',f.L,'10',f3(q[0]),'20',f3(q[1]),'30','0','40',f3(Math.max(1,4*mS)))}
-  for(const f of thVis())for(const ring of f.parts)pl(f.L+(f.sub?'_'+f.sub:''),ring.map(c=>P(c[0],c[1])),f.poly);
-  for(const l of thLabels(c=>pt(c[0],c[1]),[Wd(),Hd()],250))tx(l.L+'_TXT',sc(l.x,l.y),S.tfs*mS,l.t,-(l.a||0));
+  for(const f of thVis())if(!(window.__noBSN&&/^BSN_/.test(f.L)))for(const ring of f.parts)pl(f.L+(f.sub?'_'+f.sub:''),ring.map(c=>P(c[0],c[1])),f.poly);
+  for(const l of thLabels(c=>pt(c[0],c[1]),[Wd(),Hd()],250))if(!(window.__noBSN&&/^BSN_/.test(l.L)))tx(l.L+'_TXT',sc(l.x,l.y),S.tfs*mS,l.t,-(l.a||0));
   const H=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$INSUNITS','70','6','0','ENDSEC',
     '0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB',
     '0','TABLE','2','LAYER','70',String(lay.size)];
@@ -718,12 +718,13 @@ $('dxfimg').onclick=async()=>{try{const ok=await dirReady();busy('위성사진 �
   const sc=(x,y)=>{const l=toLL(x,y);return tm(l.getLat(),l.getLng(),code)},tl=sc(r.x,r.y),tr=sc(r.x+r.w,r.y),bl=sc(r.x,r.y+r.h),br=sc(r.x+r.w,r.y+r.h),W=cv.width,Hh=cv.height;
   const u=[(tr[0]-tl[0])/W,(tr[1]-tl[1])/W],v=[(tl[0]-bl[0])/Hh,(tl[1]-bl[1])/Hh],xs=[tl[0],tr[0],bl[0],br[0]],ys=[tl[1],tr[1],bl[1],br[1]];
   const base=baseName(),file='sat_'+Date.now().toString(36)+'.jpg';
+  let bsnTx=null;if(bsnSel.size){busy('원본 유역 자료 받는 중…');bsnTx=await bfMerge(code)}
   busy('DXF 만드는 중…');await new Promise(q=>setTimeout(q,30));
-  const d=buildDXF2000({w:W,h:Hh,ins:bl,u,v,px:Math.hypot(u[0],u[1]),file,key:file.replace('.jpg',''),ext:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]},code);
+  const d=buildDXF2000({w:W,h:Hh,ins:bl,u,v,px:Math.hypot(u[0],u[1]),file,key:file.replace('.jpg',''),ext:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]},code,bsnTx&&bsnTx.txt);
   busy('사진 압축 중…');const jb=await new Promise((res,rej)=>cv.toBlob(x=>x?res(x):rej(new Error('이미지가 너무 커요')),'image/jpeg',0.9));
   const zip=zipStore([{name:base+'.dxf',data:new TextEncoder().encode(d.txt)},{name:file,data:new Uint8Array(await jb.arrayBuffer())}]);
   busy('ZIP 저장 중…');const where=await saveBlob(zip,base+'_dxf_sat.zip',ok);busy(false);
-  $('dst').textContent=`DXF+위성사진 저장 → ${where} · EPSG:${code} (${CRSN(code)}) · 사진 ${W}×${Hh}px · 압축을 푼 같은 폴더에서 DXF를 여세요(사진은 SAT_IMAGE 레이어).`;toast('DXF+위성사진 저장 완료 → '+where)}
+  $('dst').textContent=`DXF+위성사진 저장 → ${where} · EPSG:${code} (${CRSN(code)}) · 사진 ${W}×${Hh}px · 압축을 푼 같은 폴더에서 DXF를 여세요(사진은 SAT_IMAGE 레이어).`+(bsnTx?` · 전국하천유역은 원본 레이어·꼭짓점(선 ${bsnTx.c.nF}·글자 ${bsnTx.c.nT})`:'');toast('DXF+위성사진 저장 완료 → '+where)}
   catch(e){busy(false);$('dst').textContent='DXF+사진 만들기 실패: '+e.message;toast('저장 실패: '+e.message,1)}};
 $('wld').onclick=async()=>{try{const ok=await dirReady();busy('위치파일 저장 중…');const r=frameRect(),c0=toLL(r.x+r.w/2,r.y+r.h/2),code=crsFor(c0.getLng()),W=Math.round(+S.outW||6000),Hh=Math.round(+S.outH||4243);
   const sc=(x,y)=>{const l=toLL(x,y);return tm(l.getLat(),l.getLng(),code)},tl=sc(r.x,r.y),tr=sc(r.x+r.w,r.y),bl=sc(r.x,r.y+r.h);
@@ -1081,20 +1082,28 @@ $('wsClr').onclick=()=>{wsOut=null;wsMan=[];wsCtx=null;wsLast=null;if(wsMode)wsS
 /* ---------- 전국하천유역 원본 DXF ---------- */
 const bfCache={};
 const bfTile=k=>bfCache[k]||(bfCache[k]=fetch('basinfull/'+k+'.gz').then(async r=>{if(!r.ok)throw new Error('원본 자료('+k+')를 못 받았어요');const b=new Uint8Array(await r.arrayBuffer());if(b[0]===0x1f&&b[1]===0x8b)return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text());return JSON.parse(new TextDecoder().decode(b))}).catch(e=>{delete bfCache[k];throw e}));
+async function bfCollect(conv,prog,cats){const LY=new Map(),o=[],seen=new Set();let nF=0,nT=0,k0=0;const sel=[...bsnSel.values()];const ks=[...new Set(sel.flatMap(v=>v.r[6].split(',')))];const f3=v=>v.toFixed(3);
+  for(const {r} of sel){const nm=r[0];for(const k of r[6].split(',')){const t=await bfTile(k);if(prog)prog(++k0,ks.length);
+    for(const f of t.f){if(bsnKey(f[1])!==nm)continue;if(cats&&!cats.includes(f[0]))continue;const ln=t.L[f[2]],e=f[4],key=ln+'|'+e[0]+'|'+e[1]+'|'+e.length;if(seen.has(key))continue;seen.add(key);LY.set(ln,t.C[f[2]]);
+      let x=e[0],y=e[1];o.push('0','POLYLINE','8',ln,'66','1','70',f[3]?'1':'0');const V=(x,y)=>{const p=conv(x/1000,y/1000);o.push('0','VERTEX','8',ln,'10',f3(p[0]),'20',f3(p[1]),'30','0')};V(x,y);for(let i=2;i<e.length;i+=2){x+=e[i];y+=e[i+1];V(x,y)}o.push('0','SEQEND');nF++}
+    for(const tx of t.t){const ln=t.L[tx[0]];if(!ln.includes(nm))continue;const key='T|'+ln+'|'+tx[1]+'|'+tx[2]+'|'+tx[5];if(seen.has(key))continue;seen.add(key);LY.set(ln,t.C[tx[0]]);const p=conv(tx[1]/1000,tx[2]/1000);
+      o.push('0','TEXT','8',ln,'10',f3(p[0]),'20',f3(p[1]),'30','0','40',String(tx[3]),'1',String(tx[5]),'50',String(tx[4]||0),'7','KOR');if(tx[6])o.push('72',String(tx[6]));if(tx[7]!=null){const p2=conv(tx[7]/1000,tx[8]/1000);o.push('11',f3(p2[0]),'21',f3(p2[1]),'31','0')}if(tx[9])o.push('73',String(tx[9]));nT++}}}
+  const ly=[];for(const [n,c] of LY)ly.push('0','LAYER','2',n,'70','0','62',String(c||7),'6','CONTINUOUS');
+  return {LY,ly,o,nF,nT,names:sel.map(v=>v.r[0]).filter((v,i,a)=>a.indexOf(v)===i)}}
+function bfR12(c){return ['0','SECTION','2','TABLES','0','TABLE','2','LAYER','70',String(c.LY.size),...c.ly,'0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES',...c.o,'0','ENDSEC','0','EOF'].join('\r\n')}
+async function bfMerge(code){const conv=code===5186?(x,y)=>[x,y]:(x,y)=>{const l=itm5186(x,y);return tm(l[0],l[1],code)};
+  const cats=['B','S','C'].filter(k=>S['t_BSN_'+k]);const c=await bfCollect(conv,(i,n)=>busy('원본 유역 자료 받는 중… '+i+'/'+n),cats.length?cats:null);
+  let base=null;window.__noBSN=1;try{base=buildDXF().txt}catch(e){base=null}finally{window.__noBSN=0}
+  if(!base||base.indexOf('\r\n2\r\nLAYER\r\n')<0)return {txt:bfR12(c),c};
+  const i=base.indexOf('\r\n0\r\nENDTAB',base.indexOf('\r\n2\r\nLAYER\r\n'));let t=base.slice(0,i)+(c.ly.length?'\r\n'+c.ly.join('\r\n'):'')+base.slice(i);
+  const j=t.lastIndexOf('\r\n0\r\nENDSEC');t=t.slice(0,j)+(c.o.length?'\r\n'+c.o.join('\r\n'):'')+t.slice(j);return {txt:t,c}}
 $('bfull').onclick=async()=>{try{if(!bsnSel.size){$('bst').textContent='먼저 하천을 검색해서 골라 주세요. 고른 하천의 원본 유역 도면을 받아요.';return}
-  const ok=await dirReady();busy('원본 유역 자료 받는 중…',0);const LY=new Map(),E=[],seen=new Set();let nF=0,nT=0,k0=0;const sel=[...bsnSel.values()];const ks=[...new Set(sel.flatMap(v=>v.r[6].split(',')))];
-  for(const {r} of sel){const nm=r[0];for(const k of r[6].split(',')){const t=await bfTile(k);busy('원본 유역 자료 받는 중… '+(++k0)+'/'+ks.length);
-    for(const f of t.f){if(bsnKey(f[1])!==nm)continue;const ln=t.L[f[2]],e=f[4],key=ln+'|'+e[0]+'|'+e[1]+'|'+e.length;if(seen.has(key))continue;seen.add(key);LY.set(ln,t.C[f[2]]);let x=e[0],y=e[1];const pts=[[x,y]];for(let i=2;i<e.length;i+=2){x+=e[i];y+=e[i+1];pts.push([x,y])}E.push(['P',ln,f[3],pts]);nF++}
-    for(const tx of t.t){const ln=t.L[tx[0]];if(!ln.includes(nm))continue;const key='T|'+ln+'|'+tx[1]+'|'+tx[2]+'|'+tx[5];if(seen.has(key))continue;seen.add(key);LY.set(ln,t.C[tx[0]]);E.push(['T',ln,tx]);nT++}}}
-  if(!E.length)throw new Error('고른 하천의 원본 선을 찾지 못했어요');
-  busy('DXF 만드는 중…');await new Promise(q=>setTimeout(q,30));const m3=v=>(v/1000).toFixed(3);
-  const o=['0','SECTION','2','TABLES','0','TABLE','2','LAYER','70',String(LY.size)];for(const [n,c] of LY)o.push('0','LAYER','2',n,'70','0','62',String(c||7),'6','CONTINUOUS');o.push('0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES');
-  for(const e of E){if(e[0]==='P'){o.push('0','POLYLINE','8',e[1],'66','1','70',e[2]?'1':'0');for(const p of e[3])o.push('0','VERTEX','8',e[1],'10',m3(p[0]),'20',m3(p[1]),'30','0');o.push('0','SEQEND')}
-    else{const t=e[2];o.push('0','TEXT','8',e[1],'10',m3(t[1]),'20',m3(t[2]),'30','0','40',String(t[3]),'1',String(t[5]),'50',String(t[4]||0),'7','KOR');if(t[6])o.push('72',String(t[6]));if(t[7]!=null)o.push('11',m3(t[7]),'21',m3(t[8]),'31','0');if(t[9])o.push('73',String(t[9]))}}
-  o.push('0','ENDSEC','0','EOF');
-  const d=buildDXF2000(null,5186,o.join('\r\n'));const nmz=sel.map(v=>v.r[0]).filter((v,i,a)=>a.indexOf(v)===i).join('_').slice(0,40);
+  const ok=await dirReady();busy('원본 유역 자료 받는 중…',0);const c=await bfCollect((x,y)=>[x,y],(i,n)=>busy('원본 유역 자료 받는 중… '+i+'/'+n));
+  if(!c.o.length)throw new Error('고른 하천의 원본 선을 찾지 못했어요');
+  busy('DXF 만드는 중…');await new Promise(q=>setTimeout(q,30));
+  const d=buildDXF2000(null,5186,bfR12(c));const nmz=c.names.join('_').slice(0,40);
   const where=await saveText(d.txt,(nmz||'유역')+'_원본유역.dxf','application/dxf',ok);busy(false);
-  $('bst').textContent='원본 DXF 저장 → '+where+' · GRS80 중부원점(EPSG:5186) · 레이어 '+LY.size+'개 · 선 '+nF+' · 글자 '+nT+' (원본 레이어·꼭짓점 그대로)';toast('원본 DXF 저장 완료 → '+where)}
+  $('bst').textContent='원본 DXF 저장 → '+where+' · GRS80 중부원점(EPSG:5186) · 레이어 '+c.LY.size+'개 · 선 '+c.nF+' · 글자 '+c.nT+' (원본 레이어·꼭짓점 그대로)';toast('원본 DXF 저장 완료 → '+where)}
   catch(e){busy(false);$('bst').textContent='원본 DXF 실패: '+e.message;toast('원본 DXF 실패: '+e.message,1)}};
 $('bgo').onclick=async()=>{const q=$('bq').value.replace(/\s/g,'');if(!q){$('bst').textContent='하천 이름을 입력해 주세요.';return}
   try{const R=await bsnRivers();bsnHits=R.filter(r=>r[0].replace(/\s/g,'').includes(q)).sort((a,b)=>(a[0]===q?0:1)-(b[0]===q?0:1)||a[0].length-b[0].length).slice(0,40);
