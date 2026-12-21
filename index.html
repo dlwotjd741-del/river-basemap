@@ -204,6 +204,14 @@ body.sidehide .app{grid-template-columns:0px minmax(0,1fr)}body.sidehide .side{t
   </section>
 
   <section>
+    <h2>거리·반경 재기</h2>
+    <div class="modes" id="msModes"><button data-m="dist">거리 재기</button><button data-m="circ">반경 재기</button></div>
+    <label class="row">반경 직접 입력 (m)<input type="number" id="msR" min="0" step="10" placeholder="비우면 두 번 클릭" style="width:130px"></label>
+    <div id="msSt" style="font-size:12px;color:var(--mute);margin:4px 0;line-height:1.5"></div>
+    <button id="msClr" style="width:100%">측정 지우기</button>
+  </section>
+
+  <section>
     <h2>표기 추가</h2>
     <div class="modes" id="modes"><button data-m="">이동</button><button data-m="label">글자</button><button data-m="pt">지점</button><button data-m="arrow">흐름방향</button></div>
     <input type="text" id="newText" value="○○교" placeholder="새 글자 내용">
@@ -594,6 +602,7 @@ function buildDXF(){
   for(const f of thVis())if(f.pt){const q=P(f.c[0],f.c[1]);lay.add(f.L);E.push('0','CIRCLE','8',f.L,'10',f3(q[0]),'20',f3(q[1]),'30','0','40',f3(Math.max(1,4*mS)))}
   for(const f of thVis())if(!(window.__noBSN&&/^BSN_/.test(f.L)))for(const ring of f.parts)pl(f.L+(f.sub?'_'+f.sub:''),ring.map(c=>P(c[0],c[1])),f.poly);
   for(const l of thLabels(c=>pt(c[0],c[1]),[Wd(),Hd()],250))if(!(window.__noBSN&&/^BSN_/.test(l.L)))tx(l.L+'_TXT',sc(l.x,l.y),S.tfs*mS,l.t,-(l.a||0));
+  for(const it of items)if(it.t==='dist'||it.t==='circ'){const sh=msShapes(it);sh.lines.forEach((ln,i)=>pl('MEASURE',ln.map(c=>P(c[0],c[1])),!!sh.ring&&i===0));for(const l of sh.labels)tx('MEASURE_TXT',P(l.p[0],l.p[1]),Math.max(1,(l.tot?14:12)*mS),l.text)}
   const H=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$INSUNITS','70','6','0','ENDSEC',
     '0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB',
     '0','TABLE','2','LAYER','70',String(lay.size)];
@@ -786,6 +795,10 @@ function drawOverlay(){OVO={c:merc(M.lat,M.lng,M.z),z:M.z};$('svg').style.transf
   for(const k of['water','stream','canal','river'])for(const f of feats){if(f.kind!==k||!on(k))continue;
     if(k==='water')svg+=`<path d="${d(f.ll)}Z" fill="${S.color}" fill-opacity=".35"/>`;
     else{const pd=d(f.ll);svg+=`<path d="${pd}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="${wOf(k)+2}" stroke-linecap="round" stroke-linejoin="round"/><path d="${pd}" fill="none" stroke="${S.color}" stroke-width="${wOf(k)}" stroke-linecap="round" stroke-linejoin="round"/>`}}
+  for(const it of items)if(it.t==='dist'||it.t==='circ'){const sh=msShapes(it);for(const ln of sh.lines){const d=ln.map((p,i)=>(i?'L':'M')+pt(...p).map(v=>v.toFixed(1)).join(' ')).join('');svg+='<path d="'+d+'" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="'+d+'" fill="none" stroke="#f97316" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'}
+    for(const p of sh.dots){const q=pt(...p);svg+='<circle cx="'+q[0]+'" cy="'+q[1]+'" r="4" fill="#fff" stroke="#f97316" stroke-width="2"/>'}
+    for(const l of sh.labels){const q=pt(...l.p);svg+='<text x="'+q[0]+'" y="'+(q[1]-8)+'" text-anchor="middle" font-size="'+(l.tot?14:12)+'" font-weight="700" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" style="font-family:Noto Sans KR,Malgun Gothic,sans-serif">'+esc(l.text)+'</text>'}}
+  if(msPend&&mode==='circ'){const q=pt(...msPend);svg+='<circle cx="'+q[0]+'" cy="'+q[1]+'" r="5" fill="#f97316" stroke="#fff" stroke-width="2"/>'}
   for(const it of items)if(it.t==='arrow'){const A=pt(...it.a),B=pt(...it.b),ang=Math.atan2(B[1]-A[1],B[0]-A[0])*180/Math.PI;
     svg+=`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#000" stroke-opacity=".4" stroke-width="7"/><line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#facc15" stroke-width="4"/><path d="M6 0L-12-9L-8 0L-12 9Z" fill="#facc15" transform="translate(${B[0]} ${B[1]}) rotate(${ang})"/>`}
   if(pend){const q=pt(...pend);svg+=`<circle cx="${q[0]}" cy="${q[1]}" r="5" fill="#facc15"/>`}
@@ -795,7 +808,7 @@ function drawOverlay(){OVO={c:merc(M.lat,M.lng,M.z),z:M.z};$('svg').style.transf
   for(const l of thLabels(c=>pt(c[0],c[1]),[Wd(),Hd()],250))h+=`<div class="clab" style="left:${l.x}px;top:${l.y}px;font-size:${S.tfs}px;color:${l.col};transform:translate(-50%,-50%) rotate(${l.a}deg)">${esc(l.t)}</div>`;
   if(S.cOn&&S.cLab){const ppm=1/mpp(M.lat,M.z);for(const p of parcels){const q=pt(...p.c);if(q[0]<-20||q[1]<-20||q[0]>Wd()+20||q[1]>Hd()+20)continue;const fs=jFit(p,ppm,S.cfs);if(fs<7)continue;h+=`<div class="clab" style="left:${q[0]}px;top:${q[1]}px;font-size:${fs.toFixed(1)}px;transform:translate(-50%,-50%)">${esc(p.j)}</div>`}}
   if(S.names)for(const a of anchors())h+=`<div class="rlab" style="left:${a.x}px;top:${a.y}px"><span style="font-size:${S.fs}px;transform:translate(-50%,-50%) rotate(${a.ang}deg)">${esc(a.name)}</span></div>`;
-  items.forEach((it,i)=>{if(it.t==='arrow')return;const q=pt(...it.p);
+  items.forEach((it,i)=>{if(it.t==='arrow'||it.t==='dist'||it.t==='circ')return;const q=pt(...it.p);
     h+=it.t==='pt'?`<div class="upt" data-i="${i}" style="left:${q[0]}px;top:${q[1]}px;transform:translate(-50%,-50%)">${esc(it.text)}</div>`:`<div class="ulab" data-i="${i}" style="left:${q[0]}px;top:${q[1]}px;font-size:${S.ls}px;transform:translate(-50%,-50%)">${esc(it.text)}</div>`});
   $('ovl').innerHTML=h;
 }
@@ -807,17 +820,37 @@ $('ovl').addEventListener('pointerdown',e=>{const el=e.target.closest('.ulab,.up
 
 /* ---------- 사용자 표기 ---------- */
 let mode='',pend=null;
-const hints={label:'지도를 클릭하면 위 입력칸의 글자가 놓입니다',pt:'지도를 클릭해 지점(P1, P2…)을 찍으세요',arrow:'흐름 시작점을 클릭하세요'};
-function setMode(m){mode=m;pend=null;document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('hint').textContent=hints[m]||'';mapEl.style.cursor=m?'crosshair':'';render()}
+const hints={label:'지도를 클릭하면 위 입력칸의 글자가 놓입니다',pt:'지도를 클릭해 지점(P1, P2…)을 찍으세요',arrow:'흐름 시작점을 클릭하세요',dist:'지도를 차례로 클릭하면 거리를 잽니다 · 새로 재려면 「거리 재기」를 다시 누르세요 · Esc로 끝',circ:'중심을 클릭한 뒤 끝점을 클릭하세요 (반경을 입력했으면 중심만 클릭)'};
+function setMode(m){mode=m;pend=null;msPend=null;document.querySelectorAll('#modes button,#msModes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('hint').textContent=hints[m]||'';mapEl.style.cursor=m?'crosshair':'';render()}
 $('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
-function onMapClick(l){if(wsMode){wsClick(l);return}const p=[l.getLat(),l.getLng()];
+/* ---------- 거리·반경 재기 ---------- */
+var msCur=null,msPend=null;
+function msR(lat){const e2=0.00669438002290,s=Math.sin(lat*Math.PI/180);return 6378137*Math.sqrt(1-e2)/(1-e2*s*s)}
+function msDist(p,q){const R=msR((p[0]+q[0])/2),r=Math.PI/180,dl=(q[0]-p[0])*r,dn=(q[1]-p[1])*r,h=Math.sin(dl/2)**2+Math.cos(p[0]*r)*Math.cos(q[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(h)))}
+function msDest(p,d,brg){const R=msR(p[0]),r=Math.PI/180,la=p[0]*r,lo=p[1]*r,dd=d/R,b=brg*r,la2=Math.asin(Math.sin(la)*Math.cos(dd)+Math.cos(la)*Math.sin(dd)*Math.cos(b)),lo2=lo+Math.atan2(Math.sin(b)*Math.sin(dd)*Math.cos(la),Math.cos(dd)-Math.sin(la)*Math.sin(la2));return[la2/r,lo2/r]}
+function msFmt(m){return m>=1000?(m/1000).toFixed(m>=10000?2:3)+' km':m.toFixed(1)+' m'}
+function msArea(a){return a>=1e6?(a/1e6).toFixed(3)+' km²':Math.round(a).toLocaleString()+' m²'}
+function msTot(it){let a=0;for(let i=1;i<it.pts.length;i++)a+=msDist(it.pts[i-1],it.pts[i]);return a}
+function msBrief(it){return it.t==='dist'?'합계 '+msFmt(msTot(it))+' ('+it.pts.length+'점)':'반경 '+msFmt(it.r)}
+function msShapes(it){if(it.t==='dist'){const L=[];let acc=0;for(let i=1;i<it.pts.length;i++){const a=it.pts[i-1],b=it.pts[i],d=msDist(a,b);acc+=d;if(it.pts.length>2)L.push({p:[(a[0]+b[0])/2,(a[1]+b[1])/2],text:msFmt(d)})}
+    if(it.pts.length>1)L.push({p:it.pts[it.pts.length-1],text:'합계 '+msFmt(acc),tot:1});return{lines:[it.pts],labels:L,dots:it.pts}}
+  const ring=[];for(let i=0;i<=96;i++)ring.push(msDest(it.c,it.r,i*360/96));const e=msDest(it.c,it.r,90);
+  return{lines:[ring,[it.c,e]],ring:true,labels:[{p:[(it.c[0]+e[0])/2,(it.c[1]+e[1])/2],text:'반경 '+msFmt(it.r),tot:1},{p:msDest(it.c,it.r,180),text:'면적 '+msArea(Math.PI*it.r*it.r)}],dots:[it.c]}}
+function msInfo(t){const el=$('msSt');if(!el)return;if(t){el.textContent=t;return}const m=items.filter(i=>i.t==='dist'||i.t==='circ');el.textContent=m.length?m.map((it,i)=>(i+1)+'. '+msBrief(it)).join(' · '):'거리 재기: 지도를 차례로 클릭 · 반경 재기: 중심→끝점 클릭(반경을 입력하면 중심만). 잰 선은 PNG·DXF 저장에도 들어가요.'}
+function msClick(p){if(mode==='dist'){if(!msCur||!items.includes(msCur)){msCur={t:'dist',pts:[]};items.push(msCur)}msCur.pts.push(p)}
+  else{const rv=+($('msR').value||0);if(rv>0)items.push({t:'circ',c:p,r:rv});else if(!msPend){msPend=p;msInfo('반경 끝점을 클릭하세요');render();return}else{items.push({t:'circ',c:msPend,r:msDist(msPend,p)});msPend=null}}
+  save();drawItems();msInfo()}
+$('msModes').onclick=e=>{const b=e.target.closest('button');if(!b)return;msCur=null;setMode(b.dataset.m);msInfo()};
+$('msClr').onclick=()=>{items=items.filter(i=>i.t!=='dist'&&i.t!=='circ');msCur=null;msPend=null;save();drawItems();msInfo()};
+setTimeout(()=>msInfo(),0);
+function onMapClick(l){if(wsMode){wsClick(l);return}const p=[l.getLat(),l.getLng()];if(mode==='dist'||mode==='circ'){msClick(p);return}
   if(mode==='label')items.push({t:'label',p,text:$('newText').value||'글자'});
   else if(mode==='pt')items.push({t:'pt',p,text:'P'+(items.filter(i=>i.t==='pt').length+1)});
   else if(mode==='arrow'){if(!pend){pend=p;$('hint').textContent='흐름 끝점(하류 쪽)을 클릭하세요';render();return}items.push({t:'arrow',a:pend,b:p});pend=null;$('hint').textContent=hints.arrow}
   else return;save();drawItems()}
 function drawItems(){render();
-  $('items').innerHTML=items.map((it,i)=>`<li><span>${{label:'글자',pt:'지점',arrow:'흐름'}[it.t]}</span>${it.t==='arrow'?'<em style="flex:1;color:var(--mute)">화살표</em>':`<input type="text" data-i="${i}" value="${esc(it.text)}">`}<button data-d="${i}" aria-label="삭제">✕</button></li>`).join('')||'<li style="color:var(--mute)">아직 없음 · 위 버튼으로 추가</li>'}
+  $('items').innerHTML=items.map((it,i)=>`<li><span>${{label:'글자',pt:'지점',arrow:'흐름',dist:'거리',circ:'반경'}[it.t]}</span>${it.t==='arrow'||it.t==='dist'||it.t==='circ'?'<em style="flex:1;color:var(--mute)">'+(it.t==='arrow'?'화살표':msBrief(it))+'</em>':`<input type="text" data-i="${i}" value="${esc(it.text)}">`}<button data-d="${i}" aria-label="삭제">✕</button></li>`).join('')||'<li style="color:var(--mute)">아직 없음 · 위 버튼으로 추가</li>'}
 $('items').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null){items[i].text=e.target.value;save();drawItems()}});
 $('items').addEventListener('click',e=>{const d=e.target.dataset.d;if(d!=null){items.splice(+d,1);save();drawItems()}});
 $('clr').onclick=()=>{const b=$('clr');if(items.length&&b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 모두 지웁니다';setTimeout(()=>{b.dataset.sure='';b.textContent='표기 전체 지우기'},2500);return}
@@ -877,7 +910,9 @@ async function renderHQ(baseOnly,pc){
   if(S.cOn&&S.cLab)for(const p of parcels){const q=P(p.c);if(q[0]<-50||q[1]<-50||q[0]>W+50||q[1]>H+50)continue;const fs=jFit(p,1/mpp(p.c[0],z),S.cfs*k);if(fs<7*k)continue;halo(p.j,q[0],q[1],fs)}
   if(S.names)for(const a of anchors(PF))halo(a.name,a.x-PX,a.y-PY,S.fs*k,a.ang)}
   for(const it of items){
-    if(it.t==='arrow'){const A=P(it.a),B=P(it.b),ang=Math.atan2(B[1]-A[1],B[0]-A[0]);g.beginPath();g.moveTo(...A);g.lineTo(...B);g.strokeStyle='rgba(0,0,0,.4)';g.lineWidth=7*k;g.stroke();g.strokeStyle='#facc15';g.lineWidth=4*k;g.stroke();
+    if(it.t==='dist'||it.t==='circ'){const sh=msShapes(it);g.save();g.lineJoin=g.lineCap='round';g.setLineDash([]);for(const ln of sh.lines){g.beginPath();ln.forEach((p,i)=>{const q=P(p);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=5*k;g.stroke();g.strokeStyle='#f97316';g.lineWidth=2.5*k;g.stroke()}
+      for(const p of sh.dots){const q=P(p);g.beginPath();g.arc(q[0],q[1],4*k,0,7);g.fillStyle='#fff';g.fill();g.lineWidth=2*k;g.strokeStyle='#f97316';g.stroke()}g.restore();for(const l of sh.labels){const q=P(l.p);halo(l.text,q[0],q[1]-10*k,(l.tot?14:12)*k)}}
+    else if(it.t==='arrow'){const A=P(it.a),B=P(it.b),ang=Math.atan2(B[1]-A[1],B[0]-A[0]);g.beginPath();g.moveTo(...A);g.lineTo(...B);g.strokeStyle='rgba(0,0,0,.4)';g.lineWidth=7*k;g.stroke();g.strokeStyle='#facc15';g.lineWidth=4*k;g.stroke();
       g.save();g.translate(...B);g.rotate(ang);g.scale(k,k);g.beginPath();g.moveTo(6,0);g.lineTo(-12,-9);g.lineTo(-8,0);g.lineTo(-12,9);g.closePath();g.fillStyle='#facc15';g.fill();g.restore()}
     else if(it.t==='pt'){const q=P(it.p);g.beginPath();g.arc(q[0],q[1],13*k,0,7);g.fillStyle='#ef4444';g.fill();g.lineWidth=2*k;g.strokeStyle='#fff';g.stroke();g.font=`700 ${11*k}px "Noto Sans KR","Malgun Gothic"`;g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(it.text,q[0],q[1]+.5*k)}
     else{const q=P(it.p);halo(it.text,q[0],q[1],S.ls*k)}}
