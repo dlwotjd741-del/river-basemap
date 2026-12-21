@@ -217,7 +217,7 @@ body.sidehide .app{grid-template-columns:0px minmax(0,1fr)}body.sidehide .side{t
     <div class="chk"><label><input type="checkbox" data-k="fOn">저장 영역(점선 틀) 보기</label></div>
     <label class="row"><span style="flex:1">저장 글자 크기</span><span id="fscv" style="font-weight:700;min-width:40px;text-align:right"></span><input type="range" min="50" max="300" step="10" data-k="fsc"></label>
         <div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px"><span style="flex:1;white-space:nowrap">출력 크기 (px)</span><input type="number" id="outW" data-k="outW" min="300" max="20000" step="10" aria-label="가로 픽셀" style="width:82px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;text-align:right"><span>×</span><input type="number" id="outH" data-k="outH" min="300" max="20000" step="10" aria-label="세로 픽셀" style="width:82px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;text-align:right"></div>
-    <div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px"><span style="flex:1;white-space:nowrap" title="브이월드 위성사진을 몇 레벨 타일로 받을지 정해요. 높을수록 선명하지만 사진이 커져요.">위성사진 레벨</span><select id="hqZ" aria-label="위성사진 레벨" style="padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px"><option value="">자동(출력 크기에 맞춤)</option><option value="19">19 (가장 선명)</option><option value="18">18</option><option value="17">17</option><option value="16">16</option><option value="15">15</option><option value="14">14</option><option value="13">13</option><option value="12">12</option></select></div>
+    <div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px"><span style="flex:1;white-space:nowrap" title="브이월드 위성사진을 몇 레벨 타일로 받을지 정해요. 높을수록 선명하지만 사진이 커져요.">위성사진 레벨</span><select id="hqZ" aria-label="위성사진 레벨" style="width:150px;flex:0 0 150px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px"><option value="">자동(출력 크기에 맞춤)</option><option value="19">19 (가장 선명)</option><option value="18">18</option><option value="17">17</option><option value="16">16</option><option value="15">15</option><option value="14">14</option><option value="13">13</option><option value="12">12</option></select></div>
     <div id="hqZi" style="font-size:12px;color:var(--mut,#94a3b8);margin-top:4px"></div>
     <div class="presets" id="presets"><button data-w="1920,1080">FHD</button><button data-w="3840,2160">4K</button><button data-w="3508,2480">A4 300dpi</button><button data-w="4961,3508">A3 300dpi</button><button data-w="max">사진 최대</button><button data-w="swap">가로↔세로</button></div>
     <div class="size" id="size"></div>
@@ -687,9 +687,9 @@ function buildDXF2000(img,code,txt0){
   P(0,'SECTION',2,'BLOCKS');
   for(const[hr,nm,ps]of[[hMSR,'*Model_Space',0],[hPSR,'*Paper_Space',1]]){P(0,'BLOCK',5,H(),330,hr,100,'AcDbEntity');if(ps)P(67,1);P(8,'0',100,'AcDbBlockBegin',2,nm,70,0,10,0,20,0,30,0,3,nm,1,'');P(0,'ENDBLK',5,H(),330,hr,100,'AcDbEntity');if(ps)P(67,1);P(8,'0',100,'AcDbBlockEnd')}
   P(0,'ENDSEC',0,'SECTION',2,'ENTITIES');
-  const hRoot='C',hGrp='D';let hImgDict,hImgDef,hReact,hRV,hImg;
-  if(img){hImgDict=H();hImgDef=H();hReact=H();hRV=H();hImg=H();
-    P(0,'IMAGE',5,hImg,330,hMSR,100,'AcDbEntity',8,'SAT_IMAGE',100,'AcDbRasterImage',90,0,10,img.ins[0],20,img.ins[1],30,0,11,img.u[0],21,img.u[1],31,0,12,img.v[0],22,img.v[1],32,0,13,img.w,23,img.h,340,hImgDef,70,7,280,0,281,50,282,50,283,0,360,hReact,71,1,91,2,14,-0.5,24,-0.5,14,img.w-0.5,24,img.h-0.5)}
+  const hRoot='C',hGrp='D';let hImgDict,hImgDef,hReact,hRV,hImg,IMS=[];
+  if(img){hImgDict=H();hRV=H();IMS=(img.list||[img]).map(m=>({m,hDef:H(),hR:H(),hI:H()}));hImgDef=IMS[0].hDef;hReact=IMS[0].hR;hImg=IMS[0].hI;
+    for(const q of IMS){const m=q.m;P(0,'IMAGE',5,q.hI,330,hMSR,100,'AcDbEntity',8,'SAT_IMAGE',100,'AcDbRasterImage',90,0,10,m.ins[0],20,m.ins[1],30,0,11,m.u[0],21,m.u[1],31,0,12,m.v[0],22,m.v[1],32,0,13,m.w,23,m.h,340,q.hDef,70,7,280,0,281,50,282,50,283,0,360,q.hR,71,1,91,2,14,-0.5,24,-0.5,14,m.w-0.5,24,m.h-0.5)}}
   let n=0;
   for(let k=0;k<ents.length;k++){const e=ents[k],gv=c=>{const r=e.g.find(x=>x[0]===c);return r?r[1]:undefined};const lay=dxfEsc(gv('8')||'0'),col=gv('62');
     const head=t=>{P(0,t,5,H(),330,hMSR,100,'AcDbEntity',8,lay);if(col!==undefined)P(62,col)};
@@ -708,18 +708,40 @@ function buildDXF2000(img,code,txt0){
   P(0,'ACDBPLACEHOLDER',5,hPS,102,'{ACAD_REACTORS',330,hPSD,102,'}',330,hPSD);
   const lay=(h,nm,fl,tab,br,ex)=>P(0,'LAYOUT',5,h,102,'{ACAD_REACTORS',330,hLD,102,'}',330,hLD,100,'AcDbPlotSettings',1,'',2,'none_device',4,'',6,'',40,0,41,0,42,0,43,0,44,0,45,0,46,0,47,0,48,0,49,0,140,0,141,0,142,1,143,1,70,688,72,0,73,0,74,5,7,'',75,16,147,1,148,0,149,0,100,'AcDbLayout',1,nm,70,fl,71,tab,10,0,20,0,11,420,21,297,12,0,22,0,32,0,14,ex[0],24,ex[1],34,0,15,ex[2],25,ex[3],35,0,146,0,13,0,23,0,33,0,16,1,26,0,36,0,17,0,27,1,37,0,76,0,330,br);
   const exx=img?img.ext:[0,0,0,0];lay(hLM,'Model',1,0,hMSR,exx);lay(hLP,'Layout1',1,1,hPSR,[0,0,0,0]);
-  if(img){P(0,'DICTIONARY',5,hImgDict,102,'{ACAD_REACTORS',330,hRoot,102,'}',330,hRoot,100,'AcDbDictionary',281,1,3,img.key,350,hImgDef);
+  if(img){P(0,'DICTIONARY',5,hImgDict,102,'{ACAD_REACTORS',330,hRoot,102,'}',330,hRoot,100,'AcDbDictionary',281,1);for(const q of IMS)P(3,q.m.key,350,q.hDef);
     P(0,'RASTERVARIABLES',5,hRV,102,'{ACAD_REACTORS',330,hRoot,102,'}',330,hRoot,100,'AcDbRasterVariables',90,0,70,0,71,1,72,0);
-    P(0,'IMAGEDEF',5,hImgDef,102,'{ACAD_REACTORS',330,hImgDict,330,hReact,102,'}',330,hImgDict,100,'AcDbRasterImageDef',90,0,1,img.file,10,img.w,20,img.h,11,img.px,21,img.px,280,1,281,0);
-    P(0,'IMAGEDEF_REACTOR',5,hReact,330,hImg,100,'AcDbRasterImageDefReactor',90,2,330,hImg)}
+    for(const q of IMS){const m=q.m;P(0,'IMAGEDEF',5,q.hDef,102,'{ACAD_REACTORS',330,hImgDict,330,q.hR,102,'}',330,hImgDict,100,'AcDbRasterImageDef',90,0,1,m.file,10,m.w,20,m.h,11,m.px,21,m.px,280,1,281,0);
+    P(0,'IMAGEDEF_REACTOR',5,q.hR,330,q.hI,100,'AcDbRasterImageDefReactor',90,2,330,q.hI)}}
   P(0,'ENDSEC',0,'EOF');
   const seed=(hn+1).toString(16).toUpperCase();
   return{txt:o.join('\r\n').replace('@@SEED@@',seed)+'\r\n',code,layers:allL.length,ents:n}}
 /* ---------- 위성사진 레벨 ---------- */
-function hqInfo(){const el=$('hqZi');if(!el)return;try{const r=frameRect();if(!r||!(r.w>0)){el.textContent='';return}const G=hqGeom(r),c=toLL(r.x+r.w/2,r.y+r.h/2),m=156543.03392*Math.cos(c.getLat()*Math.PI/180)/2**G.z;
-  el.textContent='사진 레벨 '+G.z+' · 약 '+(m<1?m.toFixed(2):m.toFixed(1))+' m/px · 원본 '+G.W.toLocaleString()+'×'+G.H.toLocaleString()+'px'+(G.capped?' · 레벨 '+G.z0+'은 너무 커서(1억2천만 화소 넘음) '+G.z+'로 낮췄어요. 테두리를 줄이면 올라가요.':'')}catch(e){el.textContent=''}}
+const HQ_PIECE=8000;
+function hqSplitPlan(){const r=frameRect(),G=hqGeom(r,true);const need=G.W*G.H>120e6||G.W>16000||G.H>16000;const nx=Math.ceil(G.W/HQ_PIECE),ny=Math.ceil(G.H/HQ_PIECE),pw=Math.ceil(G.W/nx),ph=Math.ceil(G.H/ny),ps=[];
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=i*pw,y=j*ph;ps.push({G,x,y,w:Math.min(pw,G.W-x),h:Math.min(ph,G.H-y),i,j})}return{r,G,need,nx,ny,ps,tiles:Math.ceil(G.W/256+1)*Math.ceil(G.H/256+1)}}
+function hqInfo(){const el=$('hqZi');if(!el)return;try{const r=frameRect();if(!r||!(r.w>0)){el.textContent='';return}const SP=hqSplitPlan(),G=SP.G,c=toLL(r.x+r.w/2,r.y+r.h/2),m=156543.03392*Math.cos(c.getLat()*Math.PI/180)/2**G.z;
+  el.textContent='사진 레벨 '+G.z+' · 약 '+(m<1?m.toFixed(2):m.toFixed(1))+' m/px · 원본 '+G.W.toLocaleString()+'×'+G.H.toLocaleString()+'px'+(SP.need?' · 한 장으론 너무 커서 저장할 때 '+SP.ps.length+'장('+SP.nx+'×'+SP.ny+')으로 나눠 받아요 (타일 약 '+SP.tiles.toLocaleString()+'장)':'')}catch(e){el.textContent=''}}
+const jpgOf=c=>new Promise((res,rej)=>c.toBlob(x=>x?res(x):rej(new Error('사진 변환 실패(메모리 부족)')),'image/jpeg',0.9));
+function spGeo(SP){const r=SP.r,c0=toLL(r.x+r.w/2,r.y+r.h/2),code=crsFor(c0.getLng()),sc=(x,y)=>{const l=toLL(x,y);return tm(l.getLat(),l.getLng(),code)},tl=sc(r.x,r.y),tr=sc(r.x+r.w,r.y),bl=sc(r.x,r.y+r.h),br=sc(r.x+r.w,r.y+r.h),G=SP.G;
+  return{code,tl,tr,bl,br,ux:[(tr[0]-tl[0])/G.W,(tr[1]-tl[1])/G.W],vd:[(bl[0]-tl[0])/G.H,(bl[1]-tl[1])/G.H]}}
+const spCheck=SP=>{if(SP.tiles>60000)throw new Error('사진 타일이 너무 많아요(약 '+SP.tiles.toLocaleString()+'장). 레벨을 낮추거나 테두리를 줄여 주세요')};
+async function dxfSplit(SP,ok){spCheck(SP);const Q=spGeo(SP),G=SP.G,base=baseName(),stamp=Date.now().toString(36),list=[];let n=0;
+  for(const p of SP.ps){n++;busy('위성사진 조각 '+n+'/'+SP.ps.length+' 만드는 중…',(n-1)/SP.ps.length);const cv=await renderHQ(true,p);busy('조각 '+n+'/'+SP.ps.length+' 저장 중…');
+    const file='sat_'+stamp+'_r'+(p.j+1)+'c'+(p.i+1)+'.jpg',jb=await jpgOf(cv);cv.width=cv.height=0;await saveBlob(jb,file,ok);
+    list.push({w:p.w,h:p.h,ins:[Q.tl[0]+Q.ux[0]*p.x+Q.vd[0]*(p.y+p.h),Q.tl[1]+Q.ux[1]*p.x+Q.vd[1]*(p.y+p.h)],u:Q.ux,v:[-Q.vd[0],-Q.vd[1]],px:Math.hypot(Q.ux[0],Q.ux[1]),file,key:file.replace('.jpg','')})}
+  const xs=[Q.tl[0],Q.tr[0],Q.bl[0],Q.br[0]],ys=[Q.tl[1],Q.tr[1],Q.bl[1],Q.br[1]];let bsnTx=null;if(bsnSel.size){busy('원본 유역 자료 받는 중…');bsnTx=await bfMerge(Q.code)}
+  busy('DXF 만드는 중…');await new Promise(q=>setTimeout(q,30));const d=buildDXF2000({list,ext:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]},Q.code,bsnTx&&bsnTx.txt);
+  const where=await saveText(d.txt,base+'_sat.dxf','application/dxf',ok);busy(false);
+  $('dst').textContent='DXF+위성사진(나눠 받기) 저장 → '+where+' · EPSG:'+Q.code+' ('+CRSN(Q.code)+') · 레벨 '+G.z+' · 사진 '+SP.ps.length+'장('+SP.nx+'×'+SP.ny+', 전체 '+G.W+'×'+G.H+'px) · DXF와 sat_…jpg 사진들을 같은 폴더에 두고 여세요.'+(bsnTx?' · 전국하천유역 원본 반영':'');toast('DXF+위성사진(나눠 받기) 저장 완료')}
+async function pngSplit(SP){const ok=await dirReady();spCheck(SP);const Q=spGeo(SP),G=SP.G,base=baseName();let n=0,where='';
+  for(const p of SP.ps){n++;busy('조각 '+n+'/'+SP.ps.length+' 만드는 중…',(n-1)/SP.ps.length);const cv=await renderHQ(false,p);busy('조각 '+n+'/'+SP.ps.length+' 저장 중…');
+    const nm=base+'_r'+(p.j+1)+'c'+(p.i+1),jb=await jpgOf(cv);cv.width=cv.height=0;where=await saveBlob(jb,nm+'.jpg',ok);
+    const o=[Q.tl[0]+Q.ux[0]*p.x+Q.vd[0]*p.y,Q.tl[1]+Q.ux[1]*p.x+Q.vd[1]*p.y];
+    await saveText([Q.ux[0],Q.ux[1],Q.vd[0],Q.vd[1],o[0]+Q.ux[0]/2+Q.vd[0]/2,o[1]+Q.ux[1]/2+Q.vd[1]/2].map(v=>v.toFixed(10)).join('\r\n')+'\r\n',nm+'.jgw','text/plain',ok)}
+  busy(false);$('mst').textContent='나눠 받기 완료 → '+String(where).replace(/[^/\\]*$/,'')+' · 레벨 '+G.z+' · '+SP.ps.length+'장('+SP.nx+'×'+SP.ny+', 전체 '+G.W+'×'+G.H+'px) · JPG마다 위치파일(.jgw, EPSG:'+Q.code+')이 같이 저장돼요.';toast('나눠 받기 저장 완료')}
 {const sel=$('hqZ');if(sel){sel.value=S.hqZ?String(S.hqZ):'';sel.onchange=()=>{S.hqZ=sel.value;save();hqInfo()}}setInterval(()=>{if(!document.hidden)hqInfo()},800)}
 $('dxfimg').onclick=async()=>{try{const ok=await dirReady();busy('위성사진 만드는 중…',0);
+  {const SP=hqSplitPlan();if(SP.need)return await dxfSplit(SP,ok)}
   const cv=await renderHQ(true);const r=frameRect(),c0=toLL(r.x+r.w/2,r.y+r.h/2),code=crsFor(c0.getLng());
   const sc=(x,y)=>{const l=toLL(x,y);return tm(l.getLat(),l.getLng(),code)},tl=sc(r.x,r.y),tr=sc(r.x+r.w,r.y),bl=sc(r.x,r.y+r.h),br=sc(r.x+r.w,r.y+r.h),W=cv.width,Hh=cv.height;
   const u=[(tr[0]-tl[0])/W,(tr[1]-tl[1])/W],v=[(tl[0]-bl[0])/Hh,(tl[1]-bl[1])/Hh],xs=[tl[0],tr[0],bl[0],br[0]],ys=[tl[1],tr[1],bl[1],br[1]];
@@ -817,17 +839,17 @@ document.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;
 /* ---------- PNG 출력 ---------- */
 let last=null;
 const isBlank=im=>{try{const t=document.createElement('canvas');t.width=t.height=8;const tg=t.getContext('2d');tg.drawImage(im,0,0,8,8);const d=tg.getImageData(0,0,8,8).data;let mn=[255,255,255],mx=[0,0,0];for(let i=0;i<d.length;i+=4)for(let c=0;c<3;c++){mn[c]=Math.min(mn[c],d[i+c]);mx[c]=Math.max(mx[c],d[i+c])}return mx.every((v,c)=>v-mn[c]<5)}catch(e){return false}};
-function hqGeom(r){
+function hqGeom(r,noCap){
   const nw=toLL(r.x,r.y),se=toLL(r.x+r.w,r.y+r.h);
   const T=Math.round(Math.max(300,Math.min(20000,+S.outW||6000)));let z=+S.hqZ?Math.max(6,Math.min(19,+S.hqZ)):Math.max(3,Math.min(19,Math.ceil(Math.log2(T*360/((se.getLng()-nw.getLng())*256)))));
   const size=zz=>{const a=merc(nw.getLat(),nw.getLng(),zz),b=merc(se.getLat(),se.getLng(),zz);return{a,W:Math.round(b[0]-a[0]),H:Math.round(b[1]-a[1])}};
-  let g=size(z);const z0=z;while(z>6&&g.W*g.H>120e6){z--;g=size(z)}
+  let g=size(z);const z0=z;while(!noCap&&z>6&&g.W*g.H>120e6){z--;g=size(z)}
   return{z,z0,capped:z<z0,...g,k:g.W/r.w,T,TH:Math.round(Math.max(300,Math.min(20000,+S.outH||4243)))};
 }
 const loadImg=u=>new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=u});
-async function renderHQ(baseOnly){
+async function renderHQ(baseOnly,pc){
   await document.fonts.ready;
-  const r=frameRect(),G=hqGeom(r),{z,W,H,k}=G,ox=Math.round(G.a[0]),oy=Math.round(G.a[1]);
+  const r=frameRect(),G=pc?pc.G:hqGeom(r),{z,k}=G,W=pc?pc.w:G.W,H=pc?pc.h:G.H,PX=pc?pc.x:0,PY=pc?pc.y:0,ox=Math.round(G.a[0])+PX,oy=Math.round(G.a[1])+PY;
   const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#1b2327';g.fillRect(0,0,W,H);
   const x0=Math.floor(ox/256),x1=Math.floor((ox+W-1)/256),y0=Math.floor(oy/256),y1=Math.floor((oy+H-1)/256),jobs=[];
   for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)jobs.push([x,y]);
@@ -847,21 +869,21 @@ async function renderHQ(baseOnly){
   for(const kd of['water','stream','canal','river'])for(const ft of feats){if(ft.kind!==kd||!on(kd))continue;path(ft.ll);
     if(kd==='water'){g.globalAlpha=.35;g.fillStyle=S.color;g.fill();g.globalAlpha=1}else{g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=(wOf(kd)+2)*k;g.stroke();g.strokeStyle=S.color;g.lineWidth=wOf(kd)*k;g.stroke()}}
   const halo=(t,x,y,size,ang=0,col='#fff')=>{size*=(+S.fsc||100)/100;g.save();g.translate(x,y);g.rotate(ang*Math.PI/180);g.font=`700 ${size}px "Noto Sans KR","Malgun Gothic",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=size*.3;g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(t,0,0);g.fillStyle=col;g.fillText(t,0,0);g.restore()};
-  for(const l of thLabels(P,[W,H],250*k,k))halo(l.t,l.x,l.y,S.tfs*k,l.a,l.col);
+  {const PF=p=>{const q=P(p);return[q[0]+PX,q[1]+PY]};for(const l of thLabels(PF,pc?[G.W,G.H]:[W,H],250*k,k))halo(l.t,l.x-PX,l.y-PY,S.tfs*k,l.a,l.col);
   if(S.cOn&&S.cLab)for(const p of parcels){const q=P(p.c);if(q[0]<-50||q[1]<-50||q[0]>W+50||q[1]>H+50)continue;const fs=jFit(p,1/mpp(p.c[0],z),S.cfs*k);if(fs<7*k)continue;halo(p.j,q[0],q[1],fs)}
-  if(S.names)for(const a of anchors(P))halo(a.name,a.x,a.y,S.fs*k,a.ang);
+  if(S.names)for(const a of anchors(PF))halo(a.name,a.x-PX,a.y-PY,S.fs*k,a.ang)}
   for(const it of items){
     if(it.t==='arrow'){const A=P(it.a),B=P(it.b),ang=Math.atan2(B[1]-A[1],B[0]-A[0]);g.beginPath();g.moveTo(...A);g.lineTo(...B);g.strokeStyle='rgba(0,0,0,.4)';g.lineWidth=7*k;g.stroke();g.strokeStyle='#facc15';g.lineWidth=4*k;g.stroke();
       g.save();g.translate(...B);g.rotate(ang);g.scale(k,k);g.beginPath();g.moveTo(6,0);g.lineTo(-12,-9);g.lineTo(-8,0);g.lineTo(-12,9);g.closePath();g.fillStyle='#facc15';g.fill();g.restore()}
     else if(it.t==='pt'){const q=P(it.p);g.beginPath();g.arc(q[0],q[1],13*k,0,7);g.fillStyle='#ef4444';g.fill();g.lineWidth=2*k;g.strokeStyle='#fff';g.stroke();g.font=`700 ${11*k}px "Noto Sans KR","Malgun Gothic"`;g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(it.text,q[0],q[1]+.5*k)}
     else{const q=P(it.p);halo(it.text,q[0],q[1],S.ls*k)}}
-  let out=c;if(G.T!==W){out=document.createElement('canvas');out.width=G.T;out.height=G.TH;const o=out.getContext('2d');o.imageSmoothingEnabled=true;o.imageSmoothingQuality='high';o.drawImage(c,0,0,G.T,G.TH)}
+  let out=c;if(!pc&&G.T!==W){out=document.createElement('canvas');out.width=G.T;out.height=G.TH;const o=out.getContext('2d');o.imageSmoothingEnabled=true;o.imageSmoothingQuality='high';o.drawImage(c,0,0,G.T,G.TH)}
   $('mst').textContent=`${out.width} × ${out.height} px · 브이월드 ${z}레벨`+(fail?` · 사진 ${fail}칸 누락`:'');
   return out;
 }
 $('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;let W,H;const r=frameRect(),d=b.dataset.w;if(d==='swap'){W=+S.outH;H=+S.outW}else if(d==='max'){const nw=toLL(r.x,r.y),se=toLL(r.x+r.w,r.y+r.h);for(let zz=19;zz>=6;zz--){const a=merc(nw.getLat(),nw.getLng(),zz),c2=merc(se.getLat(),se.getLng(),zz),w=Math.round(c2[0]-a[0]),h=Math.round(c2[1]-a[1]);if(w*h<=120e6&&w<=20000&&h<=20000){W=w;H=h;break}}}else{[W,H]=d.split(',').map(Number)}S.outW=W;S.outH=H;$('outW').value=W;$('outH').value=H;save();updFrame()};
 $('go').onclick=async()=>{$('go').disabled=true;last=null;$('pv').innerHTML='';$('modal').classList.add('open');
-  busy('이미지 준비 중…',0);try{last=await renderHQ();$('pv').appendChild(last);busy(false);toast('이미지 완성 — PNG/JPG 받기를 누르세요')}catch(e){busy(false);$('mst').textContent='만들기 실패: '+e.message;toast('만들기 실패: '+e.message,1)}
+  busy('이미지 준비 중…',0);try{const SP=hqSplitPlan();if(SP.need){await pngSplit(SP);$('go').disabled=false;return}last=await renderHQ();$('pv').appendChild(last);busy(false);toast('이미지 완성 — PNG/JPG 받기를 누르세요')}catch(e){busy(false);$('mst').textContent='만들기 실패: '+e.message;toast('만들기 실패: '+e.message,1)}
   $('go').disabled=false};
 $('close').onclick=()=>$('modal').classList.remove('open');
 const dl=async(type,ext,q)=>{if(!last)return;const ok=await dirReady();$('mst').textContent='파일 만드는 중…';busy(ext.toUpperCase()+' 파일 만드는 중…');await new Promise(r=>setTimeout(r,30));try{const b=await new Promise((res,rej)=>last.toBlob(x=>x?res(x):rej(new Error('이미지가 너무 커요')),type,q));const where=await saveBlob(b,baseName()+'.'+ext,ok);busy(false);toast(ext.toUpperCase()+' 저장 완료 → '+where);$('mst').textContent=`저장 → ${where} · ${last.width} × ${last.height} px · ${(b.size/1048576).toFixed(1)}MB`}catch(e){busy(false);$('mst').textContent='저장 실패: '+e.message;toast('저장 실패: '+e.message,1)}};
