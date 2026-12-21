@@ -653,11 +653,14 @@ function buildDXF2000(img,code){
   for(let k=e0;k>=0&&k<L.length-1;k+=2){const c=L[k].trim(),v=L[k+1];if(c==='0'){if(v==='ENDSEC')break;cur={t:v,g:[]};ents.push(cur)}else if(cur)cur.g.push([c,v])}
   let hn=0x30;const H=()=>(hn++).toString(16).toUpperCase();
   const o=[];const P=(...a)=>{for(let i=0;i<a.length;i+=2)o.push(String(a[i]),String(a[i+1]))};
-  const hMSR=H(),hPSR=H(),hBRT=H();
+  const hMSR=H(),hPSR=H(),hBRT=H(),hPSD=H(),hPS=H(),hLD=H(),hLM=H(),hLP=H();
   P(0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1015',9,'$DWGCODEPAGE',3,'ANSI_949',9,'$INSUNITS',70,6);
   if(img){P(9,'$EXTMIN',10,img.ext[0],20,img.ext[1],30,0,9,'$EXTMAX',10,img.ext[2],20,img.ext[3],30,0)}
   P(9,'$HANDSEED',5,'@@SEED@@',0,'ENDSEC');
   P(0,'SECTION',2,'CLASSES');
+  P(0,'CLASS',1,'ACDBDICTIONARYWDFLT',2,'AcDbDictionaryWithDefault',3,'ObjectDBX Classes',90,0,280,0,281,0);
+  P(0,'CLASS',1,'ACDBPLACEHOLDER',2,'AcDbPlaceHolder',3,'ObjectDBX Classes',90,0,280,0,281,0);
+  P(0,'CLASS',1,'LAYOUT',2,'AcDbLayout',3,'ObjectDBX Classes',90,0,280,0,281,0);
   if(img){P(0,'CLASS',1,'IMAGE',2,'AcDbRasterImage',3,'ISM',90,127,280,0,281,1);
     P(0,'CLASS',1,'IMAGEDEF',2,'AcDbRasterImageDef',3,'ISM',90,0,280,0,281,0);
     P(0,'CLASS',1,'IMAGEDEF_REACTOR',2,'AcDbRasterImageDefReactor',3,'ISM',90,1,280,0,281,0);
@@ -669,15 +672,15 @@ function buildDXF2000(img,code){
   const lt=n=>th=>P(0,'LTYPE',5,H(),330,th,100,'AcDbSymbolTableRecord',100,'AcDbLinetypeTableRecord',2,n,70,0,3,n==='Continuous'?'Solid line':'',72,65,73,0,40,0.0);
   tbl('LTYPE',[lt('ByBlock'),lt('ByLayer'),lt('Continuous')]);
   const allL=[['0',7]].concat(img?[['SAT_IMAGE',7]]:[],lays.filter(l=>l[0]!=='0'));
-  tbl('LAYER',allL.map(l=>th=>P(0,'LAYER',5,H(),330,th,100,'AcDbSymbolTableRecord',100,'AcDbLayerTableRecord',2,dxfEsc(l[0]),70,0,62,l[1]||7,6,'Continuous')));
+  tbl('LAYER',allL.map(l=>th=>P(0,'LAYER',5,H(),330,th,100,'AcDbSymbolTableRecord',100,'AcDbLayerTableRecord',2,dxfEsc(l[0]),70,0,62,l[1]||7,6,'Continuous',370,-3,390,hPS)));
   const st=(n,f)=>th=>P(0,'STYLE',5,H(),330,th,100,'AcDbSymbolTableRecord',100,'AcDbTextStyleTableRecord',2,n,70,0,40,0.0,41,1.0,50,0.0,71,0,42,2.5,3,f,4,'');
   tbl('STYLE',[st('Standard','txt'),st('KOR','malgun.ttf')]);
   tbl('VIEW',[]);tbl('UCS',[]);
   tbl('APPID',[th=>P(0,'APPID',5,H(),330,th,100,'AcDbSymbolTableRecord',100,'AcDbRegAppTableRecord',2,'ACAD',70,0)]);
   {const th=H();P(0,'TABLE',2,'DIMSTYLE',5,th,330,0,100,'AcDbSymbolTable',70,1,100,'AcDbDimStyleTable',71,0);P(0,'DIMSTYLE',105,H(),330,th,100,'AcDbSymbolTableRecord',100,'AcDbDimStyleTableRecord',2,'Standard',70,0);P(0,'ENDTAB')}
   P(0,'TABLE',2,'BLOCK_RECORD',5,hBRT,330,0,100,'AcDbSymbolTable',70,2);
-  P(0,'BLOCK_RECORD',5,hMSR,330,hBRT,100,'AcDbSymbolTableRecord',100,'AcDbBlockTableRecord',2,'*Model_Space');
-  P(0,'BLOCK_RECORD',5,hPSR,330,hBRT,100,'AcDbSymbolTableRecord',100,'AcDbBlockTableRecord',2,'*Paper_Space');
+  P(0,'BLOCK_RECORD',5,hMSR,330,hBRT,100,'AcDbSymbolTableRecord',100,'AcDbBlockTableRecord',2,'*Model_Space',340,hLM);
+  P(0,'BLOCK_RECORD',5,hPSR,330,hBRT,100,'AcDbSymbolTableRecord',100,'AcDbBlockTableRecord',2,'*Paper_Space',340,hLP);
   P(0,'ENDTAB',0,'ENDSEC');
   P(0,'SECTION',2,'BLOCKS');
   for(const[hr,nm,ps]of[[hMSR,'*Model_Space',0],[hPSR,'*Paper_Space',1]]){P(0,'BLOCK',5,H(),330,hr,100,'AcDbEntity');if(ps)P(67,1);P(8,'0',100,'AcDbBlockBegin',2,nm,70,0,10,0,20,0,30,0,3,nm,1,'');P(0,'ENDBLK',5,H(),330,hr,100,'AcDbEntity');if(ps)P(67,1);P(8,'0',100,'AcDbBlockEnd')}
@@ -696,8 +699,13 @@ function buildDXF2000(img,code){
     else if(e.t==='POINT'){head('POINT');P(100,'AcDbPoint',10,gv('10'),20,gv('20'),30,0);n++}
     else if(e.t==='LINE'){head('LINE');P(100,'AcDbLine',10,gv('10'),20,gv('20'),30,0,11,gv('11'),21,gv('21'),31,0);n++}}
   P(0,'ENDSEC',0,'SECTION',2,'OBJECTS');
-  P(0,'DICTIONARY',5,hRoot,330,0,100,'AcDbDictionary',281,1,3,'ACAD_GROUP',350,hGrp);if(img)P(3,'ACAD_IMAGE_DICT',350,hImgDict,3,'ACAD_IMAGE_VARS',350,hRV);
+  P(0,'DICTIONARY',5,hRoot,330,0,100,'AcDbDictionary',281,1,3,'ACAD_GROUP',350,hGrp,3,'ACAD_LAYOUT',350,hLD,3,'ACAD_PLOTSTYLENAME',350,hPSD);if(img)P(3,'ACAD_IMAGE_DICT',350,hImgDict,3,'ACAD_IMAGE_VARS',350,hRV);
   P(0,'DICTIONARY',5,hGrp,330,hRoot,100,'AcDbDictionary',281,1);
+  P(0,'DICTIONARY',5,hLD,102,'{ACAD_REACTORS',330,hRoot,102,'}',330,hRoot,100,'AcDbDictionary',281,1,3,'Layout1',350,hLP,3,'Model',350,hLM);
+  P(0,'ACDBDICTIONARYWDFLT',5,hPSD,102,'{ACAD_REACTORS',330,hRoot,102,'}',330,hRoot,100,'AcDbDictionary',281,1,3,'Normal',350,hPS,100,'AcDbDictionaryWithDefault',340,hPS);
+  P(0,'ACDBPLACEHOLDER',5,hPS,102,'{ACAD_REACTORS',330,hPSD,102,'}',330,hPSD);
+  const lay=(h,nm,fl,tab,br,ex)=>P(0,'LAYOUT',5,h,102,'{ACAD_REACTORS',330,hLD,102,'}',330,hLD,100,'AcDbPlotSettings',1,'',2,'none_device',4,'',6,'',40,0,41,0,42,0,43,0,44,0,45,0,46,0,47,0,48,0,49,0,140,0,141,0,142,1,143,1,70,688,72,0,73,0,74,5,7,'',75,16,147,1,148,0,149,0,100,'AcDbLayout',1,nm,70,fl,71,tab,10,0,20,0,11,420,21,297,12,0,22,0,32,0,14,ex[0],24,ex[1],34,0,15,ex[2],25,ex[3],35,0,146,0,13,0,23,0,33,0,16,1,26,0,36,0,17,0,27,1,37,0,76,0,330,br);
+  const exx=img?img.ext:[0,0,0,0];lay(hLM,'Model',1,0,hMSR,exx);lay(hLP,'Layout1',1,1,hPSR,[0,0,0,0]);
   if(img){P(0,'DICTIONARY',5,hImgDict,102,'{ACAD_REACTORS',330,hRoot,102,'}',330,hRoot,100,'AcDbDictionary',281,1,3,img.key,350,hImgDef);
     P(0,'RASTERVARIABLES',5,hRV,102,'{ACAD_REACTORS',330,hRoot,102,'}',330,hRoot,100,'AcDbRasterVariables',90,0,70,0,71,1,72,0);
     P(0,'IMAGEDEF',5,hImgDef,102,'{ACAD_REACTORS',330,hImgDict,330,hReact,102,'}',330,hImgDict,100,'AcDbRasterImageDef',90,0,1,img.file,10,img.w,20,img.h,11,img.px,21,img.px,280,1,281,0);
