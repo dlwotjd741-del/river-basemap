@@ -854,7 +854,8 @@ function run(q){
   while(qh<qt){const c=ord[qh++],r=rec[c];if(r>=0){acc[r]+=acc[c];if(--ind[r]===0)ord[qt++]=r}}
   const stp=(a,b)=>(a%W!==b%W&&((a/W)|0)!==((b/W)|0))?Math.SQRT2:1;
   const snap=(px,py,R)=>{const x0=Math.floor(px),y0=Math.floor(py);let best=-1,ba=-1;for(let y=y0-R;y<=y0+R;y++)for(let x=x0-R;x<=x0+R;x++){if(x<2||y<2||x>=W-2||y>=H-2||(x-x0)*(x-x0)+(y-y0)*(y-y0)>R*R)continue;const i=y*W+x;if(acc[i]>ba){ba=acc[i];best=i}}return best};
-  const out=snap(q.out[0],q.out[1],q.snapR);if(out<0)return{err:'출구 지점이 계산 범위 밖이에요'};
+  const snap2=(px,py,R,thr)=>{const x0=Math.floor(px),y0=Math.floor(py);let best=-1,bd=1e9,ba=-1;for(let y=y0-R;y<=y0+R;y++)for(let x=x0-R;x<=x0+R;x++){if(x<2||y<2||x>=W-2||y>=H-2)continue;const d=(x-x0)*(x-x0)+(y-y0)*(y-y0);if(d>R*R)continue;const i=y*W+x;if(acc[i]<thr)continue;if(d<bd||(d===bd&&acc[i]>ba)){bd=d;ba=acc[i];best=i}}return best>=0?best:snap(px,py,R)};
+  const out=snap2(q.out[0],q.out[1],q.snapR,q.snapMin);if(out<0)return{err:'출구 지점이 계산 범위 밖이에요'};
   /* 4. basin mask */
   const inb=new Uint8Array(N);inb[out]=1;for(let k=qt-1;k>=0;k--){const c=ord[k];if(c===out)continue;const r=rec[c];if(r>=0&&inb[r])inb[c]=1}
   let nb=0,edge=false;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!inb[y*W+x])continue;nb++;if(x<3||y<3||x>=W-3||y>=H-3)edge=true}
@@ -866,7 +867,7 @@ function run(q){
   const mc=q.minCells;
   if(mc>0){const sc=new Uint8Array(N);for(let i=0;i<N;i++){if(!inb[i]||acc[i]<mc)continue;const r=rec[i];if(r>=0&&inb[r])sc[r]++}
     for(let i=0;i<N;i++){if(!inb[i]||acc[i]<mc)continue;const r=rec[i];if(r>=0&&inb[r]&&sc[r]>=2)addO(i,'auto')}}
-  const man=[];for(const m of q.manual||[]){const i=snap(m[0],m[1],q.manR);if(i>=0&&inb[i]){addO(i,'manual');man.push(i)}else man.push(-1)}
+  const man=[];for(const m of q.manual||[]){const i=snap2(m[0],m[1],q.manR,q.snapMin);if(i>=0&&inb[i]){addO(i,'manual');man.push(i)}else man.push(-1)}
   const lab=new Int32Array(N);
   const relabel=()=>{for(let k=qt-1;k>=0;k--){const c=ord[k];if(!inb[c])continue;lab[c]=oid[c]||lab[rec[c]]}};
   relabel();
@@ -922,7 +923,7 @@ const wsTile=(z,x,y)=>{const k=z+'/'+x+'/'+y;if(wsTiles.has(k))return wsTiles.ge
 const wsCell=(z,lat)=>40075016.686*Math.cos(lat*Math.PI/180)/(256*2**z);
 const wsCall=q=>new Promise(res=>{if(!wsWk)wsWk=new Worker(URL.createObjectURL(new Blob([WS_SRC],{type:'text/javascript'})));
   wsWk.onmessage=e=>res(e.data);wsWk.onerror=e=>{e.preventDefault();res({err:e.message||'계산 오류'})};wsWk.postMessage(q,[q.dem.buffer])});
-const WS_CFG=[[12,1],[12,2],[12,3],[11,2],[11,3],[10,2],[10,3],[9,3]];
+const WS_CFG=[[13,1],[12,1],[12,2],[12,3],[11,2],[11,3],[10,2],[10,3],[9,3]];
 async function wsWin(ci){const[z,k]=WS_CFG[ci],[la,ln]=wsOut,c=merc(la,ln,z),tx=Math.floor(c[0]/256),ty=Math.floor(c[1]/256),n=2**z,S2=2*k+1,W=S2*256;
   if(wsCtx&&wsCtx.ci===ci&&wsCtx.la===la&&wsCtx.ln===ln)return wsCtx;
   const dem=new Float32Array(W*W),jobs=[];
@@ -936,7 +937,7 @@ async function wsRun(){if(!wsOut)return;if(wsBusy){wsBusy=2;return}wsBusy=1;cons
       ctx=await wsWin(ci);const A=ctx.cell*ctx.cell,mn=Math.max(.05,+$('wsMin').value||10),auto=$('wsAuto').checked;
       const P=(la,ln)=>{const m=merc(la,ln,ctx.z);return[m[0]-ctx.ox,m[1]-ctx.oy]};
       st.textContent='유역 계산 중… (격자 '+Math.round(ctx.cell)+'m)';
-      r=await wsCall({W:ctx.W,H:ctx.H,dem:ctx.dem.slice(),out:P(...wsOut),snapR:Math.max(3,Math.round(300/ctx.cell)),manR:Math.max(2,Math.round(150/ctx.cell)),
+      r=await wsCall({W:ctx.W,H:ctx.H,dem:ctx.dem.slice(),out:P(...wsOut),snapR:Math.max(3,Math.round(150/ctx.cell)),manR:Math.max(3,Math.round(150/ctx.cell)),snapMin:0.05e6/A,
         minCells:auto?mn*1e6/A:0,streamCells:Math.max(10,(auto?Math.min(mn,1):.5)*1e6/A),manual:wsMan.map(m=>P(...m)),tol:.8,final:ci===WS_CFG.length-1});
       if(r.err||!r.edge||ci===WS_CFG.length-1)break}
     if(r.err){st.textContent='유역 만들기 실패: '+r.err;return}
