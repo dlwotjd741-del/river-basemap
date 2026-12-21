@@ -716,29 +716,33 @@ function buildDXF2000(img,code,txt0){
   const seed=(hn+1).toString(16).toUpperCase();
   return{txt:o.join('\r\n').replace('@@SEED@@',seed)+'\r\n',code,layers:allL.length,ents:n}}
 /* ---------- 위성사진 레벨 ---------- */
-const HQ_PIECE=8000;
-function hqSplitPlan(){const r=frameRect(),G=hqGeom(r,true);const need=G.W*G.H>120e6||G.W>16000||G.H>16000;const nx=Math.ceil(G.W/HQ_PIECE),ny=Math.ceil(G.H/HQ_PIECE),pw=Math.ceil(G.W/nx),ph=Math.ceil(G.H/ny),ps=[];
-  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=i*pw,y=j*ph;ps.push({G,x,y,w:Math.min(pw,G.W-x),h:Math.min(ph,G.H-y),i,j})}return{r,G,need,nx,ny,ps,tiles:Math.ceil(G.W/256+1)*Math.ceil(G.H/256+1)}}
+function hqSplitPlan(){const r=frameRect(),G=hqGeom(r,true);const need=G.W*G.H>120e6||G.W>16000||G.H>16000;return{r,G,need,tiles:Math.ceil(G.W/256+1)*Math.ceil(G.H/256+1)}}
 function hqInfo(){const el=$('hqZi');if(!el)return;try{const r=frameRect();if(!r||!(r.w>0)){el.textContent='';return}const SP=hqSplitPlan(),G=SP.G,c=toLL(r.x+r.w/2,r.y+r.h/2),m=156543.03392*Math.cos(c.getLat()*Math.PI/180)/2**G.z;
-  el.textContent='사진 레벨 '+G.z+' · 약 '+(m<1?m.toFixed(2):m.toFixed(1))+' m/px · 원본 '+G.W.toLocaleString()+'×'+G.H.toLocaleString()+'px'+(SP.need?' · 한 장으론 너무 커서 저장할 때 '+SP.ps.length+'장('+SP.nx+'×'+SP.ny+')으로 나눠 받아요 (타일 약 '+SP.tiles.toLocaleString()+'장)':'')}catch(e){el.textContent=''}}
-const jpgOf=c=>new Promise((res,rej)=>c.toBlob(x=>x?res(x):rej(new Error('사진 변환 실패(메모리 부족)')),'image/jpeg',0.9));
+  el.textContent='사진 레벨 '+G.z+' · 약 '+(m<1?m.toFixed(2):m.toFixed(1))+' m/px · 원본 '+G.W.toLocaleString()+'×'+G.H.toLocaleString()+'px'+(SP.need?' · 사진이 커서 조각으로 받아 JPG 한 장으로 이어 붙여요 (타일 약 '+SP.tiles.toLocaleString()+'장, 몇 분 걸릴 수 있어요)':'')}catch(e){el.textContent=''}}
 function spGeo(SP){const r=SP.r,c0=toLL(r.x+r.w/2,r.y+r.h/2),code=crsFor(c0.getLng()),sc=(x,y)=>{const l=toLL(x,y);return tm(l.getLat(),l.getLng(),code)},tl=sc(r.x,r.y),tr=sc(r.x+r.w,r.y),bl=sc(r.x,r.y+r.h),br=sc(r.x+r.w,r.y+r.h),G=SP.G;
   return{code,tl,tr,bl,br,ux:[(tr[0]-tl[0])/G.W,(tr[1]-tl[1])/G.W],vd:[(bl[0]-tl[0])/G.H,(bl[1]-tl[1])/G.H]}}
-const spCheck=SP=>{if(SP.tiles>60000)throw new Error('사진 타일이 너무 많아요(약 '+SP.tiles.toLocaleString()+'장). 레벨을 낮추거나 테두리를 줄여 주세요')};
-async function dxfSplit(SP,ok){spCheck(SP);const Q=spGeo(SP),G=SP.G,base=baseName(),stamp=Date.now().toString(36),list=[];let n=0;
-  for(const p of SP.ps){n++;busy('위성사진 조각 '+n+'/'+SP.ps.length+' 만드는 중…',(n-1)/SP.ps.length);const cv=await renderHQ(true,p);busy('조각 '+n+'/'+SP.ps.length+' 저장 중…');
-    const file='sat_'+stamp+'_r'+(p.j+1)+'c'+(p.i+1)+'.jpg',jb=await jpgOf(cv);cv.width=cv.height=0;await saveBlob(jb,file,ok);
-    list.push({w:p.w,h:p.h,ins:[Q.tl[0]+Q.ux[0]*p.x+Q.vd[0]*(p.y+p.h),Q.tl[1]+Q.ux[1]*p.x+Q.vd[1]*(p.y+p.h)],u:Q.ux,v:[-Q.vd[0],-Q.vd[1]],px:Math.hypot(Q.ux[0],Q.ux[1]),file,key:file.replace('.jpg','')})}
-  const xs=[Q.tl[0],Q.tr[0],Q.bl[0],Q.br[0]],ys=[Q.tl[1],Q.tr[1],Q.bl[1],Q.br[1]];let bsnTx=null;if(bsnSel.size){busy('원본 유역 자료 받는 중…');bsnTx=await bfMerge(Q.code)}
-  busy('DXF 만드는 중…');await new Promise(q=>setTimeout(q,30));const d=buildDXF2000({list,ext:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]},Q.code,bsnTx&&bsnTx.txt);
+const spCheck=SP=>{if(SP.tiles>60000)throw new Error('사진 타일이 너무 많아요(약 '+SP.tiles.toLocaleString()+'장). 레벨을 낮추거나 테두리를 줄여 주세요');if(SP.G.W>65000||SP.G.H>65000)throw new Error('JPG 한 장의 한계(가로·세로 65,000px)를 넘어요. 레벨을 낮추거나 테두리를 줄여 주세요')};
+/* 큰 사진: 조각으로 그려 JPG 한 장으로 이어 쓰기 */
+async function hqOneJpeg(SP,baseOnly,label){const G=SP.G,W=G.W,H=G.H,BH=1024,PW=8000,nb=Math.ceil(H/BH);
+  const wk=new Worker('jpgworker.js?v=1');const call=(m,tr)=>new Promise((res,rej)=>{wk.onmessage=e=>e.data.err?rej(new Error('JPG 만들기 실패: '+e.data.err)):res(e.data);wk.onerror=e=>rej(new Error('JPG 만들기 실패'));wk.postMessage(m,tr||[])});
+  try{const parts=[];const h0=await call({cmd:'init',W,H,q:90});parts.push(new Blob([h0.hdr]));
+    for(let b=0;b<nb;b++){const y=b*BH,h=Math.min(BH,H-y),band=new Uint8Array(W*h*4);
+      for(let x=0;x<W;x+=PW){const w=Math.min(PW,W-x);busy(label+' '+(b+1)+'/'+nb+' 줄 만드는 중…',(b+x/W)/nb);const cv=await renderHQ(baseOnly,{G,x,y,w,h});const d=cv.getContext('2d').getImageData(0,0,w,h).data;cv.width=cv.height=0;
+        for(let r=0;r<h;r++)band.set(d.subarray(r*w*4,(r+1)*w*4),(r*W+x)*4)}
+      busy(label+' '+(b+1)+'/'+nb+' 줄 압축 중…',(b+0.9)/nb);const o=await call({cmd:'band',buf:band.buffer,h,last:b===nb-1},[band.buffer]);parts.push(new Blob([o.out]))}
+    return new Blob(parts,{type:'image/jpeg'})}finally{wk.terminate()}}
+async function dxfSplit(SP,ok){spCheck(SP);const Q=spGeo(SP),G=SP.G,base=baseName(),file='sat_'+Date.now().toString(36)+'.jpg';
+  const jb=await hqOneJpeg(SP,true,'위성사진');busy('사진 저장 중…');await saveBlob(jb,file,ok);
+  const img={w:G.W,h:G.H,ins:Q.bl,u:Q.ux,v:[-Q.vd[0],-Q.vd[1]],px:Math.hypot(Q.ux[0],Q.ux[1]),file,key:file.replace('.jpg','')};
+  const xs=[Q.tl[0],Q.tr[0],Q.bl[0],Q.br[0]],ys=[Q.tl[1],Q.tr[1],Q.bl[1],Q.br[1]];img.ext=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+  let bsnTx=null;if(bsnSel.size){busy('원본 유역 자료 받는 중…');bsnTx=await bfMerge(Q.code)}
+  busy('DXF 만드는 중…');await new Promise(q=>setTimeout(q,30));const d=buildDXF2000(img,Q.code,bsnTx&&bsnTx.txt);
   const where=await saveText(d.txt,base+'_sat.dxf','application/dxf',ok);busy(false);
-  $('dst').textContent='DXF+위성사진(나눠 받기) 저장 → '+where+' · EPSG:'+Q.code+' ('+CRSN(Q.code)+') · 레벨 '+G.z+' · 사진 '+SP.ps.length+'장('+SP.nx+'×'+SP.ny+', 전체 '+G.W+'×'+G.H+'px) · DXF와 sat_…jpg 사진들을 같은 폴더에 두고 여세요.'+(bsnTx?' · 전국하천유역 원본 반영':'');toast('DXF+위성사진(나눠 받기) 저장 완료')}
-async function pngSplit(SP){const ok=await dirReady();spCheck(SP);const Q=spGeo(SP),G=SP.G,base=baseName();let n=0,where='';
-  for(const p of SP.ps){n++;busy('조각 '+n+'/'+SP.ps.length+' 만드는 중…',(n-1)/SP.ps.length);const cv=await renderHQ(false,p);busy('조각 '+n+'/'+SP.ps.length+' 저장 중…');
-    const nm=base+'_r'+(p.j+1)+'c'+(p.i+1),jb=await jpgOf(cv);cv.width=cv.height=0;where=await saveBlob(jb,nm+'.jpg',ok);
-    const o=[Q.tl[0]+Q.ux[0]*p.x+Q.vd[0]*p.y,Q.tl[1]+Q.ux[1]*p.x+Q.vd[1]*p.y];
-    await saveText([Q.ux[0],Q.ux[1],Q.vd[0],Q.vd[1],o[0]+Q.ux[0]/2+Q.vd[0]/2,o[1]+Q.ux[1]/2+Q.vd[1]/2].map(v=>v.toFixed(10)).join('\r\n')+'\r\n',nm+'.jgw','text/plain',ok)}
-  busy(false);$('mst').textContent='나눠 받기 완료 → '+String(where).replace(/[^/\\]*$/,'')+' · 레벨 '+G.z+' · '+SP.ps.length+'장('+SP.nx+'×'+SP.ny+', 전체 '+G.W+'×'+G.H+'px) · JPG마다 위치파일(.jgw, EPSG:'+Q.code+')이 같이 저장돼요.';toast('나눠 받기 저장 완료')}
+  $('dst').textContent='DXF+위성사진 저장 → '+where+' · EPSG:'+Q.code+' ('+CRSN(Q.code)+') · 레벨 '+G.z+' · 사진 1장 '+G.W+'×'+G.H+'px ('+Math.round(jb.size/1e6)+'MB, '+file+') · DXF와 사진을 같은 폴더에 두고 여세요.'+(bsnTx?' · 전국하천유역 원본 반영':'');toast('DXF+위성사진 저장 완료')}
+async function pngSplit(SP){const ok=await dirReady();spCheck(SP);const Q=spGeo(SP),G=SP.G,base=baseName();
+  const jb=await hqOneJpeg(SP,false,'이미지');busy('사진 저장 중…');const where=await saveBlob(jb,base+'.jpg',ok);
+  const o=Q.tl;await saveText([Q.ux[0],Q.ux[1],Q.vd[0],Q.vd[1],o[0]+Q.ux[0]/2+Q.vd[0]/2,o[1]+Q.ux[1]/2+Q.vd[1]/2].map(v=>v.toFixed(10)).join('\r\n')+'\r\n',base+'.jgw','text/plain',ok);
+  busy(false);$('mst').textContent='저장 완료 → '+where+' · 레벨 '+G.z+' · '+G.W+'×'+G.H+'px JPG 한 장('+Math.round(jb.size/1e6)+'MB) · 위치파일 '+base+'.jgw (EPSG:'+Q.code+')도 같이 저장돼요.';toast('이미지 저장 완료')}
 {const sel=$('hqZ');if(sel){sel.value=S.hqZ?String(S.hqZ):'';sel.onchange=()=>{S.hqZ=sel.value;save();hqInfo()}}setInterval(()=>{if(!document.hidden)hqInfo()},800)}
 $('dxfimg').onclick=async()=>{try{const ok=await dirReady();busy('위성사진 만드는 중…',0);
   {const SP=hqSplitPlan();if(SP.need)return await dxfSplit(SP,ok)}
