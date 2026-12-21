@@ -931,10 +931,20 @@ async function wsWin(ci){const[z,k]=WS_CFG[ci],[la,ln]=wsOut,c=merc(la,ln,z),tx=
     jobs.push(wsTile(z,x,y).then(a=>{for(let r=0;r<256;r++)dem.set(a.subarray(r*256,r*256+256),(j*256+r)*W+i*256)}))}
   await Promise.all(jobs);
   return wsCtx={ci,z,la,ln,ox:(tx-k)*256,oy:(ty-k)*256,W,H:W,dem,cell:wsCell(z,la)}}
+async function wsBurn(ctx){if(ctx.burned!==undefined)return;ctx.burned=0;try{
+  if(!bsnIdx){const r=await fetch('basin/index.json');if(r.ok)bsnIdx=new Set(await r.json())}if(!bsnIdx)return;
+  const z=ctx.z,W=ctx.W,H=ctx.H,ll=(x,y)=>unmerc(ctx.ox+x,ctx.oy+y,z),cs=[ll(0,0),ll(W,0),ll(0,H),ll(W,H)].map(p=>tm(p[0],p[1],5186)),G=20000;
+  const X0=Math.min(...cs.map(c=>c[0])),X1=Math.max(...cs.map(c=>c[0])),Y0=Math.min(...cs.map(c=>c[1])),Y1=Math.max(...cs.map(c=>c[1])),ks=[];
+  for(let cx=Math.floor(X0/G);cx<=Math.floor(X1/G);cx++)for(let cy=Math.floor(Y0/G);cy<=Math.floor(Y1/G);cy++){const k=cx+'_'+cy;if(bsnIdx.has(k))ks.push(k)}
+  if(ks.length>80)return;const mk=new Uint8Array(W*H);
+  const seg=(a,b)=>{const n=Math.ceil(Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]))*2)||1;for(let t=0;t<=n;t++){const x=Math.floor(a[0]+(b[0]-a[0])*t/n),y=Math.floor(a[1]+(b[1]-a[1])*t/n);if(x>=0&&y>=0&&x<W&&y<H)mk[y*W+x]=1}};
+  for(const k of ks){const fs=await bsnTile(k);for(const f of fs){if(f[0]!=='C')continue;const e=f[2];let x=e[0],y=e[1],pv=null;
+    for(let j=0;j<e.length;j+=2){if(j){x+=e[j];y+=e[j+1]}const p=itm5186(x,y),q=merc(p[0],p[1],z),c=[q[0]-ctx.ox,q[1]-ctx.oy];if(pv)seg(pv,c);pv=c}}}
+  let n=0;for(let i=0;i<W*H;i++)if(mk[i]){ctx.dem[i]-=25;n++}ctx.burned=n}catch(e){}}
 async function wsRun(){if(!wsOut)return;if(wsBusy){wsBusy=2;return}wsBusy=1;const st=$('wsst');let r=null,ctx=null;
   try{for(let ci=wsCtx&&wsCtx.la===wsOut[0]&&wsCtx.ln===wsOut[1]?wsCtx.ci:0;ci<WS_CFG.length;ci++){
       st.textContent='지형 자료 받는 중… (격자 '+Math.round(wsCell(WS_CFG[ci][0],wsOut[0]))+'m)';
-      ctx=await wsWin(ci);const A=ctx.cell*ctx.cell,mn=Math.max(.05,+$('wsMin').value||10),auto=$('wsAuto').checked;
+      ctx=await wsWin(ci);if(ctx.burned===undefined){st.textContent='하천 도면 유로 반영 중…';await wsBurn(ctx)}const A=ctx.cell*ctx.cell,mn=Math.max(.05,+$('wsMin').value||10),auto=$('wsAuto').checked;
       const P=(la,ln)=>{const m=merc(la,ln,ctx.z);return[m[0]-ctx.ox,m[1]-ctx.oy]};
       st.textContent='유역 계산 중… (격자 '+Math.round(ctx.cell)+'m)';
       r=await wsCall({W:ctx.W,H:ctx.H,dem:ctx.dem.slice(),out:P(...wsOut),snapR:Math.max(2,Math.round(90/ctx.cell)),manR:Math.max(2,Math.round(90/ctx.cell)),snapMin:0.05e6/A,
@@ -958,7 +968,7 @@ function wsDraw(r,ctx){const A=ctx.cell*ctx.cell/1e6,km=ctx.cell/1000,P=(x,y)=>u
   li('전체 유역 '+area.toFixed(2)+' km² · 유로연장 '+(r.Lmain*km).toFixed(2)+' km');
   if(many)for(const s of r.subs)li('S'+s.n+' · '+(s.cells*A).toFixed(2)+' km²'+(s.kind==='manual'?' (지정)':s.kind==='outlet'?' (출구부)':''));
   const mv=wsOut?(()=>{const a=merc(wsOut[0],wsOut[1],ctx.z);return Math.round(Math.hypot(a[0]-ctx.ox-r.out[0],a[1]-ctx.oy-r.out[1])*ctx.cell)})():0;
-  $('wsst').textContent=(mv>25?'찍은 곳에서 '+mv+'m 떨어진 물길로 출구를 맞췄어요. ':'')+'유역 '+area.toFixed(2)+'km² · 소유역 '+(many?r.subs.length:1)+'개 · 격자 '+Math.round(ctx.cell)+'m'+(r.edge?' · 유역이 너무 커서 일부만 계산됐어요':'')+'. 지형(SRTM) 기반 개략값이에요.';
+  $('wsst').textContent=(mv>25?'찍은 곳에서 '+mv+'m 떨어진 물길로 출구를 맞췄어요. ':'')+'유역 '+area.toFixed(2)+'km² · 소유역 '+(many?r.subs.length:1)+'개 · 격자 '+Math.round(ctx.cell)+'m'+(ctx.burned?' · 하천 도면 유로 반영':'')+(r.edge?' · 유역이 너무 커서 일부만 계산됐어요':'')+'. 지형(SRTM) 기반 개략값이에요.';
   render()}
 function wsSetMode(m){wsMode=wsMode===m?'':m;$('wsPick').textContent=wsMode==='out'?'찍기 취소':'출구 지점 찍기';$('wsAdd').textContent=wsMode==='add'?'추가 끝내기':'분할 지점 추가';
   mapEl.style.cursor=wsMode?'crosshair':'';if(wsMode)$('wsst').textContent=wsMode==='out'?'지도에서 하천 하류(출구) 지점을 클릭하세요.':'나눌 지점(합류부·관측소 등)을 클릭하세요. 여러 개 찍을 수 있어요.'}
