@@ -915,7 +915,7 @@ const bsnRefresh=()=>{const all=[...bsnSel.values()].flatMap(v=>v.fs);themes=the
   $('bst').textContent=bsnSel.size?bsnSel.size+'곳 겹쳐 보는 중: '+[...bsnSel.values()].map(v=>v.r[0]+'('+v.r[1]+')').join(', ')+' · '+bsnMsg(all):'선택한 하천이 없어요.';render()};
 const bsnLoad=async r=>{const out=[];for(const k of r[6].split(',')){const fs=await bsnTile(k);for(const f of fs)if(bsnKey(f[1])===r[0])out.push(bsnFeat(f[0],f))}
   try{const ts=[];for(const k of r[6].split(','))ts.push(await bfTile(k));const key=r[0],hu=bsnHue(key);ACI['BSN_N_'+key]=10+hu/15*10;
-    for(const n of bfNest(ts,r[0]))for(const rg of n.rings){const pts=rg.map(p=>itm5186(p[0]/1000,p[1]/1000));out.push({L:'BSN_N',poly:false,polys:[[pts]],parts:[pts],lab:n.code.slice(8)+' 누가 '+n.A.toFixed(2)+'km²',c:itm5186(n.q[0]/1000,n.q[1]/1000),gc:bsnHex(hu),sub:key,w:BSNW.N[0],dash:BSNW.N[1]})}}catch(e){console.warn('nest',e)}
+    for(const n of bfNest(ts,r[0]))for(const rg of n.rings){const pts=rg.map(p=>itm5186(p[0]/1000,p[1]/1000));out.push({L:'BSN_N',poly:false,polys:[[pts]],parts:[pts],lab:n.code.slice(8)+(n.kind?' 합류'+n.kind:' 누가')+' '+n.A.toFixed(2)+'km²',c:itm5186(n.q[0]/1000,n.q[1]/1000-(n.kind==='후'?2.2*(n.h||50):0)),gc:bsnHex(hu),sub:key,w:BSNW.N[0],dash:BSNW.N[1]})}}catch(e){console.warn('nest',e)}
   return out};
 const bsnAuto=()=>{if(!bsnCats().length){['B','S','C'].forEach(c=>{S['t_BSN_'+c]=true;const el=document.querySelector('[data-k="t_BSN_'+c+'"]');if(el)el.checked=true});save()}};
 async function bsnPick(r){const id=bsnId(r);if(bsnSel.has(id)){bsnSel.delete(id);bsnRefresh();return}bsnAuto();
@@ -1125,13 +1125,15 @@ function bfUnion(polys){const E=new Map();const K=p=>p[0]+','+p[1];
   return rings}
 function bfNest(tiles,nm){const P=[],T=[],seen=new Set();
   for(const t of tiles){for(const f of t.f){if(f[0]!=='S'||bsnKey(f[1])!==nm)continue;const e=f[4],key=e[0]+','+e[1]+','+e.length;if(seen.has(key))continue;seen.add(key);let x=e[0],y=e[1];const p=[[x,y]];for(let i=2;i<e.length;i+=2){x+=e[i];y+=e[i+1];p.push([x,y])}if(p.length<3)continue;if(p[0][0]!==p[p.length-1][0]||p[0][1]!==p[p.length-1][1])p.push(p[0]);P.push(p)}
-    for(const tx of t.t){const ln=t.L[tx[0]];if(!ln.includes(nm)||!/소유역/.test(ln))continue;const m=/^(\d{7})_(\d{2})(\d)$/.exec(String(tx[5]));if(!m)continue;const q=(tx[6]&&tx[7]!=null)?[tx[7],tx[8]]:[tx[1],tx[2]];if(T.some(o=>o.code===String(tx[5])))continue;T.push({code:String(tx[5]),i:+m[2],tr:+m[3],q,h:tx[3]})}}
+    for(const tx of t.t){const ln=t.L[tx[0]];if(!ln.includes(nm))continue;const pr=/소유역/.test(ln)?0:/산정지점|지점번호/.test(ln)?1:-1;if(pr<0)continue;const m=/^(\d{7})_(\d{2})(\d)$/.exec(String(tx[5]));if(!m)continue;const q=(tx[6]&&tx[7]!=null)?[tx[7],tx[8]]:[tx[1],tx[2]];T.push({code:String(tx[5]),rc:m[1],i:+m[2],tr:+m[3],q,h:tx[3],pr})}}
+  T.sort((a,b)=>a.pr-b.pr);
   const pip=(p,q)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>q[1])!==(b[1]>q[1])&&q[0]<(b[0]-a[0])*(q[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
-  const mem=[];for(const t of T){const k=P.findIndex(p=>pip(p,t.q));if(k>=0&&!mem.some(m=>m.k===k))mem.push(Object.assign({k},t))}
+  const mem=[];for(const t of T){if(mem.some(m=>m.code===t.code))continue;const k=P.findIndex((p,ix)=>!mem.some(m=>m.k===ix)&&pip(p,t.q));if(k>=0)mem.push(Object.assign({k},t))}
   const sa=r=>{let s=0;for(let i=0;i<r.length-1;i++)s+=r[i][0]*r[i+1][1]-r[i+1][0]*r[i][1];return s/2};
-  const out=[];const mains=[...new Set(mem.filter(m=>m.tr===0).map(m=>m.i))].sort((a,b)=>a-b);
-  for(const i of mains){const ms=mem.filter(m=>m.i>=i);if(ms.length<2)continue;const rings=bfUnion(ms.map(m=>P[m.k]));if(!rings.length)continue;const own=mem.find(m=>m.i===i&&m.tr===0);
-    out.push({code:own.code,rings,A:Math.abs(rings.reduce((s,r)=>s+sa(r),0))/1e12,q:own.q,h:own.h,n:ms.length})}
+  const out=[];const mk=(ms,own,kind)=>{if(ms.length<2)return;const rings=bfUnion(ms.map(m=>P[m.k]));if(!rings.length)return;out.push({code:own.code,kind,rings,A:Math.abs(rings.reduce((s,r)=>s+sa(r),0))/1e12,q:own.q,h:own.h,n:ms.length})};
+  for(const rc of [...new Set(mem.map(m=>m.rc))]){const M=mem.filter(m=>m.rc===rc);const mains=[...new Set(M.filter(m=>m.tr===0).map(m=>m.i))].sort((a,b)=>a-b);
+    for(const i of mains){const own=M.find(m=>m.i===i&&m.tr===0),all=M.filter(m=>m.i>=i),trib=M.filter(m=>m.i===i&&m.tr>0);
+      if(trib.length){mk(all.filter(m=>!trib.includes(m)),own,'전');mk(all,own,'후')}else mk(all,own,'')}}
   return out}
 async function bfCollect(conv,prog,cats){const LY=new Map(),o=[],seen=new Set();let nF=0,nT=0,k0=0;const sel=[...bsnSel.values()];const ks=[...new Set(sel.flatMap(v=>v.r[6].split(',')))];const f3=v=>v.toFixed(3);
   for(const {r} of sel){const nm=r[0];for(const k of r[6].split(',')){const t=await bfTile(k);if(prog)prog(++k0,ks.length);
@@ -1140,8 +1142,8 @@ async function bfCollect(conv,prog,cats){const LY=new Map(),o=[],seen=new Set();
     for(const tx of t.t){const ln=t.L[tx[0]];if(!ln.includes(nm))continue;const key='T|'+ln+'|'+tx[1]+'|'+tx[2]+'|'+tx[5];if(seen.has(key))continue;seen.add(key);LY.set(ln,t.C[tx[0]]);const p=conv(tx[1]/1000,tx[2]/1000);
       o.push('0','TEXT','8',ln,'10',f3(p[0]),'20',f3(p[1]),'30','0','40',String(tx[3]),'1',String(tx[5]),'50',String(tx[4]||0),'7','KOR');if(tx[6])o.push('72',String(tx[6]));if(tx[7]!=null){const p2=conv(tx[7]/1000,tx[8]/1000);o.push('11',f3(p2[0]),'21',f3(p2[1]),'31','0')}if(tx[9])o.push('73',String(tx[9]));nT++}}
     if(cats?cats.includes('N'):S.t_BSN_N){const ts=[];for(const k of r[6].split(','))ts.push(await bfTile(k));
-      for(const n of bfNest(ts,nm)){const ln=n.code.slice(0,7)+nm+'_누가유역';LY.set(ln,3);for(const rg of n.rings){o.push('0','POLYLINE','8',ln,'66','1','70','1');for(const q of rg){const p=conv(q[0]/1000,q[1]/1000);o.push('0','VERTEX','8',ln,'10',f3(p[0]),'20',f3(p[1]),'30','0')}o.push('0','SEQEND');nF++}
-        const h=n.h||50,p=conv(n.q[0]/1000,n.q[1]/1000-1.5*h);o.push('0','TEXT','8',ln,'10',f3(p[0]),'20',f3(p[1]),'30','0','40',String(h),'1',n.code+' 누가 '+n.A.toFixed(3)+'km²','50','0','7','KOR');nT++}}
+      for(const n of bfNest(ts,nm)){const ln=n.code.slice(0,7)+nm+'_누가유역'+(n.kind?'_합류'+n.kind:'');LY.set(ln,n.kind==='전'?4:n.kind==='후'?6:3);for(const rg of n.rings){o.push('0','POLYLINE','8',ln,'66','1','70','1');for(const q of rg){const p=conv(q[0]/1000,q[1]/1000);o.push('0','VERTEX','8',ln,'10',f3(p[0]),'20',f3(p[1]),'30','0')}o.push('0','SEQEND');nF++}
+        const h=n.h||50,p=conv(n.q[0]/1000,n.q[1]/1000-(n.kind==='후'?3:1.5)*h);o.push('0','TEXT','8',ln,'10',f3(p[0]),'20',f3(p[1]),'30','0','40',String(h),'1',n.code+(n.kind?' 합류'+n.kind:' 누가')+' '+n.A.toFixed(3)+'km²','50','0','7','KOR');nT++}}
   }
   const ly=[];for(const [n,c] of LY)ly.push('0','LAYER','2',n,'70','0','62',String(c||7),'6','CONTINUOUS');
   return {LY,ly,o,nF,nT,names:sel.map(v=>v.r[0]).filter((v,i,a)=>a.indexOf(v)===i)}}
