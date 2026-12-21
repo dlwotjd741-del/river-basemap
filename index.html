@@ -855,7 +855,7 @@ function run(q){
   const stp=(a,b)=>(a%W!==b%W&&((a/W)|0)!==((b/W)|0))?Math.SQRT2:1;
   const snap=(px,py,R)=>{const x0=Math.floor(px),y0=Math.floor(py);let best=-1,ba=-1;for(let y=y0-R;y<=y0+R;y++)for(let x=x0-R;x<=x0+R;x++){if(x<2||y<2||x>=W-2||y>=H-2||(x-x0)*(x-x0)+(y-y0)*(y-y0)>R*R)continue;const i=y*W+x;if(acc[i]>ba){ba=acc[i];best=i}}return best};
   const snap2=(px,py,R,thr)=>{const x0=Math.floor(px),y0=Math.floor(py);let best=-1,bd=1e9,ba=-1;for(let y=y0-R;y<=y0+R;y++)for(let x=x0-R;x<=x0+R;x++){if(x<2||y<2||x>=W-2||y>=H-2)continue;const d=(x-x0)*(x-x0)+(y-y0)*(y-y0);if(d>R*R)continue;const i=y*W+x;if(acc[i]<thr)continue;if(d<bd||(d===bd&&acc[i]>ba)){bd=d;ba=acc[i];best=i}}return best>=0?best:snap(px,py,R)};
-  const out=snap2(q.out[0],q.out[1],q.snapR,q.snapMin);if(out<0)return{err:'출구 지점이 계산 범위 밖이에요'};
+  const out=snap(q.out[0],q.out[1],q.snapR);if(out<0)return{err:'출구 지점이 계산 범위 밖이에요'};
   /* 4. basin mask */
   const inb=new Uint8Array(N);inb[out]=1;for(let k=qt-1;k>=0;k--){const c=ord[k];if(c===out)continue;const r=rec[c];if(r>=0&&inb[r])inb[c]=1}
   let nb=0,edge=false;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!inb[y*W+x])continue;nb++;if(x<3||y<3||x>=W-3||y>=H-3)edge=true}
@@ -867,7 +867,7 @@ function run(q){
   const mc=q.minCells;
   if(mc>0){const sc=new Uint8Array(N);for(let i=0;i<N;i++){if(!inb[i]||acc[i]<mc)continue;const r=rec[i];if(r>=0&&inb[r])sc[r]++}
     for(let i=0;i<N;i++){if(!inb[i]||acc[i]<mc)continue;const r=rec[i];if(r>=0&&inb[r]&&sc[r]>=2)addO(i,'auto')}}
-  const man=[];for(const m of q.manual||[]){const i=snap2(m[0],m[1],q.manR,q.snapMin);if(i>=0&&inb[i]){addO(i,'manual');man.push(i)}else man.push(-1)}
+  const man=[];for(const m of q.manual||[]){const i=snap(m[0],m[1],q.manR);if(i>=0&&inb[i]){addO(i,'manual');man.push(i)}else man.push(-1)}
   const lab=new Int32Array(N);
   const relabel=()=>{for(let k=qt-1;k>=0;k--){const c=ord[k];if(!inb[c])continue;lab[c]=oid[c]||lab[rec[c]]}};
   relabel();
@@ -937,7 +937,7 @@ async function wsRun(){if(!wsOut)return;if(wsBusy){wsBusy=2;return}wsBusy=1;cons
       ctx=await wsWin(ci);const A=ctx.cell*ctx.cell,mn=Math.max(.05,+$('wsMin').value||10),auto=$('wsAuto').checked;
       const P=(la,ln)=>{const m=merc(la,ln,ctx.z);return[m[0]-ctx.ox,m[1]-ctx.oy]};
       st.textContent='유역 계산 중… (격자 '+Math.round(ctx.cell)+'m)';
-      r=await wsCall({W:ctx.W,H:ctx.H,dem:ctx.dem.slice(),out:P(...wsOut),snapR:Math.max(3,Math.round(150/ctx.cell)),manR:Math.max(3,Math.round(150/ctx.cell)),snapMin:0.05e6/A,
+      r=await wsCall({W:ctx.W,H:ctx.H,dem:ctx.dem.slice(),out:P(...wsOut),snapR:Math.max(2,Math.round(90/ctx.cell)),manR:Math.max(2,Math.round(90/ctx.cell)),snapMin:0.05e6/A,
         minCells:auto?mn*1e6/A:0,streamCells:Math.max(10,(auto?Math.min(mn,1):.5)*1e6/A),manual:wsMan.map(m=>P(...m)),tol:.8,final:ci===WS_CFG.length-1});
       if(r.err||!r.edge||ci===WS_CFG.length-1)break}
     if(r.err){st.textContent='유역 만들기 실패: '+r.err;return}
@@ -957,7 +957,8 @@ function wsDraw(r,ctx){const A=ctx.cell*ctx.cell/1e6,km=ctx.cell/1000,P=(x,y)=>u
   const ul=$('wsres');ul.innerHTML='';const li=t=>{const e=document.createElement('li');e.textContent=t;ul.appendChild(e)};
   li('전체 유역 '+area.toFixed(2)+' km² · 유로연장 '+(r.Lmain*km).toFixed(2)+' km');
   if(many)for(const s of r.subs)li('S'+s.n+' · '+(s.cells*A).toFixed(2)+' km²'+(s.kind==='manual'?' (지정)':s.kind==='outlet'?' (출구부)':''));
-  $('wsst').textContent='유역 '+area.toFixed(2)+'km² · 소유역 '+(many?r.subs.length:1)+'개 · 격자 '+Math.round(ctx.cell)+'m'+(r.edge?' · 유역이 너무 커서 일부만 계산됐어요':'')+'. 지형(SRTM) 기반 개략값이에요.';
+  const mv=wsOut?(()=>{const a=merc(wsOut[0],wsOut[1],ctx.z);return Math.round(Math.hypot(a[0]-ctx.ox-r.out[0],a[1]-ctx.oy-r.out[1])*ctx.cell)})():0;
+  $('wsst').textContent=(mv>25?'찍은 곳에서 '+mv+'m 떨어진 물길로 출구를 맞췄어요. ':'')+'유역 '+area.toFixed(2)+'km² · 소유역 '+(many?r.subs.length:1)+'개 · 격자 '+Math.round(ctx.cell)+'m'+(r.edge?' · 유역이 너무 커서 일부만 계산됐어요':'')+'. 지형(SRTM) 기반 개략값이에요.';
   render()}
 function wsSetMode(m){wsMode=wsMode===m?'':m;$('wsPick').textContent=wsMode==='out'?'찍기 취소':'출구 지점 찍기';$('wsAdd').textContent=wsMode==='add'?'추가 끝내기':'분할 지점 추가';
   mapEl.style.cursor=wsMode?'crosshair':'';if(wsMode)$('wsst').textContent=wsMode==='out'?'지도에서 하천 하류(출구) 지점을 클릭하세요.':'나눌 지점(합류부·관측소 등)을 클릭하세요. 여러 개 찍을 수 있어요.'}
