@@ -855,7 +855,9 @@ function run(q){
   const stp=(a,b)=>(a%W!==b%W&&((a/W)|0)!==((b/W)|0))?Math.SQRT2:1;
   const snap=(px,py,R)=>{const x0=Math.floor(px),y0=Math.floor(py);let best=-1,ba=-1;for(let y=y0-R;y<=y0+R;y++)for(let x=x0-R;x<=x0+R;x++){if(x<2||y<2||x>=W-2||y>=H-2||(x-x0)*(x-x0)+(y-y0)*(y-y0)>R*R)continue;const i=y*W+x;if(acc[i]>ba){ba=acc[i];best=i}}return best};
   const snap2=(px,py,R,thr)=>{const x0=Math.floor(px),y0=Math.floor(py);let best=-1,bd=1e9,ba=-1;for(let y=y0-R;y<=y0+R;y++)for(let x=x0-R;x<=x0+R;x++){if(x<2||y<2||x>=W-2||y>=H-2)continue;const d=(x-x0)*(x-x0)+(y-y0)*(y-y0);if(d>R*R)continue;const i=y*W+x;if(acc[i]<thr)continue;if(d<bd||(d===bd&&acc[i]>ba)){bd=d;ba=acc[i];best=i}}return best>=0?best:snap(px,py,R)};
-  const out=snap(q.out[0],q.out[1],q.snapR);if(out<0)return{err:'출구 지점이 계산 범위 밖이에요'};
+  const snapB=(px,py)=>{if(!q.burn)return -1;const Rb=q.burnR,x0=Math.floor(px),y0=Math.floor(py);let best=-1,bd=1e18;for(let y=y0-Rb;y<=y0+Rb;y++)for(let x=x0-Rb;x<=x0+Rb;x++){if(x<2||y<2||x>=W-2||y>=H-2)continue;const d=(x-x0)*(x-x0)+(y-y0)*(y-y0);if(d>Rb*Rb)continue;const i=y*W+x;if(q.burn[i]&&d<bd){bd=d;best=i}}return best<0?-1:snap(best%W,(best/W)|0,2)};
+  const snapA=(px,py,R)=>{const b=snapB(px,py);return b>=0?b:snap(px,py,R)};
+  const out=snapA(q.out[0],q.out[1],q.snapR);if(out<0)return{err:'출구 지점이 계산 범위 밖이에요'};
   /* 4. basin mask */
   const inb=new Uint8Array(N);inb[out]=1;for(let k=qt-1;k>=0;k--){const c=ord[k];if(c===out)continue;const r=rec[c];if(r>=0&&inb[r])inb[c]=1}
   let nb=0,edge=false;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!inb[y*W+x])continue;nb++;if(x<3||y<3||x>=W-3||y>=H-3)edge=true}
@@ -867,7 +869,7 @@ function run(q){
   const mc=q.minCells;
   if(mc>0){const sc=new Uint8Array(N);for(let i=0;i<N;i++){if(!inb[i]||acc[i]<mc)continue;const r=rec[i];if(r>=0&&inb[r])sc[r]++}
     for(let i=0;i<N;i++){if(!inb[i]||acc[i]<mc)continue;const r=rec[i];if(r>=0&&inb[r]&&sc[r]>=2)addO(i,'auto')}}
-  const man=[];for(const m of q.manual||[]){const i=snap(m[0],m[1],q.manR);if(i>=0&&inb[i]){addO(i,'manual');man.push(i)}else man.push(-1)}
+  const man=[];for(const m of q.manual||[]){const i=snapA(m[0],m[1],q.manR);if(i>=0&&inb[i]){addO(i,'manual');man.push(i)}else man.push(-1)}
   const lab=new Int32Array(N);
   const relabel=()=>{for(let k=qt-1;k>=0;k--){const c=ord[k];if(!inb[c])continue;lab[c]=oid[c]||lab[rec[c]]}};
   relabel();
@@ -940,7 +942,7 @@ async function wsBurn(ctx){if(ctx.burned!==undefined)return;ctx.burned=0;try{
   const seg=(a,b)=>{const n=Math.ceil(Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]))*2)||1;for(let t=0;t<=n;t++){const x=Math.floor(a[0]+(b[0]-a[0])*t/n),y=Math.floor(a[1]+(b[1]-a[1])*t/n);if(x>=0&&y>=0&&x<W&&y<H)mk[y*W+x]=1}};
   for(const k of ks){const fs=await bsnTile(k);for(const f of fs){if(f[0]!=='C')continue;const e=f[2];let x=e[0],y=e[1],pv=null;
     for(let j=0;j<e.length;j+=2){if(j){x+=e[j];y+=e[j+1]}const p=itm5186(x,y),q=merc(p[0],p[1],z),c=[q[0]-ctx.ox,q[1]-ctx.oy];if(pv)seg(pv,c);pv=c}}}
-  let n=0;for(let i=0;i<W*H;i++)if(mk[i]){ctx.dem[i]-=25;n++}ctx.burned=n}catch(e){}}
+  let n=0;for(let i=0;i<W*H;i++)if(mk[i]){ctx.dem[i]-=25;n++}ctx.burned=n;if(n)ctx.burnMask=mk}catch(e){}}
 async function wsRun(){if(!wsOut)return;if(wsBusy){wsBusy=2;return}wsBusy=1;const st=$('wsst');let r=null,ctx=null;
   try{for(let ci=wsCtx&&wsCtx.la===wsOut[0]&&wsCtx.ln===wsOut[1]?wsCtx.ci:0;ci<WS_CFG.length;ci++){
       st.textContent='지형 자료 받는 중… (격자 '+Math.round(wsCell(WS_CFG[ci][0],wsOut[0]))+'m)';
@@ -948,7 +950,7 @@ async function wsRun(){if(!wsOut)return;if(wsBusy){wsBusy=2;return}wsBusy=1;cons
       const P=(la,ln)=>{const m=merc(la,ln,ctx.z);return[m[0]-ctx.ox,m[1]-ctx.oy]};
       st.textContent='유역 계산 중… (격자 '+Math.round(ctx.cell)+'m)';
       r=await wsCall({W:ctx.W,H:ctx.H,dem:ctx.dem.slice(),out:P(...wsOut),snapR:Math.max(2,Math.round(90/ctx.cell)),manR:Math.max(2,Math.round(90/ctx.cell)),snapMin:0.05e6/A,
-        minCells:auto?mn*1e6/A:0,streamCells:Math.max(10,(auto?Math.min(mn,1):.5)*1e6/A),manual:wsMan.map(m=>P(...m)),tol:.8,final:ci===WS_CFG.length-1});
+        minCells:auto?mn*1e6/A:0,streamCells:Math.max(10,(auto?Math.min(mn,1):.5)*1e6/A),manual:wsMan.map(m=>P(...m)),burn:ctx.burnMask?ctx.burnMask.slice():null,burnR:Math.max(3,Math.round(300/ctx.cell)),tol:.8,final:ci===WS_CFG.length-1});
       if(r.err||!r.edge||ci===WS_CFG.length-1)break}
     if(r.err){st.textContent='유역 만들기 실패: '+r.err;return}
     wsLast={r,ctx};wsDraw(r,ctx)}
