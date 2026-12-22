@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-22-b5">
+<meta name="build" content="2026-12-22-b6">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -1900,9 +1900,9 @@ function bfNest(tiles,nm){const P=[],T=[],seen=new Set();
   for(const rc in byRc){const L=byRc[rc],sA=L.some(o=>o.s.length===3&&+o.s>0&&+o.s%10===0)||mem.some(m=>m.rc===rc&&m.tr===0&&m.i>0);
     for(const o of L){const v=+o.s,a3=sA&&o.s.length===3,i=a3?Math.floor(v/10):v,tr=a3?v%10:0,p=P[o.ix];let cx=0,cy=0;for(const c of p){cx+=c[0];cy+=c[1]}mem.push({k:o.ix,code:rc+'_'+String(i).padStart(2,'0')+tr,rc,i,tr,q:[cx/p.length,cy/p.length],h:null,pr:2})}}/* nestFix */
   const sa=r=>{let s=0;for(let i=0;i<r.length-1;i++)s+=r[i][0]*r[i+1][1]-r[i+1][0]*r[i][1];return s/2};
-  const out=[];const mk=(ms,own,kind)=>{if(ms.length<2)return;const Asum=ms.reduce((s,m)=>s+Math.abs(sa(P[m.k])),0);const rings=bfUnion(ms.map(m=>P[m.k])).filter(r=>sa(r)>Asum*0.01);if(!rings.length)return;out.push({code:own.code,kind,rings,A:Asum/1e12,q:own.q,h:own.h,n:ms.length})};
-  for(const rc of [...new Set(mem.map(m=>m.rc))]){const M=mem.filter(m=>m.rc===rc);{const M0=M.filter(m=>m.tr===0).sort((a,b)=>a.i-b.i);if(M.length>=3&&M0.length){const base=P[M0[0].k],ab=Math.abs(sa(base)),oth=M.filter(m=>m!==M0[0]),cen=p=>{let x=0,y=0;for(const c of p){x+=c[0];y+=c[1]}return[x/p.length,y/p.length]},ins=oth.filter(m=>pip(base,cen(P[m.k]))).length,tot=oth.reduce((v,m)=>v+Math.abs(sa(P[m.k])),0);
-      if(ins>=oth.length*0.8&&tot>ab*1.5){for(const m of M){const hasT=M.some(x=>x.i===m.i&&x.tr>0);out.push({code:m.code,kind:m.tr>0?'후':hasT?'전':'',rings:[P[m.k]],A:Math.abs(sa(P[m.k]))/1e12,q:m.q,h:m.h,n:1})}continue}}}/* nestCum */const mains=[...new Set(M.filter(m=>m.tr===0).map(m=>m.i))].sort((a,b)=>a-b);
+  const out=[];const mk=(ms,own,kind)=>{if(ms.length<2)return;const Asum=ms.reduce((s,m)=>s+Math.abs(sa(P[m.k])),0);let rings=bfUnion(ms.map(m=>P[m.k])).filter(r=>Math.abs(sa(r))>Asum*0.01);if(!rings.length)rings=ms.map(m=>P[m.k]);out.push({code:own.code,kind,rings,A:Asum/1e12,q:own.q,h:own.h,n:ms.length})};
+  for(const rc of [...new Set(mem.map(m=>m.rc))]){const M=mem.filter(m=>m.rc===rc);{const M0=M.filter(m=>m.tr===0).sort((a,b)=>a.i-b.i);if(M.length>=2&&M0.length){const base=P[M0[0].k],ab=Math.abs(sa(base)),oth=M.filter(m=>m!==M0[0]),cen=p=>{let x=0,y=0;for(const c of p){x+=c[0];y+=c[1]}return[x/p.length,y/p.length]},ins=oth.filter(m=>pip(base,cen(P[m.k]))).length,tot=oth.reduce((v,m)=>v+Math.abs(sa(P[m.k])),0);
+      const ar=M0.map(m=>Math.abs(sa(P[m.k]))),mono=M0.length>=2&&ar.every((a,i)=>!i||a<ar[i-1]*1.02);if(ins>=oth.length*0.8&&(tot>ab*1.5||mono)){/* nestMono */for(const m of M){const hasT=M.some(x=>x.i===m.i&&x.tr>0);out.push({code:m.code,kind:m.tr>0?'후':hasT?'전':'',rings:[P[m.k]],A:Math.abs(sa(P[m.k]))/1e12,q:m.q,h:m.h,n:1})}continue}}}/* nestCum */const mains=[...new Set(M.filter(m=>m.tr===0).map(m=>m.i))].sort((a,b)=>a-b);
     for(const i of mains){const own=M.find(m=>m.i===i&&m.tr===0),all=M.filter(m=>m.i>=i),trib=M.filter(m=>m.i===i&&m.tr>0);
       if(trib.length){mk(all.filter(m=>!trib.includes(m)),own,'전');mk(all,own,'후')}else mk(all,own,'')}}
   return out}
