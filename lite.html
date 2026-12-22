@@ -186,6 +186,9 @@ body.cap .frame .fh,body.cap .frame .fmove,body.cap .frame .fsz,body.shoot .fram
 #tbox label.row{display:flex;align-items:center;gap:8px;margin:0;font-size:12.5px}#tbox label.row input{flex:1}
 #tbox .items{max-height:140px;overflow:auto;margin:0}
 #tbox #msSt{font-size:11.5px;color:#8fa3a9}
+/* tbSimple: 도구함은 표기만 */
+#tbox{width:244px}#tbox #tbMs,#tbox #tbRv,#tbox #tbMk>.tbt,#tbox .items,#tbox #modes [data-m=""]{display:none!important}
+#tbox #modes{grid-template-columns:repeat(3,minmax(0,1fr))!important}#tbox .tbpad{gap:10px}
 
 /* ---- 오른쪽 클릭 원형 메뉴 ---- */
 #rmenu{position:fixed;z-index:1600;width:0;height:0;pointer-events:none}
@@ -1078,8 +1081,8 @@ setTimeout(()=>{try{const side=document.querySelector('.side');if(!side)return;
 /* ---------- 도구 상자 (측정·표기·로드뷰) · 우클릭으로 열기 ---------- */
 setTimeout(()=>{try{const wrap=$('wrap');if(!wrap||$('tbox'))return;
   const I=d=>'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
-  const tb=document.createElement('div');tb.id='tbox';tb.className='tb-hide';tb.setAttribute('role','dialog');tb.setAttribute('aria-label','도구 상자');
-  tb.innerHTML='<div class="tbh"><span>도구</span><button type="button" class="tbfold" title="접기·펴기" aria-label="접기·펴기">'+I('<path d="M6 9l6 6 6-6"/>')+'</button><button type="button" class="tbx" title="닫기" aria-label="닫기">'+I('<path d="M6 6l12 12M18 6L6 18"/>')+'</button></div><div class="tbb"><div class="tbin"><div class="tbpad"><div class="tbsec" id="tbMs"><div class="tbt">측정</div></div><div class="tbsec" id="tbMk"><div class="tbt">표기</div></div><div class="tbsec" id="tbRv"><div class="tbt">로드뷰</div></div></div></div></div>';
+  const tb=document.createElement('div');tb.id='tbox';tb.className='tb-hide';tb.setAttribute('role','dialog');tb.setAttribute('aria-label','표기');
+  tb.innerHTML='<div class="tbh"><span>표기</span><button type="button" class="tbfold" title="접기·펴기" aria-label="접기·펴기">'+I('<path d="M6 9l6 6 6-6"/>')+'</button><button type="button" class="tbx" title="닫기" aria-label="닫기">'+I('<path d="M6 6l12 12M18 6L6 18"/>')+'</button></div><div class="tbb"><div class="tbin"><div class="tbpad"><div class="tbsec" id="tbMs"><div class="tbt">측정</div></div><div class="tbsec" id="tbMk"><div class="tbt">표기</div></div><div class="tbsec" id="tbRv"><div class="tbt">로드뷰</div></div></div></div></div>';
   wrap.appendChild(tb);
   const secOf=n=>[...document.querySelectorAll('.side>section')].find(x=>{const h=x.querySelector(':scope>h2');return h&&h.textContent.replace('ⓘ','').trim()===n});
   const move=(n,to)=>{const sec=secOf(n);if(!sec)return;[...sec.children].forEach(c=>{if(c.tagName==='H2')return;to.appendChild(c)});sec.style.display='none'};
@@ -1110,7 +1113,7 @@ setTimeout(()=>{try{const wrap=$('wrap');if(!wrap||$('tbox'))return;
     ['지점','pt','<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/>',()=>cs('#modes [data-m="pt"]')],
     ['흐름','arrow','<path d="M4 12h14M13 6l6 6-6 6"/>',()=>cs('#modes [data-m="arrow"]')],
     ['영역','fb','<rect x="4" y="5" width="16" height="14" stroke-dasharray="3 2.5"/>',()=>cs('#fbBtn')],
-    ['도구함','tb','<path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/>',()=>openAt(rx+20,ry-20,false)]];
+    ['표기','tb','<path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/>',()=>openAt(rx+20,ry-20,false)]];
   RI.forEach((it,i)=>{const b=document.createElement('button');b.type='button';b.className='rm-i';b.setAttribute('role','menuitem');b.dataset.k=it[1];b.innerHTML=I(it[2])+'<span>'+it[0]+'</span>';const a=(-90+i*360/RI.length)*Math.PI/180;b.style.setProperty('--x',(Math.cos(a)*86).toFixed(1)+'px');b.style.setProperty('--y',(Math.sin(a)*86).toFixed(1)+'px');b.style.transitionDelay=(i*24)+'ms';
     b.onclick=()=>{closeRM();it[3]()};b.onmouseenter=()=>{RD.querySelector('.rm-c').textContent=it[0]};b.onmouseleave=()=>{RD.querySelector('.rm-c').textContent='이동'};RD.appendChild(b)});
   RD.querySelector('.rm-c').onclick=()=>{closeRM();if(typeof fbMode!=='undefined'&&fbMode)fbSet(false);setMode('')};
