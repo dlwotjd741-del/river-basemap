@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-22-b1">
+<meta name="build" content="2026-12-22-b2">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -236,6 +236,9 @@ body.cmdErase #map{cursor:pointer!important}
 /* batch1 */
 .sgTide{margin:4px 0 10px;padding:8px;border-radius:8px;background:rgba(255,255,255,.04);font-size:12px}.sgTide label{display:flex;align-items:center;gap:6px}.sgTide input{width:80px;padding:3px 6px}.sgTr{margin-top:6px;color:#c7d0db}.sgTr b{color:#ffd166;font-size:14px}.sgTn{margin-top:4px;color:#7c8696;font-size:11px}
 #newVer{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:5000;background:#1d4ed8;color:#fff;padding:8px 10px 8px 16px;border-radius:999px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.4);display:flex;align-items:center;gap:8px}#newVer button{background:#fff;color:#1d4ed8;border:0;border-radius:999px;padding:4px 12px;font-weight:700;cursor:pointer}#newVer .x{background:transparent;color:#fff;padding:4px 6px}
+
+/* batch2 */
+.stTgs{display:inline-flex;gap:4px;margin-left:8px}.stTg{font:11px system-ui,sans-serif;padding:1px 8px;border-radius:4px;border:1px solid #3a4352;background:transparent;color:#7c8696;cursor:pointer}.stTg.on{background:#2b3a55;color:#ffd400;border-color:#ffd400}
 </style>
 </head>
 <body>
@@ -396,6 +399,11 @@ body.cmdErase #map{cursor:pointer!important}
     <div class="sub">CAD 내보내기</div>
     <label class="row"><span>좌표계</span><select id="crs" style="flex:1;min-width:0"><optgroup label="GRS80 (세계측지계)"><option value="auto">GRS80 자동 (지역에 맞춤)</option><option value="5185">GRS80 서부원점 EPSG:5185</option><option value="5186">GRS80 중부원점 EPSG:5186</option><option value="5187">GRS80 동부원점 EPSG:5187</option><option value="5188">GRS80 동해원점 EPSG:5188</option></optgroup><optgroup label="Bessel (지적·구 측지계)"><option value="b-auto">Bessel 자동 (지역에 맞춤)</option><option value="5173">Bessel 서부원점 EPSG:5173</option><option value="5174">Bessel 중부원점 EPSG:5174</option><option value="5176">Bessel 동부원점 EPSG:5176</option><option value="5177">Bessel 동해원점 EPSG:5177</option></optgroup></select></label>
     <div class="flex" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"><button id="dxf" style="white-space:nowrap;padding-left:4px;padding-right:4px">DXF 받기</button><button id="dxfimg" title="DXF와 위성사진(JPG)을 ZIP으로 묶어 받기 — 캐드에서 사진 위에 선이 겹쳐 열려요">DXF+위성사진</button><button id="shp" style="white-space:nowrap;padding-left:4px;padding-right:4px">SHP 받기</button><button id="wld" style="white-space:nowrap;padding-left:4px;padding-right:4px" title="PNG·JPG용 위치파일(.pgw/.jgw)">위치파일</button></div>
+    <div class="tg">DXF에 함께 넣기</div>
+    <div class="tgrid c2"><label><input type="checkbox" id="dxScale"> 축척바·방위표</label><label><input type="checkbox" id="dxGrid"> 좌표 눈금</label><label><input type="checkbox" id="dxPtTab"> 지점 좌표표</label></div>
+    <div class="tg">작업 파일</div>
+    <div class="flex" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"><button type="button" id="wkSave" title="표기·측정·출력 영역을 파일로 저장 (Ctrl+S)">작업 저장</button><button type="button" id="wkLoad" title="저장한 작업 파일 열기 (Ctrl+O)">작업 열기</button><button type="button" id="ptCsv" title="지점(P1, P2…) 좌표를 엑셀용 CSV로">지점 CSV</button></div>
+    <input type="file" id="wkFile" accept=".json,application/json" hidden>
     <div class="status" id="dst">DXF·SHP는 항목별 레이어로 나뉘어요. 위치파일(.pgw/.jgw)은 PNG·JPG를 CAD 좌표에 맞출 때 써요.</div>
   </section>
 </aside>
@@ -1423,6 +1431,59 @@ window.dxfExtra.push(({pl,tx,P,sc,r,mS})=>{const s=window.sgGet&&window.sgGet();
   async function chk(){if(shown||!navigator.onLine)return;try{const u=location.href.split('#')[0],h=await fetch(u+(u.includes('?')?'&':'?')+'chk='+Date.now(),{cache:'no-store'}).then(r=>r.text()),m=h.match(/<meta name="build" content="([^"]+)"/);
     if(m&&m[1]!==cur){shown=true;const b=document.createElement('div');b.id='newVer';b.innerHTML='새 버전이 나왔어요 <button type="button">새로고침</button><button type="button" class="x" title="닫기">✕</button>';document.body.appendChild(b);b.querySelector('button').onclick=()=>location.reload();b.querySelector('.x').onclick=()=>b.remove()}}catch(e){}}
   setTimeout(chk,4000);setInterval(chk,600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})();
+/* ---------- 2차 추가: 스냅·직교·DXF 축척바/방위표/좌표눈금/지점표·작업 파일 (batch2) ---------- */
+(()=>{if(S.snap==null)S.snap=true;if(S.ortho==null)S.ortho=false;
+const SNAPM=['dist','circ','pt','label','arrow','surge'];let hit=null,lastUp=0,mk=null;
+function cands(){const o=[];for(const it of items){if(it.t==='dist'){const q=it.pts;q.forEach((p,i)=>{o.push([p,'끝점']);if(i)o.push([[(p[0]+q[i-1][0])/2,(p[1]+q[i-1][1])/2],'중간점'])});if(it.a&&q.length>2)o.push([[(q[0][0]+q[q.length-1][0])/2,(q[0][1]+q[q.length-1][1])/2],'중간점'])}
+    else if(it.t==='circ'){o.push([it.c,'중심']);[0,90,180,270].forEach(b=>o.push([msDest(it.c,it.r,b),'사분점']))}
+    else if(it.t==='arrow'&&it.a&&it.b)o.push([it.a,'끝점'],[it.b,'끝점']);else if(it.p)o.push([it.p,it.t==='pt'?'지점':'글자'])}
+  const s=window.sgGet&&window.sgGet(),sh=$('sgShow');if(s&&s.D&&sh&&sh.checked)for(const d of s.D)o.push([[d[2],d[1]],'해일고 격자']);
+  (window.snapExtra||[]).forEach(fn=>{try{fn(o)}catch(e){}});return o}
+function adjust(x,y){hit=null;if(!SNAPM.includes(mode))return null;
+  if(S.snap){let bd=12,best=null;for(const c of cands()){const q=pt(...c[0]),d=Math.hypot(q[0]-x,q[1]-y);if(d<bd){bd=d;best=c}}if(best){hit={p:best[0],k:best[1]};return best[0]}}
+  if(S.ortho&&mode==='dist'&&msCur&&items.includes(msCur)&&msCur.pts.length){const b=pt(...msCur.pts[msCur.pts.length-1]),l=Math.abs(x-b[0])>=Math.abs(y-b[1])?toLL(x,b[1]):toLL(b[0],y);hit={p:[l.getLat(),l.getLng()],k:'직교',o:1};return hit.p}
+  return null}
+function draw(){if(!mk){mk=document.createElementNS('http://www.w3.org/2000/svg','svg');mk.id='snapMk';mk.setAttribute('style','position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:7');mapEl.appendChild(mk)}
+  if(!hit||hit.o){mk.innerHTML='';return}const q=pt(...hit.p);mk.innerHTML='<rect x="'+(q[0]-7)+'" y="'+(q[1]-7)+'" width="14" height="14" fill="none" stroke="#ffd400" stroke-width="2.5"/><text x="'+(q[0]+11)+'" y="'+(q[1]+20)+'" font-size="11" font-weight="700" fill="#ffd400" stroke="#000" stroke-width="3" paint-order="stroke">'+hit.k+'</text>'}
+mapEl.addEventListener('pointerup',()=>{lastUp=Date.now()},true);
+const _om=onMapClick;onMapClick=function(l){if(SNAPM.includes(mode)&&Date.now()-lastUp<400){const q=pt(l.getLat(),l.getLng()),p=adjust(q[0],q[1]);
+    if(p){hit=null;draw();if(mode==='dist'||mode==='circ'){cmdLastPt=p;msClick(p);return}l={getLat:()=>p[0],getLng:()=>p[1]}}}_om(l)};
+setTimeout(()=>{mapEl.addEventListener('pointermove',e=>{if(e.buttons||mapEl.classList.contains('drag')){if(hit){hit=null;draw()}return}const r=mapEl.getBoundingClientRect(),p=adjust(e.clientX-r.left,e.clientY-r.top);draw();if(p&&(mode==='dist'||mode==='circ')){msHover=p;msLive()}});
+  mapEl.addEventListener('pointerleave',()=>{hit=null;draw()});
+  const xy=$('stCmd')||$('stXY');if(xy){const mkB=(id,lab,key,k)=>{const b=document.createElement('button');b.type='button';b.id=id;b.className='stTg';b.title=lab+' ('+key+')';b.textContent=lab;b.onclick=()=>tog(k);return b};const g=document.createElement('span');g.className='stTgs';g.append(mkB('stSnap','스냅','F3','snap'),mkB('stOrtho','직교','F8','ortho'));xy.after(g);upd()}},150);
+function upd(){const a=$('stSnap'),b=$('stOrtho');if(a)a.classList.toggle('on',!!S.snap);if(b)b.classList.toggle('on',!!S.ortho)}
+function tog(k){S[k]=!S[k];save();upd();hit=null;draw();toast((k==='snap'?'스냅':'직교')+' '+(S[k]?'켜짐':'꺼짐'))}
+document.addEventListener('keydown',e=>{if(e.key==='F3'){e.preventDefault();tog('snap')}else if(e.key==='F8'){e.preventDefault();tog('ortho')}
+  else if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.code==='KeyS'||e.code==='KeyO')){e.preventDefault();e.stopImmediatePropagation();$(e.code==='KeyS'?'wkSave':'wkLoad').click()}},true);
+const _sm=setMode;setMode=function(m){_sm(m);hit=null;draw()};
+/* DXF: 축척바·방위표·좌표 눈금·지점 좌표표 */
+const ck=(id,k,def)=>{const el=$(id);if(!el)return;el.checked=S[k]==null?def:!!S[k];el.onchange=()=>{S[k]=el.checked;save()}};ck('dxScale','dxScale',true);ck('dxGrid','dxGrid',true);ck('dxPtTab','dxPtTab',true);
+window.dxfExtra=window.dxfExtra||[];
+window.dxfExtra.push(({pl,tx,P,sc,r,mS,code})=>{const a=sc(r.x,r.y),b=sc(r.x+r.w,r.y+r.h),x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]),W=x1-x0,H=y1-y0,th=Math.max(0.3,(+S.tfs||12)*mS);
+  const nice=v=>{const p=10**Math.floor(Math.log10(v)),m=v/p;return(m>=5?5:m>=2?2:1)*p},u=v=>v>=1000?(+(v/1000).toFixed(3))+' km':(+v.toFixed(2))+' m';
+  if(S.dxScale!==false){const L=nice(W/5),bx=x0+W*0.04,by=y0+H*0.05,hh=Math.max(th*0.6,L*0.04);
+    for(let i=0;i<4;i++){const xa=bx+L*i/4,xb=bx+L*(i+1)/4;pl('SCALE',[[xa,by],[xb,by],[xb,by+hh],[xa,by+hh]],true);if(i%2===0)for(let k=1;k<6;k++){const yy=by+hh*k/6;pl('SCALE',[[xa,yy],[xb,yy]],false)}}
+    tx('SCALE_TXT',[bx,by+hh+th*0.9],th*0.8,'0');tx('SCALE_TXT',[bx+L/2,by+hh+th*0.9],th*0.8,u(L/2));tx('SCALE_TXT',[bx+L,by+hh+th*0.9],th*0.8,u(L));
+    const nx=x1-W*0.05,s=Math.max(th*2.5,H*0.045),ny=y1-H*0.06-s;pl('NORTH',[[nx,ny+s],[nx-s*0.35,ny-s*0.45],[nx,ny-s*0.2],[nx+s*0.35,ny-s*0.45]],true);pl('NORTH',[[nx,ny+s],[nx,ny-s*0.2]],false);tx('NORTH_TXT',[nx,ny+s+th*1.3],th*1.3,'N')}
+  if(S.dxGrid!==false){const G=nice(Math.max(W,H)/6),tk=Math.min(W,H)*0.015;
+    for(let x=Math.ceil(x0/G)*G;x<=x1;x+=G){pl('GRID',[[x,y0],[x,y0+tk]],false);pl('GRID',[[x,y1],[x,y1-tk]],false);tx('GRID_TXT',[x,y0+tk+th*0.9],th*0.7,'X '+Math.round(x))}
+    for(let y=Math.ceil(y0/G)*G;y<=y1;y+=G){pl('GRID',[[x0,y],[x0+tk,y]],false);pl('GRID',[[x1,y],[x1-tk,y]],false);tx('GRID_TXT',[x0+tk+th*0.9,y],th*0.7,'Y '+Math.round(y),90)}
+    tx('GRID_TXT',[x0+W/2,y0-th*1.6],th*0.8,CRSN(code))}
+  if(S.dxPtTab!==false){const ps=items.filter(i=>i.t==='pt');if(ps.length){const cx=x1+th*14,rh=th*1.7;let y=y1-th;tx('PT_TABLE',[cx,y],th,'지점 좌표 ('+CRSN(code)+')');y-=rh*1.2;
+      ps.forEach(it=>{const q=P(it.p[0],it.p[1]);tx('PT_TABLE',[cx,y],th*0.85,(it.text||'P')+'   X '+q[0].toFixed(3)+'   Y '+q[1].toFixed(3));y-=rh})}}});
+try{Object.assign(ACI,{SCALE:7,NORTH:1,GRID:8,PT_TABLE:7})}catch(e){}
+/* 작업 파일 저장·열기, 지점 CSV */
+const stamp=()=>{const d=new Date(),p=v=>String(v).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())};
+const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
+const ws=$('wkSave');if(ws)ws.onclick=()=>{const n='위성지도_작업_'+stamp()+'.json';dl(new Blob([JSON.stringify({app:'위성지도',ver:1,saved:new Date().toISOString(),view:[M.lat,M.lng,M.z],items,fBox:S.fBox||null,outW:S.outW,outH:S.outH,fLock:S.fLock,sgTide:S.sgTide})],{type:'application/json'}),n);toast('작업 파일을 저장했어요 · '+n)};
+const wl=$('wkLoad'),wf=$('wkFile');if(wl&&wf){wl.onclick=()=>wf.click();wf.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.items))throw 0;if(items.length&&!confirm('지금 있는 표기·측정 '+items.length+'개를 지우고 파일 내용으로 바꿀까요?'))return;
+    items.splice(0,items.length,...d.items);msCur=null;msPend=null;if('fBox' in d)S.fBox=d.fBox;if(d.outW)S.outW=d.outW;if(d.outH)S.outH=d.outH;if(d.fLock!=null)S.fLock=d.fLock;if(d.sgTide!=null)S.sgTide=d.sgTide;
+    save();drawItems();try{msInfo()}catch(e){}if(Array.isArray(d.view))setView(d.view[0],d.view[1],d.view[2]);render();toast('작업 파일을 열었어요 · 표기·측정 '+items.length+'개')}catch(err){toast('작업 파일을 읽지 못했어요')}}}
+const pc=$('ptCsv');if(pc)pc.onclick=()=>{const ps=items.filter(i=>i.t==='pt');if(!ps.length){toast('지점(P1, P2…)이 없어요 · PO 명령이나 표기 → 지점으로 찍으세요');return}
+  const code=crsFor(M.lng),rows=[['이름','X','Y','경도','위도','좌표계']];ps.forEach(it=>{const q=tm(it.p[0],it.p[1],code);rows.push([it.text||'',q[0].toFixed(3),q[1].toFixed(3),it.p[1].toFixed(7),it.p[0].toFixed(7),CRSN(code)])});
+  dl(new Blob(['\ufeff'+rows.map(r=>r.map(v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\r\n')],{type:'text/csv'}),'지점좌표_'+stamp()+'.csv');toast('지점 '+ps.length+'개 좌표를 CSV로 받았어요')};
+})();
 /* ---------- 거리·반경 재기 (카카오맵 방식) ---------- */
 var msCur=null,msPend=null,msHover=null;
 const MSC='#db4040',MSB='#00a0e9';
