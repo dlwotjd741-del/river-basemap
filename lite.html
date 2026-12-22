@@ -102,6 +102,7 @@ body.sidehide .app{grid-template-columns:0px minmax(0,1fr)}body.sidehide .side{t
 body{display:flex;flex-direction:column}
 .app{flex:1;min-height:0;height:auto!important;position:relative;grid-template-columns:68px var(--pw,300px) minmax(0,1fr)!important;transition:grid-template-columns .36s cubic-bezier(.22,.9,.25,1)!important}
 .app.pdrag,.app.pdrag #pgrip{transition:none!important}
+.app{grid-template-rows:minmax(0,1fr)}.app>.side,.app>.mapwrap,.app>#rail{height:auto!important;max-height:none!important;min-height:0}
 .side{width:auto!important;transform:none!important;opacity:1!important;pointer-events:auto!important;overflow-x:hidden;padding:16px 18px 40px!important}
 .side>*{min-width:262px}
 .side>:not(section.act){display:none!important}
@@ -891,6 +892,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
     el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
   grip.addEventListener('pointerdown',drag);
   secs.forEach(x=>{const h=x.querySelector(':scope>h2');h.addEventListener('pointerdown',e=>{if(x===cur&&desk())drag(e)})});
+  const rbObs=new MutationObserver(()=>{if(desk()&&cur&&cur.classList.contains('fold'))cur.classList.remove('fold')});secs.forEach(x=>rbObs.observe(x,{attributes:true,attributeFilter:['class']}));
   /* 처음 상태 */
   let n0='';try{n0=localStorage.getItem('rbAct')||''}catch(e){}cur=byName(n0)||byName('전국하천유역')||secs[0];cur.classList.add('act');cur.classList.remove('fold');
   app.style.setProperty('--pw',(open?pw:0)+'px');upd();setTimeout(()=>render(),50);
