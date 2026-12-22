@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<meta name="build" content="2026-12-22-b1">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -231,6 +232,10 @@ body.cmdErase #map{cursor:pointer!important}
 .sgT{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px;font-variant-numeric:tabular-nums}.sgT th{text-align:left;color:#9aa4b2;font-weight:500;padding:3px 4px;border-bottom:1px solid rgba(255,255,255,.1)}.sgT td{padding:4px}.sgT tr[data-i]{cursor:pointer}.sgT tr[data-i]:hover td{background:rgba(255,255,255,.06)}.sgT tr.on td{color:#fff;font-weight:700}.sgT i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
 .sgSrc{font-size:11px;color:#7c8696;margin-top:6px;line-height:1.4}
 #sgPick.on{outline:2px solid #7fb8ff}
+
+/* batch1 */
+.sgTide{margin:4px 0 10px;padding:8px;border-radius:8px;background:rgba(255,255,255,.04);font-size:12px}.sgTide label{display:flex;align-items:center;gap:6px}.sgTide input{width:80px;padding:3px 6px}.sgTr{margin-top:6px;color:#c7d0db}.sgTr b{color:#ffd166;font-size:14px}.sgTn{margin-top:4px;color:#7c8696;font-size:11px}
+#newVer{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:5000;background:#1d4ed8;color:#fff;padding:8px 10px 8px 16px;border-radius:999px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.4);display:flex;align-items:center;gap:8px}#newVer button{background:#fff;color:#1d4ed8;border:0;border-radius:999px;padding:4px 12px;font-weight:700;cursor:pointer}#newVer .x{background:transparent;color:#fff;padding:4px 6px}
 </style>
 </head>
 <body>
@@ -427,7 +432,7 @@ const mapEl=$('map'),Wd=()=>mapEl.clientWidth,Hd=()=>mapEl.clientHeight;
 const TL=()=>{const c=merc(M.lat,M.lng,M.z);return[c[0]-Wd()/2,c[1]-Hd()/2]};
 const pt=(lat,lng)=>{const m=merc(lat,lng,M.z),t=TL();return[m[0]-t[0],m[1]-t[1]]};
 const toLL=(x,y)=>{const t=TL(),[a,b]=unmerc(t[0]+x,t[1]+y,M.z);return{getLat:()=>a,getLng:()=>b}};
-const dispV=()=>S.src==='vworld'||(S.src==='auto'&&M.z>=15);
+const dispV=()=>S.src!=='esri';
 const tileEls=new Map();let tOk=0,tErr=0;
 function drawTiles(){
   const t=TL(),z=M.z,n=2**z,useV=dispV(),A=useV?VW:ES,B=useV?ES:VW,want=new Set();
@@ -757,7 +762,8 @@ function buildDXF(){
   for(const f of thVis())if(f.pt){const q=P(f.c[0],f.c[1]);lay.add(f.L);E.push('0','CIRCLE','8',f.L,'10',f3(q[0]),'20',f3(q[1]),'30','0','40',f3(Math.max(1,4*mS)))}
   for(const f of thVis())if(!(window.__noBSN&&/^BSN_/.test(f.L)))for(const ring of f.parts)pl(f.L+(f.sub?'_'+f.sub:''),ring.map(c=>P(c[0],c[1])),f.poly);
   for(const l of thLabels(c=>pt(c[0],c[1]),[Wd(),Hd()],250))if(!(window.__noBSN&&/^BSN_/.test(l.L)))tx(l.L+'_TXT',sc(l.x,l.y),S.tfs*mS,l.t,-(l.a||0));
-  for(const it of items)if(it.t==='dist'||it.t==='circ'){const sh=msShapes(it);sh.lines.forEach((ln,i)=>pl('MEASURE',ln.map(c=>P(c[0],c[1])),!!sh.ring&&i===0));for(const l of sh.labels)tx('MEASURE_TXT',P(l.p[0],l.p[1]),Math.max(1,(l.tot?14:12)*mS),l.text)}
+  for(const it of items)if(it.t==='dist'||it.t==='circ'){const sh=msShapes(it);sh.lines.forEach((ln,i)=>pl(it.a?'MEASURE_AREA':'MEASURE',ln.map(c=>P(c[0],c[1])),!!sh.ring&&i===0));for(const l of sh.labels)tx(it.a?'MEASURE_AREA_TXT':'MEASURE_TXT',P(l.p[0],l.p[1]),Math.max(1,(l.tot?14:12)*mS),l.text)}
+  if(window.dxfExtra)for(const fn of window.dxfExtra)try{fn({pl,tx,P,sc,r,mS,code})}catch(e){console.warn('dxfExtra',e)}/* dxfHook */
   const H=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$INSUNITS','70','6','0','ENDSEC',
     '0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB',
     '0','TABLE','2','LAYER','70',String(lay.size)];
@@ -1237,10 +1243,15 @@ function show(){const el=$('sgRes');if(!el)return;if(!res){el.innerHTML='';retur
   el.innerHTML='<div class="sgCard"><div class="sgL">'+(si?'선택한 격자 ('+(si+1)+'번째로 가까움)':'가장 가까운 격자의 설계해면고')+'</div><div class="sgBig">'+b[3].toFixed(2)+'<small> m</small></div>'
    +'<div class="sgM">격자 '+b[0]+' · 거리 '+km(b[4])+'<br>경도 '+b[1].toFixed(5)+', 위도 '+b[2].toFixed(5)+'<br>'+CRSN(code)+' X '+xy[0].toFixed(2)+' · Y '+xy[1].toFixed(2)+'</div>'
    +'<table class="sgT"><tr><th>격자</th><th>해일고</th><th>거리</th></tr>'+res.b.map((d,i)=>'<tr data-i="'+i+'"'+(i===si?' class="on"':'')+'><td>'+d[0]+'</td><td><i style="background:'+col(d[3])+'"></i>'+d[3].toFixed(2)+' m</td><td>'+km(d[4])+'</td></tr>').join('')+'</table>'
-   +'<div class="flex"><button type="button" id="sgKeep">표기로 남기기</button><button type="button" id="sgClr">지우기</button></div></div>';
+   +'<div class="sgTide"><label>기준 조위 <input id="sgTide" type="number" step="0.01" placeholder="예: 1.65"> m</label><div class="sgTr">+ 해일고 '+b[3].toFixed(2)+' m = 설계고조위 <b id="sgTideOut">—</b></div><div class="sgTn">기준 조위(약최고고조위 등)를 넣으면 더해서 보여 줘요</div></div>'
+   +'<div class="flex"><button type="button" id="sgKeep">표기로 남기기</button><button type="button" id="sgCopy">표 복사</button><button type="button" id="sgClr">지우기</button></div></div>';
   el.querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=()=>{res.sel=+tr.dataset.i;const d=res.b[res.sel],q=pt(d[2],d[1]);if(q[0]<40||q[1]<40||q[0]>Wd()-40||q[1]>Hd()-40)setView(d[2],d[1],null);show();render()}/* sgSel */);
   $('sgKeep').onclick=()=>{items.push({t:'label',p:[b[2],b[1]],text:'해일고 '+b[3].toFixed(2)+'m'});save();drawItems();render();toast('격자 위치에 「해일고 '+b[3].toFixed(2)+'m」 글자를 남겼어요 (CAD로 내보내기에 포함)')};
-  $('sgClr').onclick=()=>{res=null;show();render()}}
+  $('sgClr').onclick=()=>{res=null;show();render()};
+  {const tI=$('sgTide'),tO=$('sgTideOut'),upd=()=>{const v=parseFloat(tI.value);tO.textContent=isFinite(v)?(v+b[3]).toFixed(2)+' m':'—'};tI.value=S.sgTide==null?'':S.sgTide;tI.oninput=()=>{S.sgTide=tI.value;save();upd()};upd();
+   $('sgKeep').onclick=()=>{const v=parseFloat(tI.value);items.push({t:'label',p:[b[2],b[1]],text:'해일고 '+b[3].toFixed(2)+'m'+(isFinite(v)?' · 설계고조위 '+(v+b[3]).toFixed(2)+'m':'')});save();drawItems();render();toast('격자 위치에 글자를 남겼어요 (CAD로 내보내기에 포함)')}}
+  $('sgCopy').onclick=()=>{const v=parseFloat($('sgTide').value),rows=[['격자','해일고(m)','거리(m)','X','Y','경도','위도'].concat(isFinite(v)?['설계고조위(m)']:[])];res.b.forEach(d=>{const c2=crsFor(d[1]),q=tm(d[2],d[1],c2);rows.push([d[0],d[3].toFixed(2),Math.round(d[4]*1000),q[0].toFixed(2),q[1].toFixed(2),d[1].toFixed(5),d[2].toFixed(5)].concat(isFinite(v)?[(v+d[3]).toFixed(2)]:[]))});
+    const s=rows.map(r=>r.join('\t')).join('\n');(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast('표를 복사했어요 · 엑셀에 붙여 넣으세요'),()=>window.prompt('복사해서 쓰세요',s))}}
 function sgSvg(){let h='';if(!D)return h;const W=Wd(),H=Hd(),sh=$('sgShow');
   if(sh&&sh.checked&&M.z>=7){const a=toLL(-40,-40),c=toLL(W+40,H+40),la0=c.getLat(),la1=a.getLat(),lo0=a.getLng(),lo1=c.getLng(),r=M.z>=12?5:M.z>=10?4:3;
     for(const d of D){if(d[2]<la0||d[2]>la1||d[1]<lo0||d[1]>lo1)continue;const q=pt(d[2],d[1]);h+='<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="'+r+'" fill="'+col(d[3])+'" stroke="#fff" stroke-width="1.2"/>';
@@ -1251,7 +1262,7 @@ function sgSvg(){let h='';if(!D)return h;const W=Wd(),H=Hd(),sh=$('sgShow');
      +'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="6" fill="#e11d48" stroke="#fff" stroke-width="2"/>'
      +'<g transform="translate('+(g[0]+14)+','+(g[1]-14)+')"><rect x="0" y="-15" width="'+(T.length*8+14)+'" height="22" rx="5" fill="'+c+'" stroke="#fff"/><text x="7" y="1" font-size="13" font-weight="800" fill="#fff">'+T+'</text></g>'}
   return h}
-const _rs=rvSvg;rvSvg=function(){return _rs()+sgSvg()};
+window.sgGet=()=>({D,res});const _rs=rvSvg;rvSvg=function(){return _rs()+sgSvg()};
 const sgOpen=()=>{const s=$('sgRes'),sec=s&&s.closest('section');return !!(sec&&sec.classList.contains('act')&&sec.getBoundingClientRect().width>50)};
 const _om=onMapClick;onMapClick=function(l){if(mode==='surge'||(!mode&&!fbMode&&sgOpen())){find(l.getLat(),l.getLng());return}_om(l)};/* sgAnyClick */
 hints.surge='해일고 메뉴가 열려 있으면 지도를 클릭할 때마다 찾아요 · 바다 가까운 지점을 클릭하면 가장 가까운 해일고 격자를 찾아요 · Esc 끝';
@@ -1262,7 +1273,7 @@ const _sm=setMode;setMode=function(m){_sm(m);const b=$('sgPick');if(b)b.classLis
 })();
 /* ---------- 부드러운 확대·축소 (smoothZoom) ---------- */
 (()=>{const _za=zoomAt,wrap=$('wrap');let anim=null,lastZ=0;const DUR=260,EASE='cubic-bezier(.22,.7,.3,1)';
-function finish(){if(!anim)return;clearTimeout(anim.t);mapEl.style.transition=mapEl.style.transform=mapEl.style.transformOrigin='';if(anim.g){anim.g.style.transition='none';anim.g.style.transform='scale('+anim.k+')'}const g=anim.g;anim=null;dropGhost(g)}
+function finish(){if(!anim)return;clearTimeout(anim.t);mapEl.style.transition=mapEl.style.transform=mapEl.style.transformOrigin='';if(anim.g){anim.g.style.transition='none';anim.g.style.transform=anim.gt||('scale('+anim.k+')')}const g=anim.g;anim=null;dropGhost(g)}
 function dropGhost(g){if(!g||!g.isConnected)return;const imgs=[...$('tiles').querySelectorAll('img')],t0=Date.now();
   const chk=()=>{if(!g.isConnected)return;const left=imgs.filter(i=>i.isConnected&&!i.complete).length;if(left&&Date.now()-t0<900){setTimeout(chk,60);return}
     g.style.transition='opacity .22s';g.style.opacity='0';setTimeout(()=>{g.remove();if(!wrap.querySelector('.zghost'))mapEl.classList.remove('zanim')},240)};chk()}
@@ -1277,6 +1288,16 @@ zoomAt=function(dz,x=Wd()/2,y=Hd()/2){const nz=Math.min(19,Math.max(5,M.z+dz));i
   mapEl.style.transition='none';mapEl.style.transformOrigin=o;mapEl.style.transform='scale('+(1/k)+')';void mapEl.offsetWidth;
   mapEl.style.transition=g.style.transition='transform '+DUR+'ms '+EASE;mapEl.style.transform='scale(1)';g.style.transform='scale('+k+')';
   anim={g,k,t:setTimeout(finish,DUR+20)}};
+window.animView=function(lat,lng,z){z=Math.min(19,Math.max(5,Math.round(z)));const dz=z-M.z;
+  if(Math.abs(dz)>5||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){setView(lat,lng,z);render();return}
+  finish();wrap.querySelectorAll('.zghost').forEach(g=>g.remove());lastZ=Date.now();
+  const k=2**dz,c=pt(lat,lng),tx=Wd()/2-c[0]*k,ty=Hd()/2-c[1]*k,gt='translate('+tx.toFixed(1)+'px,'+ty.toFixed(1)+'px) scale('+k+')',mr=mapEl.getBoundingClientRect(),wr=wrap.getBoundingClientRect();
+  const g=document.createElement('div');g.className='zghost';g.style.cssText='position:absolute;left:'+(mr.left-wr.left)+'px;top:'+(mr.top-wr.top)+'px;width:'+mr.width+'px;height:'+mr.height+'px;overflow:hidden;pointer-events:none;background:#1b2327;transform-origin:0 0';
+  ['tiles','shc'].forEach(id=>{const s=$(id);if(s){const cl=s.cloneNode(true);cl.removeAttribute('id');cl.style.position='absolute';cl.style.inset='0';g.appendChild(cl)}});
+  mapEl.before(g);mapEl.classList.add('zanim');setView(lat,lng,z);try{drawTiles();drawOverlay();updFrame()}catch(e){}
+  mapEl.style.transition='none';mapEl.style.transformOrigin='0 0';mapEl.style.transform='translate('+(-tx/k).toFixed(1)+'px,'+(-ty/k).toFixed(1)+'px) scale('+(1/k)+')';void mapEl.offsetWidth;
+  mapEl.style.transition=g.style.transition='transform 380ms '+EASE;mapEl.style.transform='translate(0px,0px) scale(1)';g.style.transform=gt;
+  anim={g,k,gt,t:setTimeout(finish,400)}};
 mapEl.addEventListener('wheel',e=>{if(Date.now()-lastZ<140&&Math.abs(e.deltaY)>=4){e.preventDefault();e.stopImmediatePropagation();return}finish()},{capture:true,passive:false});
 mapEl.addEventListener('pointerdown',finish,true);
 })();
@@ -1321,12 +1342,12 @@ function cmdPoint(s){let m,p=null;const code=crsFor(M.lng);
   place(p);return true}
 function allPts(){const out=[];const walk=v=>{if(Array.isArray(v)){if(v.length===2&&typeof v[0]==='number'&&typeof v[1]==='number'&&Math.abs(v[0])<90&&Math.abs(v[1])<=180)out.push(v);else v.forEach(walk)}else if(v&&typeof v==='object')Object.values(v).forEach(walk)};
   items.forEach(it=>{walk(it);if(it.t==='circ'){out.push(msDest(it.c,it.r,0),msDest(it.c,it.r,90),msDest(it.c,it.r,180),msDest(it.c,it.r,270))}});return out}
-function cmdZoom(s){if(s==='P'){const v=views.pop();if(v){setView(...v);render();save()}else toast('이전 화면이 없어요');return}
+function cmdZoom(s){if(s==='P'){const v=views.pop();if(v){animView(...v)}else toast('이전 화면이 없어요');return}
   if(s==='E'||s==='A'){const q=allPts();if(!q.length){toast('표기·측정이 없어서 범위를 못 잡아요');return}views.push([M.lat,M.lng,M.z]);
     let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;q.forEach(p=>{const m=merc(p[0],p[1],19);x0=Math.min(x0,m[0]);x1=Math.max(x1,m[0]);y0=Math.min(y0,m[1]);y1=Math.max(y1,m[1])});
     const f=Math.max((x1-x0)/Math.max(100,Wd()-140),(y1-y0)/Math.max(100,Hd()-140),1e-9),z=Math.max(5,Math.min(19,Math.floor(19-Math.log2(f))));
-    let la0=90,la1=-90,lo0=180,lo1=-180;q.forEach(p=>{la0=Math.min(la0,p[0]);la1=Math.max(la1,p[0]);lo0=Math.min(lo0,p[1]);lo1=Math.max(lo1,p[1])});setView((la0+la1)/2,(lo0+lo1)/2,z);render();save();return}
-  if(/^\d+$/.test(s)){views.push([M.lat,M.lng,M.z]);setView(M.lat,M.lng,+s);render();save();return}
+    let la0=90,la1=-90,lo0=180,lo1=-180;q.forEach(p=>{la0=Math.min(la0,p[0]);la1=Math.max(la1,p[0]);lo0=Math.min(lo0,p[1]);lo1=Math.max(lo1,p[1])});animView((la0+la1)/2,(lo0+lo1)/2,z);return}
+  if(/^\d+$/.test(s)){views.push([M.lat,M.lng,M.z]);animView(M.lat,M.lng,+s);return}
   toast('확대: E(범위) · P(이전) · 5~19(레벨)')}
 function cmdUndo(){if(typeof undoItems!=='undefined'&&undoItems){items.push(...undoItems);undoItems=null;save();drawItems();msInfo();render();toast('지운 표기를 되돌렸어요');return}
   if(mode==='dist'&&msCur&&items.includes(msCur)&&msCur.pts.length>1){msCur.pts.pop();save();drawItems();msInfo();msLive();return}
@@ -1364,7 +1385,7 @@ function show(){if(!bar){const xy=$('stXY');if(!xy)return;bar=document.createEle
   const r=bar.getBoundingClientRect();sug.style.display='block';sug.style.left=r.left+'px';sug.style.bottom=(innerHeight-r.top+6)+'px'}
 function run(s){s=s.trim().toUpperCase();if(!s)return;
   if(ask==='Z'){ask=null;cmdZoom(s);show();return}ask=null;
-  if(cmdErase&&(s==='A'||s==='ALL')){cmdErase=false;document.body.classList.remove('cmdErase');clearAll();show();return}
+  if(cmdErase&&(s==='A'||s==='ALL')){cmdErase=false;document.body.classList.remove('cmdErase');$('hint').textContent=hints[mode]||'';clearAll();show();return}
   if(/^[\d@.]/.test(s)&&cmdPoint(s)){show();return}
   let c=CMDS.find(c=>c[1].includes(s));if(!c){const m=CMDS.filter(c=>c[1].some(a=>a.startsWith(s)));if(m.length===1)c=m[0]}
   if(!c){toast('모르는 명령: '+s+' · ? 를 치면 목록이 나와요');show();return}
@@ -1378,7 +1399,7 @@ document.addEventListener('keydown',e=>{if(passing)return;let t=e.target;
   if(e.ctrlKey||e.metaKey||e.altKey){if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.code==='KeyZ'&&!(typeof undoItems!=='undefined'&&undoItems)){e.preventDefault();e.stopImmediatePropagation();cmdUndo()}return}
   const k=e.key,c=e.code,stop=()=>{e.preventDefault();e.stopImmediatePropagation()};
   if(ask==='?'&&c!=='Escape'){ask=null;show()}
-  if(c==='Escape'){buf='';ask=null;cmdErase=false;document.body.classList.remove('cmdErase');show();return}
+  if(c==='Escape'){buf='';ask=null;cmdErase=false;document.body.classList.remove('cmdErase');$('hint').textContent=hints[mode]||'';show();return}
   if(t&&t.tagName==='BUTTON'&&(c==='Space'||c==='Enter'||/^Key/.test(c)))t.blur();
   if(/^Key[A-Z]$/.test(c)){stop();buf+=c[3];show();return}
   if(k&&k.length===1&&(/[0-9.@<]/.test(k)&&(buf||mode||ask)||/[,\-]/.test(k)&&buf||k==='?'&&!buf)){stop();buf+=k;show();return}
@@ -1387,10 +1408,21 @@ document.addEventListener('keydown',e=>{if(passing)return;let t=e.target;
     if(buf){stop();const s=buf;buf='';run(s);return}
     if(ask){stop();ask=null;show();return}
     if(mode==='dist'&&msCur&&items.includes(msCur)){stop();msFinish();show();return}
-    if(cmdErase){stop();cmdErase=false;document.body.classList.remove('cmdErase');show();return}
+    if(cmdErase){stop();cmdErase=false;document.body.classList.remove('cmdErase');$('hint').textContent=hints[mode]||'';show();return}
     if(c!=='Space'&&last){stop();last[2]();show();return}}},true);
 setTimeout(show,80);
 })();
+/* ---------- 1차 추가: DXF 확장·해일고 DXF·새 버전 알림 (batch1) ---------- */
+window.dxfExtra=window.dxfExtra||[];
+try{Object.assign(ACI,{MEASURE_AREA:1,SURGE:5,SCALE:7,NORTH:7,GRID:8,PT_TABLE:7,PARCEL_SEL:6,DXFIN:8})}catch(e){}
+window.dxfExtra.push(({pl,tx,P,sc,r,mS})=>{const s=window.sgGet&&window.sgGet();if(!s||!s.D)return;const th=Math.max(0.3,(+S.tfs||12)*mS),a=sc(r.x,r.y),b=sc(r.x+r.w,r.y+r.h),x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);
+  const ring=(q,rad)=>{const o=[];for(let i=0;i<16;i++){const u=i/16*2*Math.PI;o.push([q[0]+rad*Math.cos(u),q[1]+rad*Math.sin(u)])}return o};
+  const sh=$('sgShow');if(sh&&sh.checked)for(const d of s.D){const q=P(d[2],d[1]);if(q[0]<x0||q[0]>x1||q[1]<y0||q[1]>y1)continue;pl('SURGE',ring(q,th*0.3),true);tx('SURGE_TXT',[q[0],q[1]+th*0.9],th*0.8,d[3].toFixed(2))}
+  if(s.res){const g=s.res.b[s.res.sel||0],q=P(g[2],g[1]),p=P(s.res.p[0],s.res.p[1]);pl('SURGE',ring(q,th*0.6),true);pl('SURGE',[p,q],false);tx('SURGE_TXT',[q[0],q[1]-th*1.5],th,'해일고 '+g[3].toFixed(2)+'m (격자 '+g[0]+')')}});
+(()=>{const mt=document.querySelector('meta[name="build"]'),cur=mt&&mt.content;if(!cur)return;let shown=false;
+  async function chk(){if(shown||!navigator.onLine)return;try{const u=location.href.split('#')[0],h=await fetch(u+(u.includes('?')?'&':'?')+'chk='+Date.now(),{cache:'no-store'}).then(r=>r.text()),m=h.match(/<meta name="build" content="([^"]+)"/);
+    if(m&&m[1]!==cur){shown=true;const b=document.createElement('div');b.id='newVer';b.innerHTML='새 버전이 나왔어요 <button type="button">새로고침</button><button type="button" class="x" title="닫기">✕</button>';document.body.appendChild(b);b.querySelector('button').onclick=()=>location.reload();b.querySelector('.x').onclick=()=>b.remove()}}catch(e){}}
+  setTimeout(chk,4000);setInterval(chk,600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})();
 /* ---------- 거리·반경 재기 (카카오맵 방식) ---------- */
 var msCur=null,msPend=null,msHover=null;
 const MSC='#db4040',MSB='#00a0e9';
@@ -1490,7 +1522,7 @@ async function renderHQ(baseOnly,pc){
   const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#1b2327';g.fillRect(0,0,W,H);
   const x0=Math.floor(ox/256),x1=Math.floor((ox+W-1)/256),y0=Math.floor(oy/256),y1=Math.floor((oy+H-1)/256),jobs=[];
   for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)jobs.push([x,y]);
-  let done=0,fail=0;const useV=S.src==='vworld'||(S.src==='auto'&&z>=15),A=useV?VW:ES,B=useV?ES:VW;
+  let done=0,fail=0;const useV=S.src!=='esri',A=useV?VW:ES,B=useV?ES:VW;
   for(let i=0;i<jobs.length;i+=24){
     await Promise.all(jobs.slice(i,i+24).map(async([x,y])=>{let im=await loadImg(A(z,x,y));if(!im)im=await loadImg(A(z,x,y)+'?r=1');
       if(im)g.drawImage(im,x*256-ox,y*256-oy,256,256);else fail++;done++}));
