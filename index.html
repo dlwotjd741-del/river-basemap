@@ -1232,20 +1232,20 @@ const dkm=(a,b,c,d)=>{const p=(c-a)*RD,q=(d-b)*RD,h=Math.sin(q/2)**2+Math.cos(b*
 const col=v=>{const t=Math.max(0,Math.min(1,(v-0.4)/2.5)),s=[[156,195,255],[10,92,255],[122,31,214],[230,38,31]],i=Math.min(2,Math.floor(t*3)),f=t*3-i;return'rgb('+s[i].map((x,k)=>Math.round(x+(s[i+1][k]-x)*f))+')'};
 const km=v=>v<1?(v*1000).toFixed(0)+' m':v.toFixed(2)+' km';
 function load(){if(D)return Promise.resolve(D);if(loading)return loading;loading=new Promise((ok,no)=>{const s=document.createElement('script');s.src='surge.js?v=1';s.onload=()=>{D=window.SURGE;ok(D)};s.onerror=()=>{loading=null;s.remove();no()};document.head.appendChild(s)});return loading}
-function find(lat,lng){load().then(()=>{const b=D.map(d=>[d[0],d[1],d[2],d[3],dkm(lng,lat,d[1],d[2])]).sort((a,c)=>a[4]-c[4]).slice(0,5);res={p:[lat,lng],b};show();render()}).catch(()=>toast('해일고 자료를 불러오지 못했어요'))}
-function show(){const el=$('sgRes');if(!el)return;if(!res){el.innerHTML='';return}const b=res.b[0],code=crsFor(b[1]),xy=tm(b[2],b[1],code);
-  el.innerHTML='<div class="sgCard"><div class="sgL">가장 가까운 격자의 설계해면고</div><div class="sgBig">'+b[3].toFixed(2)+'<small> m</small></div>'
+function find(lat,lng){load().then(()=>{const b=D.map(d=>[d[0],d[1],d[2],d[3],dkm(lng,lat,d[1],d[2])]).sort((a,c)=>a[4]-c[4]).slice(0,5);res={p:[lat,lng],b,sel:0};show();render()}).catch(()=>toast('해일고 자료를 불러오지 못했어요'))}
+function show(){const el=$('sgRes');if(!el)return;if(!res){el.innerHTML='';return}const si=res.sel||0,b=res.b[si],code=crsFor(b[1]),xy=tm(b[2],b[1],code);
+  el.innerHTML='<div class="sgCard"><div class="sgL">'+(si?'선택한 격자 ('+(si+1)+'번째로 가까움)':'가장 가까운 격자의 설계해면고')+'</div><div class="sgBig">'+b[3].toFixed(2)+'<small> m</small></div>'
    +'<div class="sgM">격자 '+b[0]+' · 거리 '+km(b[4])+'<br>경도 '+b[1].toFixed(5)+', 위도 '+b[2].toFixed(5)+'<br>'+CRSN(code)+' X '+xy[0].toFixed(2)+' · Y '+xy[1].toFixed(2)+'</div>'
-   +'<table class="sgT"><tr><th>격자</th><th>해일고</th><th>거리</th></tr>'+res.b.map((d,i)=>'<tr data-i="'+i+'"'+(i?'':' class="on"')+'><td>'+d[0]+'</td><td><i style="background:'+col(d[3])+'"></i>'+d[3].toFixed(2)+' m</td><td>'+km(d[4])+'</td></tr>').join('')+'</table>'
+   +'<table class="sgT"><tr><th>격자</th><th>해일고</th><th>거리</th></tr>'+res.b.map((d,i)=>'<tr data-i="'+i+'"'+(i===si?' class="on"':'')+'><td>'+d[0]+'</td><td><i style="background:'+col(d[3])+'"></i>'+d[3].toFixed(2)+' m</td><td>'+km(d[4])+'</td></tr>').join('')+'</table>'
    +'<div class="flex"><button type="button" id="sgKeep">표기로 남기기</button><button type="button" id="sgClr">지우기</button></div></div>';
-  el.querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=()=>{const d=res.b[+tr.dataset.i];setView(d[2],d[1],Math.max(M.z,15));render()});
+  el.querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=()=>{res.sel=+tr.dataset.i;const d=res.b[res.sel],q=pt(d[2],d[1]);if(q[0]<40||q[1]<40||q[0]>Wd()-40||q[1]>Hd()-40)setView(d[2],d[1],null);show();render()}/* sgSel */);
   $('sgKeep').onclick=()=>{items.push({t:'label',p:[b[2],b[1]],text:'해일고 '+b[3].toFixed(2)+'m'});save();drawItems();render();toast('격자 위치에 「해일고 '+b[3].toFixed(2)+'m」 글자를 남겼어요 (CAD로 내보내기에 포함)')};
   $('sgClr').onclick=()=>{res=null;show();render()}}
 function sgSvg(){let h='';if(!D)return h;const W=Wd(),H=Hd(),sh=$('sgShow');
   if(sh&&sh.checked&&M.z>=7){const a=toLL(-40,-40),c=toLL(W+40,H+40),la0=c.getLat(),la1=a.getLat(),lo0=a.getLng(),lo1=c.getLng(),r=M.z>=12?5:M.z>=10?4:3;
     for(const d of D){if(d[2]<la0||d[2]>la1||d[1]<lo0||d[1]>lo1)continue;const q=pt(d[2],d[1]);h+='<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="'+r+'" fill="'+col(d[3])+'" stroke="#fff" stroke-width="1.2"/>';
       if(M.z>=12)h+='<text x="'+(q[0]+7).toFixed(1)+'" y="'+(q[1]+4).toFixed(1)+'" font-size="11" font-weight="700" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">'+d[3].toFixed(2)+'</text>'}}
-  if(res){const p=pt(...res.p),b=res.b[0],g=pt(b[2],b[1]),c=col(b[3]),T=b[3].toFixed(2)+' m';
+  if(res){const p=pt(...res.p),b=res.b[res.sel||0],g=pt(b[2],b[1]),c=col(b[3]),T=b[3].toFixed(2)+' m';
     h+='<line x1="'+p[0]+'" y1="'+p[1]+'" x2="'+g[0]+'" y2="'+g[1]+'" stroke="#fff" stroke-width="2" stroke-dasharray="6 4"/>'
      +'<circle cx="'+g[0]+'" cy="'+g[1]+'" r="11" fill="none" stroke="'+c+'" stroke-width="3"/><circle cx="'+g[0]+'" cy="'+g[1]+'" r="4" fill="'+c+'" stroke="#fff" stroke-width="1.5"/>'
      +'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="6" fill="#e11d48" stroke="#fff" stroke-width="2"/>'
