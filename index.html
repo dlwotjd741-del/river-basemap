@@ -1115,7 +1115,7 @@ setTimeout(()=>{try{const wrap=$('wrap');if(!wrap||$('tbox'))return;
   RD.querySelector('.rm-c').onclick=()=>{closeRM();if(typeof fbMode!=='undefined'&&fbMode)fbSet(false);setMode('')};
   function openRM(x,y){rx=x;ry=y;x=Math.max(124,Math.min(innerWidth-124,x));y=Math.max(124,Math.min(innerHeight-124,y));RD.style.left=x+'px';RD.style.top=y+'px';
     RD.querySelectorAll('.rm-i').forEach(b=>{const k=b.dataset.k;b.classList.toggle('act',k===mode||(k==='fb'&&typeof fbMode!=='undefined'&&fbMode))});RD.querySelector('.rm-c').textContent='이동';
-    RD.classList.remove('on');void RD.offsetWidth;RD.classList.add('on');setTimeout(()=>{const f=RD.querySelector('.rm-i');if(f)f.focus({preventScroll:true})},60)}
+    RD.classList.remove('on');void RD.offsetWidth;RD.classList.add('on')}
   function closeRM(){RD.classList.remove('on')}
   document.addEventListener('pointerdown',e=>{if(RD.classList.contains('on')&&!e.target.closest('#rmenu')){closeRM()}},true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&RD.classList.contains('on'))closeRM()});
