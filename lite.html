@@ -887,7 +887,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
   const IC={'위치 찾기':P('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),'배경 영상':P('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 5 5 3-3 5 5"/>'),'지적도':P('<path d="M3 3h18v18H3zM3 12h18M12 3v18"/>'),'전국하천유역':P('<path d="M4 20c4-2 4-8 8-10s6-6 8-6"/><path d="M3 9c3 0 5 2 9 1"/>'),'소하천':P('<path d="M3 10c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/>'),'관측소':P('<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/>'),'유역 만들기':P('<path d="M12 3l8 6-3 11H7L4 9z"/>'),'연속주제도':P('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),'거리·반경 재기':P('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),'표기 추가':P('<path d="M4 20h16M6 16l10-10 2 2L8 18H6z"/>'),'출력':P('<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>'),_:P('<circle cx="12" cy="12" r="8"/>')};
   const LB={'위치 찾기':'위치','배경 영상':'영상','지적도':'지적','전국하천유역':'하천유역','소하천':'소하천','관측소':'관측소','유역 만들기':'유역생성','연속주제도':'주제도','거리·반경 재기':'측정','표기 추가':'표기','출력':'출력'};
   const secs=[...side.querySelectorAll('section')].filter(x=>x.parentNode===side&&x.querySelector(':scope>h2'));
-  const nameOf=x=>x.querySelector(':scope>h2').textContent.trim(),byName=n=>secs.find(x=>nameOf(x)===n);
+  const nameOf=x=>x.querySelector(':scope>h2').textContent.replace('ⓘ','').trim(),byName=n=>secs.find(x=>nameOf(x)===n);
   const desk=()=>matchMedia('(min-width:821px)').matches;
   /* 위·아래 줄 */
   const hd=document.createElement('header');hd.id='topbar';hd.innerHTML='<span class="tb-brand">위성지도</span><div class="tb-search"></div><button type="button" class="tb-save" id="tbSave">저장하기</button>';document.body.insertBefore(hd,app);
@@ -900,7 +900,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
   const tabs=document.createElement('div');tabs.id='ptabs';side.insertBefore(tabs,side.firstChild);
   const gDone=new Set();
   secs.forEach(x=>{if(x.style.display==='none')return;const n=nameOf(x),g=grpOf(n);if(g&&gDone.has(g[0]))return;const b=document.createElement('button');b.type='button';b.className='rb'+(n==='출력'?' rb-end':'');
-    if(g){gDone.add(g[0]);b._g=g;b.title=g[0]+' ('+g[1].join('·')+')';b.innerHTML=g[2]+'<span>'+g[0]+'</span>';b.onclick=()=>{if(cur&&grpOf(nameOf(cur))===g&&open)act(cur);else act(byName(lastIn[g[0]])||byName(g[1][0]))}}
+    if(g){gDone.add(g[0]);b._g=g;b.title=g[0]+' ('+g[1].join('·')+')';b.innerHTML=g[2]+'<span>'+g[0]+'</span>';b.onclick=()=>{if(cur&&grpOf(nameOf(cur))===g&&open)act(cur);else {const m=byName(lastIn[g[0]])||byName(g[1][0]);if(m)act(m)}}}
     else{b.title=n;b.innerHTML=(IC[n]||IC._)+'<span>'+(LB[n]||n)+'</span>';b.onclick=()=>act(x);x._rb=b}
     rail.appendChild(b)});
   function tabsDraw(){const g=cur&&grpOf(nameOf(cur));side.classList.toggle('grp',!!g);if(!g){tabs.style.display='none';tabs.innerHTML='';return}lastIn[g[0]]=nameOf(cur);try{localStorage.setItem('rbLast',JSON.stringify(lastIn))}catch(e){}
