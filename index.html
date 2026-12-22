@@ -221,6 +221,16 @@ body.cmdErase #map{cursor:pointer!important}
 
 /* noFlicker */
 #tiles{will-change:transform;backface-visibility:hidden}
+
+/* surgeFind */
+.sgChk{display:flex;align-items:center;gap:6px;margin:8px 0 4px;font-size:13px}
+.sgLeg{display:flex;align-items:center;gap:6px;font-size:11px;color:#9aa4b2;margin-bottom:8px}.sgLeg i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,rgb(156,195,255),rgb(10,92,255),rgb(122,31,214),rgb(230,38,31))}
+.sgCard{background:rgba(127,184,255,.07);border:1px solid rgba(127,184,255,.25);border-radius:10px;padding:12px;margin:6px 0}
+.sgL{font-size:12px;color:#9aa4b2}.sgBig{font-size:34px;font-weight:800;color:#7fb8ff;line-height:1.15;font-variant-numeric:tabular-nums}.sgBig small{font-size:15px;color:#9aa4b2}
+.sgM{font-size:12px;color:#c7d0db;line-height:1.6;margin:4px 0 8px;font-variant-numeric:tabular-nums}
+.sgT{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px;font-variant-numeric:tabular-nums}.sgT th{text-align:left;color:#9aa4b2;font-weight:500;padding:3px 4px;border-bottom:1px solid rgba(255,255,255,.1)}.sgT td{padding:4px}.sgT tr[data-i]{cursor:pointer}.sgT tr[data-i]:hover td{background:rgba(255,255,255,.06)}.sgT tr.on td{color:#fff;font-weight:700}.sgT i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.sgSrc{font-size:11px;color:#7c8696;margin-top:6px;line-height:1.4}
+#sgPick.on{outline:2px solid #7fb8ff}
 </style>
 </head>
 <body>
@@ -336,6 +346,15 @@ body.cmdErase #map{cursor:pointer!important}
     <label class="row">이름 크기<input type="range" min="8" max="24" data-k="tfs"></label>
   </section>
 
+  <section>
+    <h2>폭풍해일고</h2>
+    <div class="tg">50년 빈도 설계해면고 · 전 연안 2,002 격자</div>
+    <div class="flex"><button type="button" id="sgPick">지도에서 찍어 찾기</button><button type="button" id="sgCtr">화면 가운데로 찾기</button></div>
+    <label class="sgChk"><input type="checkbox" id="sgShow"> 격자점을 해일고 색으로 보기</label>
+    <div class="sgLeg"><span>0.4 m</span><i></i><span>2.9 m</span></div>
+    <div id="sgRes"></div>
+    <div class="sgSrc">출처: 해일피해예측 정밀격자 수치모델 구축 및 설계해면 추산 연구, 부록 1</div>
+  </section>
   <section>
     <h2>거리·반경 재기</h2>
     <style>.msbox{position:absolute;transform:translate(12px,-50%);background:#fff;color:#222;border:1.5px solid #db4040;border-radius:5px;padding:4px 8px;font:12px/1.45 "Noto Sans KR","Malgun Gothic",sans-serif;white-space:nowrap;pointer-events:auto;box-shadow:0 2px 6px rgba(0,0,0,.3);z-index:7}.msbox.msb{border-color:#00a0e9}.msbox b{color:#db4040;font-size:13px}.msbox.msb b{color:#00a0e9}.msbox .mss{color:#666;font-size:11px}.msx{border:0;background:none;color:#888;cursor:pointer;font-size:13px;min-height:0;padding:0 0 0 8px;line-height:1}.msx:hover{color:#db4040}.msv{position:absolute;transform:translate(-50%,-150%);background:#fff;color:#333;border:1px solid #999;border-radius:3px;padding:1px 5px;font:11px "Noto Sans KR","Malgun Gothic",sans-serif;white-space:nowrap;pointer-events:none}</style>
@@ -960,8 +979,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
 /* ---------- 레이아웃 B (다크 아이콘 레일) + 밀어서 접는 패널 ---------- */
 (()=>{const app=document.querySelector('.app'),side=document.querySelector('.side');if(!app||!side)return;
   const P=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
-  const IC={'위치 찾기':P('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),'배경 영상':P('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 5 5 3-3 5 5"/>'),'지적도':P('<path d="M3 3h18v18H3zM3 12h18M12 3v18"/>'),'전국하천유역':P('<path d="M4 20c4-2 4-8 8-10s6-6 8-6"/><path d="M3 9c3 0 5 2 9 1"/>'),'소하천':P('<path d="M3 10c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/>'),'관측소':P('<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/>'),'유역 만들기':P('<path d="M12 3l8 6-3 11H7L4 9z"/>'),'연속주제도':P('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),'거리·반경 재기':P('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),'표기 추가':P('<path d="M4 20h16M6 16l10-10 2 2L8 18H6z"/>'),'출력':P('<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>'),_:P('<circle cx="12" cy="12" r="8"/>')};
-  const LB={'위치 찾기':'위치','배경 영상':'영상','지적도':'지적','전국하천유역':'하천유역','소하천':'소하천','관측소':'관측소','유역 만들기':'유역생성','연속주제도':'주제도','거리·반경 재기':'측정','표기 추가':'표기','출력':'출력'};
+  const IC={'폭풍해일고':P('<path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M12 3v7M9 7l3 3 3-3"/>'),'위치 찾기':P('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),'배경 영상':P('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 5 5 3-3 5 5"/>'),'지적도':P('<path d="M3 3h18v18H3zM3 12h18M12 3v18"/>'),'전국하천유역':P('<path d="M4 20c4-2 4-8 8-10s6-6 8-6"/><path d="M3 9c3 0 5 2 9 1"/>'),'소하천':P('<path d="M3 10c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/>'),'관측소':P('<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/>'),'유역 만들기':P('<path d="M12 3l8 6-3 11H7L4 9z"/>'),'연속주제도':P('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),'거리·반경 재기':P('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),'표기 추가':P('<path d="M4 20h16M6 16l10-10 2 2L8 18H6z"/>'),'출력':P('<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>'),_:P('<circle cx="12" cy="12" r="8"/>')};
+  const LB={'폭풍해일고':'해일고','위치 찾기':'위치','배경 영상':'영상','지적도':'지적','전국하천유역':'하천유역','소하천':'소하천','관측소':'관측소','유역 만들기':'유역생성','연속주제도':'주제도','거리·반경 재기':'측정','표기 추가':'표기','출력':'출력'};
   const secs=[...side.querySelectorAll('section')].filter(x=>x.parentNode===side&&x.querySelector(':scope>h2'));
   const nameOf=x=>x.querySelector(':scope>h2').textContent.replace('ⓘ','').trim(),byName=n=>secs.find(x=>nameOf(x)===n);
   const desk=()=>matchMedia('(min-width:821px)').matches;
@@ -1207,6 +1226,39 @@ document.addEventListener('keydown',e=>{const t=e.target,typing=t&&(t.isContentE
   if(e.code==='Space'&&!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat){e.preventDefault();const n=items.length;if(!n&&!msCur&&!msPend){toast('지울 표기가 없어요');return}
     undoItems=JSON.parse(JSON.stringify(items));items.splice(0,items.length);msCur=null;msPend=null;msHover=null;save();drawItems();msInfo();msLive();render();toast('표기·거리·반경 '+n+'개를 모두 지웠어요 · Ctrl+Z로 되돌리기');return}
   if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z')&&!typing&&undoItems){e.preventDefault();items.push(...undoItems);undoItems=null;save();drawItems();msInfo();render();toast('지운 표기를 되돌렸어요')}});
+/* ---------- 폭풍해일고 찾기 (surgeFind) ---------- */
+(()=>{let D=null,res=null,loading=null;const RD=Math.PI/180;
+const dkm=(a,b,c,d)=>{const p=(c-a)*RD,q=(d-b)*RD,h=Math.sin(q/2)**2+Math.cos(b*RD)*Math.cos(d*RD)*Math.sin(p/2)**2;return 2*6371*Math.asin(Math.sqrt(h))};
+const col=v=>{const t=Math.max(0,Math.min(1,(v-0.4)/2.5)),s=[[156,195,255],[10,92,255],[122,31,214],[230,38,31]],i=Math.min(2,Math.floor(t*3)),f=t*3-i;return'rgb('+s[i].map((x,k)=>Math.round(x+(s[i+1][k]-x)*f))+')'};
+const km=v=>v<1?(v*1000).toFixed(0)+' m':v.toFixed(2)+' km';
+function load(){if(D)return Promise.resolve(D);if(loading)return loading;loading=new Promise((ok,no)=>{const s=document.createElement('script');s.src='surge.js?v=1';s.onload=()=>{D=window.SURGE;ok(D)};s.onerror=()=>{loading=null;s.remove();no()};document.head.appendChild(s)});return loading}
+function find(lat,lng){load().then(()=>{const b=D.map(d=>[d[0],d[1],d[2],d[3],dkm(lng,lat,d[1],d[2])]).sort((a,c)=>a[4]-c[4]).slice(0,5);res={p:[lat,lng],b};show();render()}).catch(()=>toast('해일고 자료를 불러오지 못했어요'))}
+function show(){const el=$('sgRes');if(!el)return;if(!res){el.innerHTML='';return}const b=res.b[0],code=crsFor(b[1]),xy=tm(b[2],b[1],code);
+  el.innerHTML='<div class="sgCard"><div class="sgL">가장 가까운 격자의 설계해면고</div><div class="sgBig">'+b[3].toFixed(2)+'<small> m</small></div>'
+   +'<div class="sgM">격자 '+b[0]+' · 거리 '+km(b[4])+'<br>경도 '+b[1].toFixed(5)+', 위도 '+b[2].toFixed(5)+'<br>'+CRSN(code)+' X '+xy[0].toFixed(2)+' · Y '+xy[1].toFixed(2)+'</div>'
+   +'<table class="sgT"><tr><th>격자</th><th>해일고</th><th>거리</th></tr>'+res.b.map((d,i)=>'<tr data-i="'+i+'"'+(i?'':' class="on"')+'><td>'+d[0]+'</td><td><i style="background:'+col(d[3])+'"></i>'+d[3].toFixed(2)+' m</td><td>'+km(d[4])+'</td></tr>').join('')+'</table>'
+   +'<div class="flex"><button type="button" id="sgKeep">표기로 남기기</button><button type="button" id="sgClr">지우기</button></div></div>';
+  el.querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=()=>{const d=res.b[+tr.dataset.i];setView(d[2],d[1],Math.max(M.z,15));render()});
+  $('sgKeep').onclick=()=>{items.push({t:'label',p:[b[2],b[1]],text:'해일고 '+b[3].toFixed(2)+'m'});save();drawItems();render();toast('격자 위치에 「해일고 '+b[3].toFixed(2)+'m」 글자를 남겼어요 (CAD로 내보내기에 포함)')};
+  $('sgClr').onclick=()=>{res=null;show();render()}}
+function sgSvg(){let h='';if(!D)return h;const W=Wd(),H=Hd(),sh=$('sgShow');
+  if(sh&&sh.checked&&M.z>=7){const a=toLL(-40,-40),c=toLL(W+40,H+40),la0=c.getLat(),la1=a.getLat(),lo0=a.getLng(),lo1=c.getLng(),r=M.z>=12?5:M.z>=10?4:3;
+    for(const d of D){if(d[2]<la0||d[2]>la1||d[1]<lo0||d[1]>lo1)continue;const q=pt(d[2],d[1]);h+='<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="'+r+'" fill="'+col(d[3])+'" stroke="#fff" stroke-width="1.2"/>';
+      if(M.z>=12)h+='<text x="'+(q[0]+7).toFixed(1)+'" y="'+(q[1]+4).toFixed(1)+'" font-size="11" font-weight="700" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">'+d[3].toFixed(2)+'</text>'}}
+  if(res){const p=pt(...res.p),b=res.b[0],g=pt(b[2],b[1]),c=col(b[3]),T=b[3].toFixed(2)+' m';
+    h+='<line x1="'+p[0]+'" y1="'+p[1]+'" x2="'+g[0]+'" y2="'+g[1]+'" stroke="#fff" stroke-width="2" stroke-dasharray="6 4"/>'
+     +'<circle cx="'+g[0]+'" cy="'+g[1]+'" r="11" fill="none" stroke="'+c+'" stroke-width="3"/><circle cx="'+g[0]+'" cy="'+g[1]+'" r="4" fill="'+c+'" stroke="#fff" stroke-width="1.5"/>'
+     +'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="6" fill="#e11d48" stroke="#fff" stroke-width="2"/>'
+     +'<g transform="translate('+(g[0]+14)+','+(g[1]-14)+')"><rect x="0" y="-15" width="'+(T.length*8+14)+'" height="22" rx="5" fill="'+c+'" stroke="#fff"/><text x="7" y="1" font-size="13" font-weight="800" fill="#fff">'+T+'</text></g>'}
+  return h}
+const _rs=rvSvg;rvSvg=function(){return _rs()+sgSvg()};
+const _om=onMapClick;onMapClick=function(l){if(mode==='surge'){find(l.getLat(),l.getLng());return}_om(l)};
+hints.surge='바다 가까운 지점을 클릭하면 가장 가까운 해일고 격자를 찾아요 · Esc 끝';
+const pk=$('sgPick');if(pk)pk.onclick=()=>setMode(mode==='surge'?'':'surge');
+const ct=$('sgCtr');if(ct)ct.onclick=()=>find(M.lat,M.lng);
+const sh=$('sgShow');if(sh){sh.checked=!!S.sgShow;sh.onchange=()=>{S.sgShow=sh.checked;save();if(sh.checked)load().then(render).catch(()=>toast('해일고 자료를 불러오지 못했어요'));else render()};if(sh.checked)load().then(render).catch(()=>{})}
+const _sm=setMode;setMode=function(m){_sm(m);const b=$('sgPick');if(b)b.classList.toggle('on',m==='surge')};
+})();
 /* ---------- 부드러운 확대·축소 (smoothZoom) ---------- */
 (()=>{const _za=zoomAt,wrap=$('wrap');let anim=null,lastZ=0;const DUR=260,EASE='cubic-bezier(.22,.7,.3,1)';
 function finish(){if(!anim)return;clearTimeout(anim.t);mapEl.style.transition=mapEl.style.transform=mapEl.style.transformOrigin='';if(anim.g){anim.g.style.transition='none';anim.g.style.transform='scale('+anim.k+')'}const g=anim.g;anim=null;dropGhost(g)}
@@ -1295,8 +1347,9 @@ const CMDS=[
  ['레이어',['LA','LAYER'],()=>{if(window.rbAct)window.rbAct('배경 영상')}],
  ['로드뷰',['RV'],()=>{const b=$('rvBtn');if(b)b.click()}],
  ['되돌리기',['U','UNDO'],()=>cmdUndo()],
+ ['폭풍해일고',['SG','SURGE'],()=>{if(window.rbAct)window.rbAct('폭풍해일고');setMode('surge')}],
  ['명령 목록',['?','HELP'],()=>{ask='?'}]];
-const NM={dist:'거리',circ:'반경',label:'글자',pt:'지점',arrow:'흐름방향',rv:'로드뷰'};
+const NM={surge:'해일고',dist:'거리',circ:'반경',label:'글자',pt:'지점',arrow:'흐름방향',rv:'로드뷰'};
 let bar=null,sug=null;
 function prompt(){if(ask==='Z')return '확대 [범위(E) / 이전(P) / 레벨 5~19]';if(ask==='?')return '명령 목록 · 아무 키나 누르면 닫혀요';if(cmdErase)return '지우기: 클릭 [전체(A)] · Enter 끝';
   if(mode==='dist')return (msAreaOn?'면적':'거리')+': 클릭 · X,Y · @거리<각도 · 숫자=커서 방향 거리 · Enter 끝 · U 한 점 취소';if(mode==='circ')return msPend?'반경: 숫자로 반지름 입력 또는 클릭':'반경: 중심을 클릭하거나 X,Y 입력';
