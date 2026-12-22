@@ -185,6 +185,19 @@ body.cap .frame .fh,body.cap .frame .fmove,body.cap .frame .fsz,body.shoot .fram
 #tbox label.row{display:flex;align-items:center;gap:8px;margin:0;font-size:12.5px}#tbox label.row input{flex:1}
 #tbox .items{max-height:140px;overflow:auto;margin:0}
 #tbox #msSt{font-size:11.5px;color:#8fa3a9}
+
+/* ---- 오른쪽 클릭 원형 메뉴 ---- */
+#rmenu{position:fixed;z-index:1600;width:0;height:0;pointer-events:none}
+#rmenu .rm-ring{position:absolute;left:-120px;top:-120px;width:240px;height:240px;border-radius:50%;background:rgba(12,19,22,.84);border:1px solid rgba(56,189,248,.35);box-shadow:0 14px 40px rgba(0,0,0,.5);transform:scale(.35);opacity:0;transition:transform .24s cubic-bezier(.2,1.25,.4,1),opacity .14s}
+#rmenu.on{pointer-events:auto}#rmenu.on .rm-ring{transform:scale(1);opacity:1}
+#rmenu .rm-c{position:absolute;left:-34px;top:-34px;width:68px;height:68px;min-height:0;padding:0;border-radius:50%;background:#16323d;color:#7dd3fc;border:1px solid #24505f;font:700 12px/1.2 "Noto Sans KR",sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;opacity:0;transform:scale(.4);transition:transform .22s cubic-bezier(.2,1.25,.4,1),opacity .14s;cursor:pointer;box-shadow:none}
+#rmenu.on .rm-c{opacity:1;transform:scale(1)}
+#rmenu .rm-i{position:absolute;left:-27px;top:-27px;width:54px;height:54px;min-height:0;border-radius:50%;border:1px solid #2b3a40;background:#111a1d;color:#e3eef1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 10px/1 "Noto Sans KR",sans-serif;padding:0;cursor:pointer;box-shadow:none;transform:translate(0,0) scale(.3);opacity:0;transition:transform .3s cubic-bezier(.2,1.3,.4,1),opacity .18s,background .12s,color .12s}
+#rmenu.on .rm-i{transform:translate(var(--x),var(--y)) scale(1);opacity:1}
+#rmenu .rm-i:hover,#rmenu .rm-i:focus-visible{background:#38bdf8;color:#04202c;border-color:#38bdf8;outline:none}
+#rmenu .rm-i.act{border-color:#38bdf8;color:#7dd3fc}
+#rmenu .rm-i svg{width:18px;height:18px}
+@media(prefers-reduced-motion:reduce){#rmenu .rm-ring,#rmenu .rm-c,#rmenu .rm-i{transition:none}}
 </style>
 </head>
 <body>
@@ -1086,7 +1099,28 @@ setTimeout(()=>{try{const wrap=$('wrap');if(!wrap||$('tbox'))return;
     const mv=ev=>place(l0+ev.clientX-x0,t0+ev.clientY-y0),up=()=>{hd.removeEventListener('pointermove',mv);hd.removeEventListener('pointerup',up);keep()};hd.addEventListener('pointermove',mv);hd.addEventListener('pointerup',up)});
   hd.addEventListener('dblclick',e=>{if(!e.target.closest('button')){tb.classList.toggle('tb-fold');keep()}});
   /* 지도에서 오른쪽 클릭 → 도구 상자 (거리 재는 중이면 그 측정만 끝냄) */
-  mapEl.addEventListener('contextmenu',e=>{if(e.defaultPrevented)return;e.preventDefault();openAt(e.clientX,e.clientY,false)});
+  /* 오른쪽 클릭 → 부채처럼 펼쳐지는 원형 메뉴 */
+  const RD=document.createElement('div');RD.id='rmenu';RD.setAttribute('role','menu');RD.setAttribute('aria-label','도구');RD.innerHTML='<div class="rm-ring"></div><button type="button" class="rm-c" title="이동(도구 끄기)">이동</button>';document.body.appendChild(RD);
+  const cs=q=>{const b=document.querySelector(q);if(b)b.click()};let rx=0,ry=0;
+  const RI=[['거리','dist','<path d="M4 18L11 7l9 11"/><circle cx="4" cy="18" r="1.5"/><circle cx="11" cy="7" r="1.5"/>',()=>cs('#msModes [data-m="dist"]')],
+    ['반경','circ','<circle cx="12" cy="12" r="8"/><path d="M12 12h8"/>',()=>cs('#msModes [data-m="circ"]')],
+    ['로드뷰','rv','<circle cx="12" cy="5" r="2.5"/><path d="M9 9.5h6l1 6h-2l-.7 6h-2.6l-.7-6H8z"/>',()=>cs('#rvBtn')],
+    ['글자','label','<path d="M5 6h14M12 6v13"/>',()=>cs('#modes [data-m="label"]')],
+    ['지점','pt','<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/>',()=>cs('#modes [data-m="pt"]')],
+    ['흐름','arrow','<path d="M4 12h14M13 6l6 6-6 6"/>',()=>cs('#modes [data-m="arrow"]')],
+    ['영역','fb','<rect x="4" y="5" width="16" height="14" stroke-dasharray="3 2.5"/>',()=>cs('#fbBtn')],
+    ['도구함','tb','<path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/>',()=>openAt(rx+20,ry-20,false)]];
+  RI.forEach((it,i)=>{const b=document.createElement('button');b.type='button';b.className='rm-i';b.setAttribute('role','menuitem');b.dataset.k=it[1];b.innerHTML=I(it[2])+'<span>'+it[0]+'</span>';const a=(-90+i*360/RI.length)*Math.PI/180;b.style.setProperty('--x',(Math.cos(a)*86).toFixed(1)+'px');b.style.setProperty('--y',(Math.sin(a)*86).toFixed(1)+'px');b.style.transitionDelay=(i*24)+'ms';
+    b.onclick=()=>{closeRM();it[3]()};b.onmouseenter=()=>{RD.querySelector('.rm-c').textContent=it[0]};b.onmouseleave=()=>{RD.querySelector('.rm-c').textContent='이동'};RD.appendChild(b)});
+  RD.querySelector('.rm-c').onclick=()=>{closeRM();if(typeof fbMode!=='undefined'&&fbMode)fbSet(false);setMode('')};
+  function openRM(x,y){rx=x;ry=y;x=Math.max(124,Math.min(innerWidth-124,x));y=Math.max(124,Math.min(innerHeight-124,y));RD.style.left=x+'px';RD.style.top=y+'px';
+    RD.querySelectorAll('.rm-i').forEach(b=>{const k=b.dataset.k;b.classList.toggle('act',k===mode||(k==='fb'&&typeof fbMode!=='undefined'&&fbMode))});RD.querySelector('.rm-c').textContent='이동';
+    RD.classList.remove('on');void RD.offsetWidth;RD.classList.add('on');setTimeout(()=>{const f=RD.querySelector('.rm-i');if(f)f.focus({preventScroll:true})},60)}
+  function closeRM(){RD.classList.remove('on')}
+  document.addEventListener('pointerdown',e=>{if(RD.classList.contains('on')&&!e.target.closest('#rmenu')){closeRM()}},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&RD.classList.contains('on'))closeRM()});
+  mapEl.addEventListener('contextmenu',e=>{if(e.defaultPrevented)return;e.preventDefault();openRM(e.clientX,e.clientY)});
+  RD.addEventListener('contextmenu',e=>{e.preventDefault();closeRM()});
   ['pointerdown','wheel','dblclick'].forEach(t=>tb.addEventListener(t,e=>e.stopPropagation()));
 }catch(e){console.warn('tbox',e)}},40);
 /* ---------- 로드뷰 (카카오) ---------- */
