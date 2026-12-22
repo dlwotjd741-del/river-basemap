@@ -1181,6 +1181,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('rvBox').classLis
 /* ---------- 표기(글자·지점) 하나씩 지우기: 더블클릭 (udelTip) ---------- */
 document.addEventListener('dblclick',e=>{const el=e.target.closest&&e.target.closest('#ovl .ulab,#ovl .upt');if(!el)return;e.preventDefault();e.stopPropagation();const i=+el.dataset.i,it=items[i];if(!it)return;items.splice(i,1);save();drawItems();toast((it.t==='pt'?'지점':'글자')+' 「'+(it.text||'')+'」을 지웠어요')},true);
 document.addEventListener('mouseover',e=>{const el=e.target.closest&&e.target.closest('#ovl .ulab,#ovl .upt');if(el&&!el.title)el.title='끌어서 옮기기 · 더블클릭하면 지워져요'});
+/* ---------- 스페이스바: 표기·측정 모두 지우기, Ctrl+Z: 되돌리기 (spaceClear) ---------- */
+var undoItems=null;
+document.addEventListener('keydown',e=>{const t=e.target,typing=t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName));
+  if(e.code==='Space'&&!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat){e.preventDefault();const n=items.length;if(!n&&!msCur&&!msPend){toast('지울 표기가 없어요');return}
+    undoItems=JSON.parse(JSON.stringify(items));items.splice(0,items.length);msCur=null;msPend=null;msHover=null;save();drawItems();msInfo();msLive();render();toast('표기·거리·반경 '+n+'개를 모두 지웠어요 · Ctrl+Z로 되돌리기');return}
+  if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z')&&!typing&&undoItems){e.preventDefault();items.push(...undoItems);undoItems=null;save();drawItems();msInfo();render();toast('지운 표기를 되돌렸어요')}});
 /* ---------- 거리·반경 재기 (카카오맵 방식) ---------- */
 var msCur=null,msPend=null,msHover=null;
 const MSC='#db4040',MSB='#00a0e9';
