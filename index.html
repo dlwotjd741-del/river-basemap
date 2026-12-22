@@ -137,7 +137,7 @@ body.cap .app{grid-template-columns:1fr!important}body.cap #rail,body.cap #topba
 .side section button{min-height:40px;padding:6px 10px;border-radius:8px;font-size:13px;font-weight:500;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}
 .side section button:hover{background:var(--acc2)}
 .side section button.ui-pri{background:#38bdf8;color:#04202c;border-color:#38bdf8;font-weight:700}
-.side section .brow{display:grid!important;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:6px}
+.side section .brow{display:grid!important;grid-template-columns:repeat(var(--n,2),minmax(min-content,1fr))!important;gap:6px!important}.side section .brow>button{text-overflow:clip}
 .side section input[type=text],.side section input[type=search],.side section input[type=number],.side section select{min-height:40px;border-radius:8px;border:1px solid var(--line);background:light-dark(#fff,#0f181b);color:var(--ink);padding:0 10px;font-size:13px}
 .side section label.row{display:flex;align-items:center;gap:10px;margin:0}
 .side .ui-lab{flex:0 0 78px!important;white-space:nowrap}
@@ -971,7 +971,7 @@ setTimeout(()=>{try{const side=document.querySelector('.side');if(!side)return;
   /* 위쪽 검색 버튼 → 아이콘 */
   const sb=document.querySelector('#topbar #sf button');if(sb){sb.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';sb.setAttribute('aria-label','검색');sb.title='검색'}
   /* 1. 버튼 줄 맞추기 */
-  side.querySelectorAll('section .flex, section .modes').forEach(r=>{const k=[...r.children].filter(c=>c.style.display!=='none'&&!c.hidden);if(k.length&&k.every(c=>c.tagName==='BUTTON')){r.classList.add('brow');r.style.setProperty('--n',k.length===4?2:Math.min(k.length,3));k.forEach(c=>{c.style.flex=''})}});
+  side.querySelectorAll('section .flex, section .modes').forEach(r=>{const k=[...r.children].filter(c=>c.style.display!=='none'&&!c.hidden);if(k.length&&k.every(c=>c.tagName==='BUTTON')){r.classList.add('brow');const tl=k.reduce((a,c)=>a+c.textContent.trim().length,0);r.style.setProperty('--n',k.length>=3&&tl>15?2:Math.min(k.length,3));k.forEach(c=>{c.style.flex=''})}});
   const PRI=['검색','출구 지점 찍기','DXF 받기','거리 재기','현재 화면 지적도 불러오기'];side.querySelectorAll('section button').forEach(b=>{if(PRI.includes(b.textContent.trim()))b.classList.add('ui-pri')});
   /* 2. 설명 글은 ⓘ 로 (결과가 나오면 다시 보임) */
   side.querySelectorAll('section .status').forEach(el=>{const t0=el.textContent.trim();if(t0.length<24||/⚠|참고/.test(t0))return;el._t0=t0;const sec=el.closest('section'),h=sec&&sec.querySelector(':scope>h2');if(h){let i=h.querySelector('.hinfo');if(!i){i=document.createElement('span');i.className='hinfo';i.textContent='ⓘ';h.appendChild(i)}i.title=(i.title?i.title+'\n':'')+t0}
