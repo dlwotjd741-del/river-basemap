@@ -623,7 +623,7 @@ const saveText=(txt,name,type,ok)=>saveBlob(new Blob([txt],{type}),name,ok);
 function buildDXF(){
   const r=frameRect(),c0=toLL(r.x+r.w/2,r.y+r.h/2),code=crsFor(c0.getLng()),P=(la,ln)=>tm(la,ln,code),mS=mpp(c0.getLat(),M.z),E=[],lay=new Set(),f3=v=>v.toFixed(3);
   const pl=(ly,pts,closed)=>{if(pts.length<2)return;lay.add(ly);E.push('0','POLYLINE','8',ly,'66','1','70',closed?'1':'0','10','0','20','0','30','0');for(const q of pts)E.push('0','VERTEX','8',ly,'10',f3(q[0]),'20',f3(q[1]),'30','0');E.push('0','SEQEND','8',ly)};
-  const tx=(ly,q,h,t,rot=0)=>{if(!t||!(h>0))return;lay.add(ly);E.push('0','TEXT','8',ly,'10',f3(q[0]),'20',f3(q[1]),'30','0','40',f3(h),'1',dxfStr(t),'50',rot.toFixed(2),'7','KOR','72','1','11',f3(q[0]),'21',f3(q[1]),'31','0','73','2')};
+  const tx=(ly,q,h,t,rot=0)=>{if(!t||!(h>0))return;lay.add(ly);E.push('0','TEXT','8',ly,'10',f3(q[0]),'20',f3(q[1]),'30','0','40',f3(h*(+S.fsc||100)/100),'1',dxfStr(t),'50',rot.toFixed(2),'7','KOR','72','1','11',f3(q[0]),'21',f3(q[1]),'31','0','73','2')};
   const sc=(x,y)=>{const l=toLL(x,y);return P(l.getLat(),l.getLng())};
 
   let n=0;
@@ -901,6 +901,19 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
   const stZ=()=>{const z=$('stZ');if(z)z.textContent='레벨 '+M.z+' · '+(mpp()<10?mpp().toFixed(2):mpp().toFixed(1))+' m/px'};
   mapEl.addEventListener('pointermove',e=>{if(!desk())return;const r=mapEl.getBoundingClientRect(),l=toLL(e.clientX-r.left,e.clientY-r.top),la=l.getLat(),lo=l.getLng(),code=crsFor(lo),p=tm(la,lo,code);$('stCrs').textContent='EPSG:'+code+' '+CRSN(code);$('stXY').textContent='X '+p[0].toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+'   Y '+p[1].toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+'   ·   '+la.toFixed(6)+', '+lo.toFixed(6);stZ()});
   setInterval(stZ,500);stZ();
+})();
+/* ---------- 출력 패널: CAD 내보내기만 (cadOnly) ---------- */
+(()=>{const sec=[...document.querySelectorAll('.side>section')].find(x=>{const h=x.querySelector(':scope>h2');return h&&h.textContent.trim()==='출력'});if(!sec)return;
+  const subs=[...sec.querySelectorAll(':scope>.sub')],sub=t=>subs.find(k=>k.textContent.trim().indexOf(t)===0);
+  const par=el=>el&&el.parentNode===sec?el:null,up=(el,f)=>{while(el&&el.parentNode!==sec)el=el.parentNode;return el};
+  const cadSub=sub('CAD'),crs=cadSub&&cadSub.nextElementSibling,btns=crs&&crs.nextElementSibling,dst=$('dst');
+  const fsc=up(sec.querySelector('[data-k="fsc"]')),outRow=up($('outW')),lvRow=up($('hqZ')),hqZi=$('hqZi'),locSub=sub('저장 위치'),fn=up($('fname')),dirRow=$('dirRow'),dirSt=$('dirSt');
+  const go=$('go'),goNote=go&&go.nextElementSibling,pre=$('presets'),size=$('size'),chk=sec.querySelector(':scope>.chk'),draw=up($('fbDraw'));
+  const mk=t=>{const d=document.createElement('div');d.className='sub';d.textContent=t;return d};
+  const order=[chk,draw,crs,btns,dst,mk('글자·사진'),fsc,outRow,lvRow,hqZi,locSub,fn,dirRow,dirSt].filter(Boolean);order.forEach(e=>sec.appendChild(e));
+  [go,goNote,pre,size,cadSub].forEach(e=>{if(e&&e.parentNode===sec){e.style.display='none';sec.appendChild(e)}});
+  if(fsc){const tn=[...fsc.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(tn)tn.textContent='글자 크기 ';else{const sp=fsc.querySelector('span');if(sp&&/글자/.test(sp.textContent))sp.textContent='글자 크기'}}
+  const tb=$('tbSave');if(tb)tb.textContent='CAD로 내보내기';
 })();
 /* ---------- 저장 영역을 드래그로 정하기 ---------- */
 var fbMode=false;
