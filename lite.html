@@ -162,7 +162,8 @@ body.cap .app{grid-template-columns:1fr!important}body.cap #rail,body.cap #topba
 body.cap .frame .fh,body.cap .frame .fmove,body.cap .frame .fsz,body.shoot .frame .fh,body.shoot .frame .fmove,body.shoot .frame .fsz{display:none!important}
 
 /* ---- 도구 상자 ---- */
-.zbtn .ztool,.zbtn .zsep{display:none!important}
+.zbtn .ztool,.zbtn .zsep,.zbtn #fbBtn,.zbtn #tbBtn{display:none!important}
+#ovl .ulab:hover,#ovl .upt:hover{outline:2px dashed rgba(56,189,248,.9);outline-offset:3px}
 #tbox{position:absolute;left:16px;top:16px;z-index:450;width:284px;background:rgba(17,26,29,.97);border:1px solid #26353b;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.5);color:#e3eef1;font-size:13px;transform-origin:top left;transition:opacity .18s ease,transform .24s cubic-bezier(.22,.9,.25,1)}
 #tbox.tb-hide{opacity:0;transform:scale(.9) translateY(-6px);pointer-events:none;visibility:hidden;transition:opacity .16s ease,transform .2s ease,visibility 0s .2s}
 #tbox .tbh{display:flex;align-items:center;gap:4px;height:40px;padding:0 6px 0 12px;cursor:move;user-select:none;font-weight:700;border-bottom:1px solid #22313a;touch-action:none;transition:border-color .2s}
@@ -451,7 +452,7 @@ function setView(lat,lng,z){M.lat=Math.max(-85,Math.min(85,lat));M.lng=wrapLng(l
 function zoomAt(dz,x=Wd()/2,y=Hd()/2){const nz=Math.min(19,Math.max(5,M.z+dz));if(nz===M.z)return;const l=toLL(x,y),c=merc(l.getLat(),l.getLng(),nz),[a,b]=unmerc(c[0]-(x-Wd()/2),c[1]-(y-Hd()/2),nz);setView(a,b,nz)}
 $('zin').onclick=()=>zoomAt(1);$('zout').onclick=()=>zoomAt(-1);
 mapEl.addEventListener('wheel',e=>{e.preventDefault();const r=mapEl.getBoundingClientRect();if(Math.abs(e.deltaY)<4)return;zoomAt(e.deltaY<0?1:-1,e.clientX-r.left,e.clientY-r.top)},{passive:false});
-mapEl.addEventListener('dblclick',e=>{const r=mapEl.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(mode==='dist'&&msCur&&items.includes(msCur)){msFinish();return}const h=msHit(x,y);if(h){items.splice(items.indexOf(h),1);if(h===msCur)msCur=null;save();drawItems();msInfo();msLive();toast('측정선을 지웠어요');return}if(mode==='dist'||mode==='circ')return;zoomAt(1,x,y)});
+mapEl.addEventListener('dblclick',e=>{const r=mapEl.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(mode==='dist'&&msCur&&items.includes(msCur)){msFinish();return}{const sd=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((x-a[0])*dx+(y-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(a[0]+t*dx-x,a[1]+t*dy-y)};const ah=items.find(it=>it.t==='arrow'&&sd(pt(...it.a),pt(...it.b))<10);if(ah){items.splice(items.indexOf(ah),1);save();drawItems();toast('흐름방향 화살표를 지웠어요');return}}const h=msHit(x,y);if(h){items.splice(items.indexOf(h),1);if(h===msCur)msCur=null;save();drawItems();msInfo();msLive();toast('측정선을 지웠어요');return}if(mode==='dist'||mode==='circ')return;zoomAt(1,x,y)});
 let drag=null;
 mapEl.addEventListener('pointerdown',e=>{stopGlide();if(e.target.closest('.ulab,.upt'))return;drag={x:e.clientX,y:e.clientY,c:merc(M.lat,M.lng,M.z),z:M.z,moved:false};mapEl.setPointerCapture(e.pointerId)});
 mapEl.addEventListener('pointermove',e=>{if(!drag)return;if(e.pointerType==='mouse'&&e.buttons===0){dragEnd();return}const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4){drag.moved=true;mapEl.classList.add('drag')}
@@ -1174,6 +1175,9 @@ function rvInfoUpd(){const el=$('rvInfo');if(!el)return;if(!rvPos){el.textConten
 $('rvFs').onclick=()=>{rvFull=!rvFull;try{localStorage.setItem('rvFull',rvFull?'1':'0')}catch(e){}rvLayout();setTimeout(()=>{rvFit();render()},80)};
 window.addEventListener('resize',()=>{if($('rvBox').classList.contains('on'))rvLayout()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('rvBox').classList.contains('on'))rvClose()});
+/* ---------- 표기(글자·지점) 하나씩 지우기: 더블클릭 (udelTip) ---------- */
+document.addEventListener('dblclick',e=>{const el=e.target.closest&&e.target.closest('#ovl .ulab,#ovl .upt');if(!el)return;e.preventDefault();e.stopPropagation();const i=+el.dataset.i,it=items[i];if(!it)return;items.splice(i,1);save();drawItems();toast((it.t==='pt'?'지점':'글자')+' 「'+(it.text||'')+'」을 지웠어요')},true);
+document.addEventListener('mouseover',e=>{const el=e.target.closest&&e.target.closest('#ovl .ulab,#ovl .upt');if(el&&!el.title)el.title='끌어서 옮기기 · 더블클릭하면 지워져요'});
 /* ---------- 거리·반경 재기 (카카오맵 방식) ---------- */
 var msCur=null,msPend=null,msHover=null;
 const MSC='#db4040',MSB='#00a0e9';
