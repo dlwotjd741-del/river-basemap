@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-22-b9">
+<meta name="build" content="2026-12-22-b10">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -1898,7 +1898,7 @@ function bfNest(tiles,nm){const P=[],T=[],seen=new Set(),rcs=new Set();for(const
     let bd=3e5;k=-1;P.forEach((p,ix)=>{if(p.rc!==t.rc||taken(ix))return;const d=dpoly(p,t.q);if(d<bd){bd=d;k=ix}});if(k>=0)mem.push(Object.assign({k},t))}
   const byRc={};P.forEach((p,ix)=>{if(taken(ix))return;const m=/^(\d{7})\D*?_?(\d{2,3})$/.exec(p.ln||'');if(m)(byRc[m[1]]=byRc[m[1]]||[]).push({ix,s:m[2]})});
   for(const rc in byRc){const L=byRc[rc],sA=(()=>{const v3=L.filter(o=>o.s.length===3&&+o.s>0);return v3.length>0&&v3.filter(o=>+o.s%10===0).length>=v3.length*0.5})()||/* nestSeq */mem.some(m=>m.rc===rc&&m.tr===0&&m.i>0);
-    for(const o of L){const v=+o.s,a3=sA&&o.s.length===3,i=a3?Math.floor(v/10):v,tr=a3?v%10:0,p=P[o.ix];let cx=0,cy=0;for(const c of p){cx+=c[0];cy+=c[1]}mem.push({k:o.ix,code:rc+'_'+String(i).padStart(2,'0')+tr,rc,i,tr,q:[cx/p.length,cy/p.length],h:null,pr:2})}}/* nestFix */
+    for(const o of L){const v=+o.s,a3=sA&&o.s.length===3,i=a3?Math.floor(v/10):v,tr=a3?v%10:0,p=P[o.ix];let cx=0,cy=0;for(const c of p){cx+=c[0];cy+=c[1]}mem.push({k:o.ix,code:rc+'_'+(a3?String(i).padStart(2,'0')+tr:o.s.padStart(3,'0')),/* nestNum */rc,i,tr,q:[cx/p.length,cy/p.length],h:null,pr:2})}}/* nestFix */
   const sa=r=>{let s=0;for(let i=0;i<r.length-1;i++)s+=r[i][0]*r[i+1][1]-r[i+1][0]*r[i][1];return s/2};
   const out=[];const mk=(ms,own,kind)=>{if(ms.length<2)return;const Asum=ms.reduce((s,m)=>s+Math.abs(sa(P[m.k])),0);let rings=bfUnion(ms.map(m=>P[m.k])).filter(r=>Math.abs(sa(r))>Asum*0.01);if(!rings.length)rings=ms.map(m=>P[m.k]);out.push({code:own.code,kind,rings,A:Asum/1e12,q:own.q,h:own.h,n:ms.length})};
   for(const rc of [...new Set(mem.map(m=>m.rc))]){const M=mem.filter(m=>m.rc===rc);{const M0=M.filter(m=>m.tr===0).sort((a,b)=>a.i-b.i);if(M.length>=2&&M0.length){const base=P[M0[0].k],ab=Math.abs(sa(base)),oth=M.filter(m=>m!==M0[0]),cen=p=>{let x=0,y=0;for(const c of p){x+=c[0];y+=c[1]}return[x/p.length,y/p.length]},ins=oth.filter(m=>pip(base,cen(P[m.k]))).length,tot=oth.reduce((v,m)=>v+Math.abs(sa(P[m.k])),0);
