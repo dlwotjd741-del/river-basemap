@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-22-b4">
+<meta name="build" content="2026-12-22-b5">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -1888,14 +1888,21 @@ function bfUnion(polys){const E=new Map();const K=p=>p[0]+','+p[1];
   const used=new Set(),rings=[];for(const e0 of E.values()){if(used.has(e0))continue;const r=[e0.a];let e=e0,g=0;while(e&&!used.has(e)&&g++<2e6){used.add(e);r.push(e.b);e=(nx.get(K(e.b))||[]).find(x=>!used.has(x))}if(r.length>3&&K(r[0])===K(r[r.length-1]))rings.push(r)}
   return rings}
 function bfNest(tiles,nm){const P=[],T=[],seen=new Set();
-  for(const t of tiles){for(const f of t.f){if(f[0]!=='S'||bsnKey(f[1])!==nm)continue;const e=f[4],key=e[0]+','+e[1]+','+e.length;if(seen.has(key))continue;seen.add(key);let x=e[0],y=e[1];const p=[[x,y]];for(let i=2;i<e.length;i+=2){x+=e[i];y+=e[i+1];p.push([x,y])}if(p.length<3)continue;if(p[0][0]!==p[p.length-1][0]||p[0][1]!==p[p.length-1][1])p.push(p[0]);p.rc=t.L[f[2]].slice(0,7);P.push(p)}
+  for(const t of tiles){for(const f of t.f){if(f[0]!=='S'||bsnKey(f[1])!==nm)continue;const e=f[4],key=e[0]+','+e[1]+','+e.length;if(seen.has(key))continue;seen.add(key);let x=e[0],y=e[1];const p=[[x,y]];for(let i=2;i<e.length;i+=2){x+=e[i];y+=e[i+1];p.push([x,y])}if(p.length<3)continue;if(p[0][0]!==p[p.length-1][0]||p[0][1]!==p[p.length-1][1])p.push(p[0]);p.ln=t.L[f[2]];p.rc=p.ln.slice(0,7);P.push(p)}
     for(const tx of t.t){const ln=t.L[tx[0]];if(!ln.includes(nm))continue;const pr=/소유역/.test(ln)?0:/산정지점|지점번호/.test(ln)?1:-1;if(pr<0)continue;const m=/^(\d{7})_(\d{2})(\d)$/.exec(String(tx[5]));if(!m)continue;const q=(tx[6]&&tx[7]!=null)?[tx[7],tx[8]]:[tx[1],tx[2]];T.push({code:String(tx[5]),rc:m[1],i:+m[2],tr:+m[3],q,h:tx[3],pr})}}
   T.sort((a,b)=>a.pr-b.pr);
   const pip=(p,q)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>q[1])!==(b[1]>q[1])&&q[0]<(b[0]-a[0])*(q[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
-  const mem=[];for(const t of T){if(mem.some(m=>m.code===t.code))continue;const k=P.findIndex((p,ix)=>p.rc===t.rc&&!mem.some(m=>m.k===ix)&&pip(p,t.q));if(k>=0)mem.push(Object.assign({k},t))}
+  const mem=[],taken=ix=>mem.some(m=>m.k===ix),un=[];for(const t of T){if(mem.some(m=>m.code===t.code))continue;const k=P.findIndex((p,ix)=>p.rc===t.rc&&!taken(ix)&&pip(p,t.q));if(k>=0)mem.push(Object.assign({k},t));else un.push(t)}
+  const dseg=(q,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let u=L?((q[0]-a[0])*dx+(q[1]-a[1])*dy)/L:0;u=Math.max(0,Math.min(1,u));return Math.hypot(a[0]+u*dx-q[0],a[1]+u*dy-q[1])},dpoly=(p,q)=>{let d=Infinity;for(let i=1;i<p.length;i++)d=Math.min(d,dseg(q,p[i-1],p[i]));return d};
+  for(const t of un){if(mem.some(m=>m.code===t.code))continue;let k=P.findIndex((p,ix)=>!taken(ix)&&pip(p,t.q));if(k>=0){const rc=P[k].rc;if(!mem.some(m=>m.code===rc+t.code.slice(7)))mem.push(Object.assign({},t,{k,rc,code:rc+t.code.slice(7)}));continue}
+    let bd=3e5;k=-1;P.forEach((p,ix)=>{if(p.rc!==t.rc||taken(ix))return;const d=dpoly(p,t.q);if(d<bd){bd=d;k=ix}});if(k>=0)mem.push(Object.assign({k},t))}
+  const byRc={};P.forEach((p,ix)=>{if(taken(ix))return;const m=/^(\d{7})\D*?_?(\d{2,3})$/.exec(p.ln||'');if(m)(byRc[m[1]]=byRc[m[1]]||[]).push({ix,s:m[2]})});
+  for(const rc in byRc){const L=byRc[rc],sA=L.some(o=>o.s.length===3&&+o.s>0&&+o.s%10===0)||mem.some(m=>m.rc===rc&&m.tr===0&&m.i>0);
+    for(const o of L){const v=+o.s,a3=sA&&o.s.length===3,i=a3?Math.floor(v/10):v,tr=a3?v%10:0,p=P[o.ix];let cx=0,cy=0;for(const c of p){cx+=c[0];cy+=c[1]}mem.push({k:o.ix,code:rc+'_'+String(i).padStart(2,'0')+tr,rc,i,tr,q:[cx/p.length,cy/p.length],h:null,pr:2})}}/* nestFix */
   const sa=r=>{let s=0;for(let i=0;i<r.length-1;i++)s+=r[i][0]*r[i+1][1]-r[i+1][0]*r[i][1];return s/2};
   const out=[];const mk=(ms,own,kind)=>{if(ms.length<2)return;const Asum=ms.reduce((s,m)=>s+Math.abs(sa(P[m.k])),0);const rings=bfUnion(ms.map(m=>P[m.k])).filter(r=>sa(r)>Asum*0.01);if(!rings.length)return;out.push({code:own.code,kind,rings,A:Asum/1e12,q:own.q,h:own.h,n:ms.length})};
-  for(const rc of [...new Set(mem.map(m=>m.rc))]){const M=mem.filter(m=>m.rc===rc);const mains=[...new Set(M.filter(m=>m.tr===0).map(m=>m.i))].sort((a,b)=>a-b);
+  for(const rc of [...new Set(mem.map(m=>m.rc))]){const M=mem.filter(m=>m.rc===rc);{const M0=M.filter(m=>m.tr===0).sort((a,b)=>a.i-b.i);if(M.length>=3&&M0.length){const base=P[M0[0].k],ab=Math.abs(sa(base)),oth=M.filter(m=>m!==M0[0]),cen=p=>{let x=0,y=0;for(const c of p){x+=c[0];y+=c[1]}return[x/p.length,y/p.length]},ins=oth.filter(m=>pip(base,cen(P[m.k]))).length,tot=oth.reduce((v,m)=>v+Math.abs(sa(P[m.k])),0);
+      if(ins>=oth.length*0.8&&tot>ab*1.5){for(const m of M){const hasT=M.some(x=>x.i===m.i&&x.tr>0);out.push({code:m.code,kind:m.tr>0?'후':hasT?'전':'',rings:[P[m.k]],A:Math.abs(sa(P[m.k]))/1e12,q:m.q,h:m.h,n:1})}continue}}}/* nestCum */const mains=[...new Set(M.filter(m=>m.tr===0).map(m=>m.i))].sort((a,b)=>a-b);
     for(const i of mains){const own=M.find(m=>m.i===i&&m.tr===0),all=M.filter(m=>m.i>=i),trib=M.filter(m=>m.i===i&&m.tr>0);
       if(trib.length){mk(all.filter(m=>!trib.includes(m)),own,'전');mk(all,own,'후')}else mk(all,own,'')}}
   return out}
