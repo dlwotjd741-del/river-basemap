@@ -1220,7 +1220,7 @@ zoomAt=function(dz,x=Wd()/2,y=Hd()/2){const nz=Math.min(19,Math.max(5,M.z+dz));i
   const g=document.createElement('div');g.className='zghost';g.style.cssText='position:absolute;left:'+(mr.left-wr.left)+'px;top:'+(mr.top-wr.top)+'px;width:'+mr.width+'px;height:'+mr.height+'px;overflow:hidden;pointer-events:none;background:#1b2327;transform-origin:'+o;
   ['tiles','shc'].forEach(id=>{const s=$(id);if(s){const c=s.cloneNode(true);c.removeAttribute('id');c.style.position='absolute';c.style.inset='0';g.appendChild(c)}});
   mapEl.before(g);mapEl.classList.add('zanim');
-  _za(dz,x,y);
+  _za(dz,x,y);try{drawTiles();drawOverlay();updFrame()}catch(e){}/* zoomSync */
   mapEl.style.transition='none';mapEl.style.transformOrigin=o;mapEl.style.transform='scale('+(1/k)+')';void mapEl.offsetWidth;
   mapEl.style.transition=g.style.transition='transform '+DUR+'ms '+EASE;mapEl.style.transform='scale(1)';g.style.transform='scale('+k+')';
   anim={g,k,t:setTimeout(finish,DUR+20)}};
