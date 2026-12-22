@@ -869,7 +869,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
   const rail=document.createElement('nav');rail.id='rail';rail.setAttribute('aria-label','도구');app.insertBefore(rail,side);
   secs.forEach(x=>{if(x.style.display==='none')return;const n=nameOf(x),b=document.createElement('button');b.type='button';b.className='rb'+(n==='출력'?' rb-end':'');b.title=n;b.innerHTML=(IC[n]||IC._)+'<span>'+(LB[n]||n)+'</span>';b.onclick=()=>act(x);x._rb=b;rail.appendChild(b)});
   const grip=document.createElement('div');grip.id='pgrip';grip.title='끌어서 패널 접기·펴기 (클릭: 접기/펴기)';app.appendChild(grip);
-  let cur=null,open=true,pw=300;try{pw=Math.max(240,Math.min(520,+localStorage.getItem('rbPw')||300));open=localStorage.getItem('rbOpen')!=='0'}catch(e){}
+  let cur=null,open=true,pw=300;try{pw=Math.max(300,Math.min(520,+localStorage.getItem('rbPw')||300));open=localStorage.getItem('rbOpen')!=='0'}catch(e){}
   const keep=()=>{try{localStorage.setItem('rbPw',pw);localStorage.setItem('rbOpen',open?'1':'0');localStorage.setItem('rbAct',cur?nameOf(cur):'')}catch(e){}};
   const kick=ms=>{const t0=performance.now();const f=()=>{render();if(performance.now()-t0<ms)requestAnimationFrame(f)};f()};
   const setW=(w,anim)=>{app.classList.toggle('pdrag',!anim);app.style.setProperty('--pw',Math.round(w)+'px');kick(anim?450:0)};
@@ -886,7 +886,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
     const up=ev=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);app.classList.remove('pdrag');
       if(!moved){if(el===grip){open=!open;if(open&&!cur){const d=byName('전국하천유역')||secs[0];cur=d;d.classList.add('act');d.classList.remove('fold')}setW(open?pw:0,true);upd();keep()}else setW(open?pw:0,true);return}
       const a=trail[0],b=trail[trail.length-1],v=(b[1]-a[1])/Math.max(1,b[0]-a[0]);
-      if(v<-0.45||w<150)open=false;else{open=true;if(v>0.45&&w<240)pw=Math.max(pw,260);else pw=Math.max(240,Math.round(w))}
+      if(v<-0.45||w<150)open=false;else{open=true;if(v>0.45&&w<240)pw=Math.max(pw,300);else pw=Math.max(300,Math.round(w))}
       if(open&&!cur){const d=byName('전국하천유역')||secs[0];cur=d;d.classList.add('act');d.classList.remove('fold')}
       setW(open?pw:0,true);upd();keep()};
     el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
