@@ -146,6 +146,19 @@ body.cap .app{grid-template-columns:1fr!important}body.cap #rail,body.cap #topba
 .side .grp>.sub::after{content:'▾';margin-left:auto;color:var(--mute);font-size:11px}.side .grp.gfold>.sub::after{content:'▸'}
 .side .grp.gfold>:not(.sub){display:none!important}
 }
+
+/* ---- 저장 영역 CAD식 조절 ---- */
+.frame .fh{position:absolute;width:12px;height:12px;background:#fff;border:2px solid #38bdf8;border-radius:2px;pointer-events:auto;z-index:3;touch-action:none}
+.frame .fh-nw{left:-7px;top:-7px;cursor:nwse-resize}.frame .fh-n{left:50%;top:-7px;margin-left:-6px;cursor:ns-resize}.frame .fh-ne{right:-7px;top:-7px;cursor:nesw-resize}.frame .fh-e{right:-7px;top:50%;margin-top:-6px;cursor:ew-resize}
+.frame .fh-se{right:-7px;bottom:-7px;cursor:nwse-resize}.frame .fh-s{left:50%;bottom:-7px;margin-left:-6px;cursor:ns-resize}.frame .fh-sw{left:-7px;bottom:-7px;cursor:nesw-resize}.frame .fh-w{left:-7px;top:50%;margin-top:-6px;cursor:ew-resize}
+.frame.flock .fh{display:none}
+.frame .fmove{position:absolute;left:-2px;top:-34px;height:28px;padding:0 9px;display:flex;align-items:center;gap:5px;border-radius:6px;background:#38bdf8;color:#04202c;font:700 12px "Noto Sans KR",sans-serif;pointer-events:auto;cursor:move;white-space:nowrap;touch-action:none;user-select:none}
+.frame .fsz{position:absolute;right:-2px;bottom:-42px;display:flex;align-items:center;gap:4px;padding:3px 4px 3px 8px;border-radius:8px;background:rgba(11,16,18,.94);border:1px solid #2b3a40;pointer-events:auto;color:#cfe3e8;font:500 12px "JetBrains Mono",ui-monospace,monospace;white-space:nowrap}
+.frame .fsz input{width:80px;height:28px;min-height:0;border:1px solid #33444a;border-radius:6px;background:#0f181b;color:#e6edef;text-align:right;padding:0 6px;font:inherit}
+.frame .fsz button{width:30px;height:28px;min-height:0;padding:0;border:0;border-radius:6px;background:none;color:#cfe3e8;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.frame .fsz button.on{background:#38bdf8;color:#04202c}
+.ftip{position:fixed;z-index:2000;pointer-events:none;padding:4px 8px;border-radius:6px;background:#0b1012;color:#e6edef;border:1px solid #38bdf8;font:500 12px "JetBrains Mono",ui-monospace,monospace;white-space:nowrap;display:none}
+body.cap .frame .fh,body.cap .frame .fmove,body.cap .frame .fsz,body.shoot .frame .fh,body.shoot .frame .fmove,body.shoot .frame .fsz{display:none!important}
 </style>
 </head>
 <body>
@@ -958,14 +971,48 @@ window.frameBox=function(){const b=S.fBox;if(!b)return null;const R=(+S.outW||60
 function fbSet(on){fbMode=on;const b=$('fbBtn');if(b)b.classList.toggle('on',on);mapEl.style.cursor=on||mode?'crosshair':'';$('hint').textContent=on?'지도를 끌어서 저장할 영역을 그리세요 · Esc 취소':(hints[mode]||'')}
 {const zb=document.querySelector('.zbtn');if(zb){const b=document.createElement('button');b.id='fbBtn';b.type='button';b.title='저장 영역 그리기';b.setAttribute('aria-label','저장 영역 그리기');b.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.5" aria-hidden="true"><rect x="4" y="5" width="16" height="14"/></svg>';b.onclick=()=>{if(mode)setMode('');fbSet(!fbMode)};zb.appendChild(b)}
   const fo=document.querySelector('[data-k="fOn"]'),host=fo&&(fo.closest('.chk')||fo.closest('label'));if(host){const d=document.createElement('div');d.className='flex';d.style.cssText='display:flex;gap:6px;margin-top:6px';d.innerHTML='<button type="button" id="fbDraw" style="flex:2">드래그로 영역 정하기</button><button type="button" id="fbReset" style="flex:1">가운데로</button>';host.after(d);$('fbDraw').onclick=()=>{if(mode)setMode('');fbSet(true)};$('fbReset').onclick=()=>{S.fBox=null;save();updFrame();toast('저장 영역을 화면 가운데로 돌렸어요')}}}
-$('wrap').addEventListener('pointerdown',e=>{if(!fbMode||e.button!==0)return;if(e.target.closest('button,.zbtn,#rvBox,.msbox'))return;e.preventDefault();e.stopPropagation();
+$('wrap').addEventListener('pointerdown',e=>{if(!fbMode||e.button!==0)return;if(e.target.closest('button,.zbtn,#rvBox,.msbox,.fsz,.fh,.fmove'))return;e.preventDefault();e.stopPropagation();if(S.fLock&&window.fPlace){window.fPlace(e);fbSet(false);return}
   const r=mapEl.getBoundingClientRect(),x0=e.clientX-r.left,y0=e.clientY-r.top,box=document.createElement('div');box.className='fbdraw';Object.assign(box.style,{left:x0+'px',top:y0+'px',width:'0px',height:'0px'});$('wrap').appendChild(box);
-  const mv=ev=>{const x=ev.clientX-r.left,y=ev.clientY-r.top;Object.assign(box.style,{left:Math.min(x,x0)+'px',top:Math.min(y,y0)+'px',width:Math.abs(x-x0)+'px',height:Math.abs(y-y0)+'px'})};
-  const up=ev=>{document.removeEventListener('pointermove',mv,true);document.removeEventListener('pointerup',up,true);box.remove();const x=ev.clientX-r.left,y=ev.clientY-r.top,w=Math.abs(x-x0),h=Math.abs(y-y0);if(w<20||h<20){toast('영역이 너무 작아요. 크게 끌어 주세요');return}
+  const mv=ev=>{const x=ev.clientX-r.left,y=ev.clientY-r.top;Object.assign(box.style,{left:Math.min(x,x0)+'px',top:Math.min(y,y0)+'px',width:Math.abs(x-x0)+'px',height:Math.abs(y-y0)+'px'});window.fTip&&window.fTip(ev,Math.min(x,x0),Math.min(y,y0),Math.abs(x-x0),Math.abs(y-y0))};
+  const up=ev=>{document.removeEventListener('pointermove',mv,true);document.removeEventListener('pointerup',up,true);box.remove();window.fTip&&window.fTip(null);const x=ev.clientX-r.left,y=ev.clientY-r.top,w=Math.abs(x-x0),h=Math.abs(y-y0);if(w<20||h<20){toast('영역이 너무 작아요. 크게 끌어 주세요');return}
     const L=Math.min(x,x0),T=Math.min(y,y0),a=toLL(L,T),c=toLL(L+w,T+h);let W=+S.outW||6000,H=Math.round(W*h/w);if(H>20000){H=20000;W=Math.round(H*w/h)}if(H<300){H=300;W=Math.min(20000,Math.round(H*w/h))}
     S.outW=W;S.outH=H;if($('outW'))$('outW').value=W;if($('outH'))$('outH').value=H;S.fBox=[a.getLat(),a.getLng(),c.getLat(),c.getLng()];S.fOn=true;const cb=document.querySelector('[data-k="fOn"]');if(cb)cb.checked=true;save();fbSet(false);updFrame();render();toast('저장 영역을 정했어요 ('+W+' × '+H+' px)')};
   document.addEventListener('pointermove',mv,true);document.addEventListener('pointerup',up,true)},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fbMode)fbSet(false)});
+/* ---------- 저장 영역: CAD처럼 손잡이로 조절 · 크기 입력 · 잠금 ---------- */
+(()=>{const fr=$('frame');if(!fr)return;S.fOn=true;
+  {const cb=document.querySelector('[data-k="fOn"]');if(cb){cb.checked=true;const h=cb.closest('.chk')||cb.closest('label');if(h)h.style.display='none'}}
+  ['nw','n','ne','e','se','s','sw','w'].forEach(k=>{const d=document.createElement('div');d.className='fh fh-'+k;d.dataset.h=k;fr.appendChild(d)});
+  const LK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>',UL='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 017.5-2"/></svg>';
+  const mvh=document.createElement('div');mvh.className='fmove';mvh.title='끌어서 영역 옮기기';fr.appendChild(mvh);
+  const box=document.createElement('div');box.className='fsz';box.innerHTML='<span>가로</span><input id="fszW" type="number" min="1" step="1" aria-label="저장 영역 가로(m)"><span>×</span><input id="fszH" type="number" min="1" step="1" aria-label="저장 영역 세로(m)"><span>m</span><button type="button" id="fszL"></button>';fr.appendChild(box);
+  const tip=document.createElement('div');tip.className='ftip';document.body.appendChild(tip);
+  const rd=v=>Math.round(v).toLocaleString();
+  const metersOf=(L,T,W,H)=>{const a=toLL(L,T),c=toLL(L+W,T+H),code=crsFor((a.getLng()+c.getLng())/2),p=tm(a.getLat(),a.getLng(),code),q=tm(a.getLat(),c.getLng(),code),r=tm(c.getLat(),a.getLng(),code);return[Math.hypot(q[0]-p[0],q[1]-p[1]),Math.hypot(r[0]-p[0],r[1]-p[1])]};
+  const pxOf=(W,H)=>{let ow=+S.outW||6000,oh=Math.round(ow*H/W);if(oh>20000){oh=20000;ow=Math.round(oh*W/H)}if(oh<300){oh=300;ow=Math.min(20000,Math.round(oh*W/H))}return[ow,oh]};
+  window.fTip=(ev,L,T,W,H)=>{if(!ev||!(W>0&&H>0)){tip.style.display='none';return}const m=metersOf(L,T,W,H),p=pxOf(W,H);tip.textContent=rd(m[0])+' × '+rd(m[1])+' m  ·  '+p[0]+' × '+p[1]+' px';tip.style.display='block';tip.style.left=(ev.clientX+16)+'px';tip.style.top=(ev.clientY+18)+'px'};
+  const setBox=(L,T,W,H)=>{const p=pxOf(W,H),a=toLL(L,T),c=toLL(L+W,T+H);S.outW=p[0];S.outH=p[1];if($('outW'))$('outW').value=p[0];if($('outH'))$('outH').value=p[1];S.fBox=[a.getLat(),a.getLng(),c.getLat(),c.getLng()];updFrame();sync()};
+  function sync(){const r=frameRect(),m=metersOf(r.x,r.y,r.w,r.h),W=$('fszW'),H=$('fszH');if(document.activeElement!==W)W.value=Math.round(m[0]);if(document.activeElement!==H)H.value=Math.round(m[1]);
+    fr.classList.toggle('flock',!!S.fLock);const l=$('fszL');l.innerHTML=S.fLock?LK:UL;l.classList.toggle('on',!!S.fLock);l.title=S.fLock?'크기 잠금 풀기':'크기 잠그기 (잠그면 옮기기만 되고, 새로 그릴 때 이 크기로 찍혀요)';
+    mvh.textContent=(S.fLock?'잠김 · ':'')+'저장 영역 · '+(+S.outW||6000)+' × '+(+S.outH||4243)+' px'}
+  const applyIn=()=>{const r=frameRect(),m=metersOf(r.x,r.y,r.w,r.h),wm=+$('fszW').value,hm=+$('fszH').value;if(!(wm>0&&hm>0))return;const W=r.w*wm/m[0],H=r.h*hm/m[1],cx=r.x+r.w/2,cy=r.y+r.h/2;setBox(cx-W/2,cy-H/2,W,H);render()};
+  ['fszW','fszH'].forEach(id=>{const el=$(id);el.addEventListener('change',applyIn);el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyIn();el.blur()}});el.addEventListener('pointerdown',e=>e.stopPropagation())});
+  $('fszL').onclick=()=>{S.fLock=!S.fLock;if(S.fLock){const r=frameRect();S.fLockM=metersOf(r.x,r.y,r.w,r.h)}save();sync();toast(S.fLock?'저장 영역 크기를 잠갔어요 · 옮기기만 돼요':'크기 잠금을 풀었어요')};
+  /* 잠근 크기로 찍기 */
+  window.fPlace=e=>{const r0=mapEl.getBoundingClientRect(),x=e.clientX-r0.left,y=e.clientY-r0.top,r=frameRect(),m=metersOf(r.x,r.y,r.w,r.h),lm=S.fLockM||m,W=r.w*lm[0]/m[0],H=r.h*lm[1]/m[1];setBox(x-W/2,y-H/2,W,H);save();render();toast('잠근 크기('+rd(lm[0])+' × '+rd(lm[1])+' m)로 영역을 옮겼어요')};
+  /* 손잡이로 크기 조절 · 이름표로 옮기기 */
+  const drag=(e,kind)=>{if(e.button!==0)return;e.preventDefault();e.stopPropagation();const el=e.currentTarget;try{el.setPointerCapture(e.pointerId)}catch(_){}const r0=frameRect(),x0=e.clientX,y0=e.clientY,asp=r0.w/r0.h;let last=null;
+    const mv=ev=>{const dx=ev.clientX-x0,dy=ev.clientY-y0;let L=r0.x,T=r0.y,W=r0.w,H=r0.h;
+      if(kind==='move'){L+=dx;T+=dy}else{if(kind.includes('w')){L=r0.x+dx;W=r0.w-dx}if(kind.includes('e'))W=r0.w+dx;if(kind.includes('n')){T=r0.y+dy;H=r0.h-dy}if(kind.includes('s'))H=r0.h+dy;
+        if(ev.shiftKey&&kind.length===2){const w2=H*asp;if(kind.includes('w'))L-=w2-W;W=w2}
+        if(W<20){if(kind.includes('w'))L-=20-W;W=20}if(H<20){if(kind.includes('n'))T-=20-H;H=20}}
+      last=[L,T,W,H];setBox(L,T,W,H);window.fTip(ev,L,T,W,H)};
+    const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);window.fTip(null);if(last){if(S.fLock){const r=frameRect();S.fLockM=metersOf(r.x,r.y,r.w,r.h)}save();render()}};
+    el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)};
+  fr.querySelectorAll('.fh').forEach(h=>h.addEventListener('pointerdown',e=>drag(e,h.dataset.h)));
+  mvh.addEventListener('pointerdown',e=>drag(e,'move'));
+  sync();setInterval(()=>{if(!document.hidden)sync()},400);
+})();
 /* ---------- UI 정리 (uiTidy) ---------- */
 setTimeout(()=>{try{const side=document.querySelector('.side');if(!side)return;
   /* 위쪽 검색 버튼 → 아이콘 */
