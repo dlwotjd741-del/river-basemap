@@ -243,7 +243,8 @@ body.sidehide .app{grid-template-columns:0px minmax(0,1fr)}body.sidehide .side{t
   </section>
 </aside>
 <div class="mapwrap" id="wrap"><button id="sidetg" class="sidetg" title="패널 접기" onpointerdown="event.stopPropagation()" onclick="const h=document.body.classList.toggle('sidehide');this.textContent=h?'▶':'◀';this.title=h?'패널 펼치기':'패널 접기'">◀</button>
-  <div id="map"><div id="tiles"></div><div id="shc"></div><div id="sido"></div><div id="sggl"></div><div id="sidol"></div><svg id="svg"></svg><div id="ovl"></div></div><div class="zbtn"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button></div><div class="attr" id="attr"></div>
+  <div id="map"><div id="tiles"></div><div id="shc"></div><div id="sido"></div><div id="sggl"></div><div id="sidol"></div><svg id="svg"></svg><div id="ovl"></div></div><div class="zbtn"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button><button id="rvBtn" data-m="rv" aria-label="로드뷰" title="로드뷰 (카카오)"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5" r="3"/><path d="M8.5 9.5h7l1 6h-2.2l-.8 7h-3l-.8-7H7.5z"/></svg></button></div><div class="attr" id="attr"></div>
+  <div id="rvBox"><style>#rvBox{position:absolute;left:0;right:0;bottom:0;height:50%;z-index:470;background:#111;display:none;border-top:3px solid #00a0e9}#rvBox.on{display:block}#rvView{position:absolute;inset:0}#rvBar{position:absolute;top:8px;right:8px;z-index:3;display:flex;gap:6px}#rvBar a,#rvBar button{background:rgba(0,0,0,.65);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:6px 10px;font-size:12px;text-decoration:none;min-height:0;cursor:pointer}body.cap #rvBox,body.shoot #rvBox{display:none!important}#rvBtn.on{background:#00a0e9!important;color:#fff!important}#rvBtn svg{display:block;margin:auto}</style><div id="rvView"></div><div id="rvBar"><a id="rvLink" target="_blank" rel="noopener" href="#">카카오맵에서 크게 보기</a><button id="rvX" title="로드뷰 닫기 (Esc)">✕ 닫기</button></div></div>
   <div class="frame" id="frame"></div>
   <div id="decoBox" style="position:absolute;z-index:455;pointer-events:none"></div>
   <div class="hint" id="hint"></div>
@@ -796,7 +797,7 @@ function drawOverlay(){OVO={c:merc(M.lat,M.lng,M.z),z:M.z};$('svg').style.transf
   for(const k of['water','stream','canal','river'])for(const f of feats){if(f.kind!==k||!on(k))continue;
     if(k==='water')svg+=`<path d="${d(f.ll)}Z" fill="${S.color}" fill-opacity=".35"/>`;
     else{const pd=d(f.ll);svg+=`<path d="${pd}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="${wOf(k)+2}" stroke-linecap="round" stroke-linejoin="round"/><path d="${pd}" fill="none" stroke="${S.color}" stroke-width="${wOf(k)}" stroke-linecap="round" stroke-linejoin="round"/>`}}
-  svg+=msSvg();
+  svg+=msSvg()+rvSvg();
   for(const it of items)if(it.t==='arrow'){const A=pt(...it.a),B=pt(...it.b),ang=Math.atan2(B[1]-A[1],B[0]-A[0])*180/Math.PI;
     svg+=`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#000" stroke-opacity=".4" stroke-width="7"/><line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#facc15" stroke-width="4"/><path d="M6 0L-12-9L-8 0L-12 9Z" fill="#facc15" transform="translate(${B[0]} ${B[1]}) rotate(${ang})"/>`}
   if(pend){const q=pt(...pend);svg+=`<circle cx="${q[0]}" cy="${q[1]}" r="5" fill="#facc15"/>`}
@@ -819,9 +820,29 @@ $('ovl').addEventListener('pointerdown',e=>{const el=e.target.closest('.ulab,.up
 /* ---------- 사용자 표기 ---------- */
 let mode='',pend=null;
 const hints={label:'지도를 클릭하면 위 입력칸의 글자가 놓입니다',pt:'지도를 클릭해 지점(P1, P2…)을 찍으세요',arrow:'흐름 시작점을 클릭하세요',dist:'지도를 차례로 클릭하면 거리를 잽니다 · 새로 재려면 「거리 재기」를 다시 · 선을 더블클릭하면 지워져요 · Esc로 끝',circ:'중심을 클릭한 뒤 끝점을 클릭하세요 (반경을 입력했으면 중심만 클릭)'};
-function setMode(m){mode=m;pend=null;msPend=null;document.querySelectorAll('#modes button,#msModes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('hint').textContent=hints[m]||'';mapEl.style.cursor=m?'crosshair':'';render()}
+function setMode(m){mode=m;pend=null;msPend=null;document.querySelectorAll('#modes button,#msModes button,#rvBtn').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('hint').textContent=hints[m]||'';mapEl.style.cursor=m?'crosshair':'';render()}
 $('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
+/* ---------- 로드뷰 (카카오) ---------- */
+var rvObj=null,rvPos=null,rvPan=0,rvSdk=null;
+const RV_KEY='56cd6a050aa6b8ae139f7609e3640b31';
+function rvLoad(){if(rvSdk)return rvSdk;rvSdk=new Promise((res,rej)=>{if(window.kakao&&kakao.maps&&kakao.maps.RoadviewClient)return res();const sc=document.createElement('script');sc.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+RV_KEY+'&autoload=false';const to=setTimeout(()=>rej(new Error('timeout')),8000);
+    sc.onload=()=>{try{kakao.maps.load(()=>{clearTimeout(to);res()})}catch(e){clearTimeout(to);rej(e)}};sc.onerror=()=>{clearTimeout(to);rej(new Error('load'))};document.head.appendChild(sc)}).catch(e=>{rvSdk=null;throw e});return rvSdk}
+const rvLink=p=>'https://map.kakao.com/link/roadview/'+p[0].toFixed(6)+','+p[1].toFixed(6);
+async function rvOpen(p){try{await rvLoad()}catch(e){toast('여기서는 로드뷰를 바로 못 띄워서 카카오맵으로 열어요');window.open(rvLink(p),'_blank','noopener');return}
+  const rc=new kakao.maps.RoadviewClient(),ll=new kakao.maps.LatLng(p[0],p[1]);let id=null;for(const r of [50,150,400]){id=await new Promise(res=>rc.getNearestPanoId(ll,r,res));if(id)break}
+  if(!id){toast('근처(400m 안)에 로드뷰가 없어요');return}
+  const box=$('rvBox'),first=!box.classList.contains('on');box.classList.add('on');
+  if(!rvObj){rvObj=new kakao.maps.Roadview($('rvView'));kakao.maps.event.addListener(rvObj,'position_changed',()=>{const q=rvObj.getPosition();rvPos=[q.getLat(),q.getLng()];$('rvLink').href=rvLink(rvPos);render()});kakao.maps.event.addListener(rvObj,'viewpoint_changed',()=>{rvPan=rvObj.getViewpoint().pan;render()})}
+  rvObj.setPanoId(id,ll);rvPos=p;$('rvLink').href=rvLink(p);
+  setTimeout(()=>{rvObj.relayout();if(first){setView(p[0],p[1],M.z);const c=toLL(Wd()/2,Hd()*0.75);setView(c.getLat(),c.getLng(),M.z)}render()},80)}
+function rvClose(){$('rvBox').classList.remove('on');rvPos=null;if(mode==='rv')setMode('');render()}
+function rvSvg(){if(!rvPos)return'';const q=pt(...rvPos),a=(rvPan-90)*Math.PI/180,w=32*Math.PI/180,R=34,p1=[q[0]+R*Math.cos(a-w),q[1]+R*Math.sin(a-w)],p2=[q[0]+R*Math.cos(a+w),q[1]+R*Math.sin(a+w)];
+  return '<path d="M'+q[0]+' '+q[1]+'L'+p1[0]+' '+p1[1]+'A'+R+' '+R+' 0 0 1 '+p2[0]+' '+p2[1]+'Z" fill="#00a0e9" fill-opacity=".35" stroke="#00a0e9" stroke-width="1.5"/><circle cx="'+q[0]+'" cy="'+q[1]+'" r="7" fill="#00a0e9" stroke="#fff" stroke-width="2.5"/>'}
+hints.rv='로드뷰를 볼 곳을 클릭하세요 · 아래 화면에서 화살표를 눌러 이동해요';
+$('rvBtn').onclick=()=>{if(mode==='rv'){rvClose();return}setMode('rv')};
+$('rvX').onclick=rvClose;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('rvBox').classList.contains('on'))rvClose()});
 /* ---------- 거리·반경 재기 (카카오맵 방식) ---------- */
 var msCur=null,msPend=null,msHover=null;
 const MSC='#db4040',MSB='#00a0e9';
@@ -875,7 +896,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(msCur)msFinish()
 document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('.msx,.msbox'))e.stopPropagation()},true);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-msdel]');if(!b)return;e.stopPropagation();const it=items[+b.dataset.msdel];if(it){items.splice(+b.dataset.msdel,1);if(it===msCur)msCur=null;save();drawItems();msInfo();msLive()}},true);
 setTimeout(()=>msInfo(),0);
-function onMapClick(l){if(wsMode){wsClick(l);return}const p=[l.getLat(),l.getLng()];if(mode==='dist'||mode==='circ'){const q=pt(p[0],p[1]),h=msHit(q[0],q[1]);if(h&&h!==msCur)return;msClick(p);return}
+function onMapClick(l){if(wsMode){wsClick(l);return}if(mode==='rv'){rvOpen([l.getLat(),l.getLng()]);return}const p=[l.getLat(),l.getLng()];if(mode==='dist'||mode==='circ'){const q=pt(p[0],p[1]),h=msHit(q[0],q[1]);if(h&&h!==msCur)return;msClick(p);return}
   if(mode==='label')items.push({t:'label',p,text:$('newText').value||'글자'});
   else if(mode==='pt')items.push({t:'pt',p,text:'P'+(items.filter(i=>i.t==='pt').length+1)});
   else if(mode==='arrow'){if(!pend){pend=p;$('hint').textContent='흐름 끝점(하류 쪽)을 클릭하세요';render();return}items.push({t:'arrow',a:pend,b:p});pend=null;$('hint').textContent=hints.arrow}
