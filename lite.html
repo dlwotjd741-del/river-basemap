@@ -244,7 +244,7 @@ body.sidehide .app{grid-template-columns:0px minmax(0,1fr)}body.sidehide .side{t
 </aside>
 <div class="mapwrap" id="wrap"><button id="sidetg" class="sidetg" title="패널 접기" onpointerdown="event.stopPropagation()" onclick="const h=document.body.classList.toggle('sidehide');this.textContent=h?'▶':'◀';this.title=h?'패널 펼치기':'패널 접기'">◀</button>
   <div id="map"><div id="tiles"></div><div id="shc"></div><div id="sido"></div><div id="sggl"></div><div id="sidol"></div><svg id="svg"></svg><div id="ovl"></div></div><div class="zbtn"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button><button id="rvBtn" data-m="rv" aria-label="로드뷰" title="로드뷰 (카카오)"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5" r="3"/><path d="M8.5 9.5h7l1 6h-2.2l-.8 7h-3l-.8-7H7.5z"/></svg></button></div><div class="attr" id="attr"></div>
-  <div id="rvBox"><style>#rvBox{position:absolute;left:0;right:0;bottom:0;height:50%;z-index:470;background:#111;display:none;border-top:3px solid #00a0e9}#rvBox.on{display:block}#rvView{position:absolute;inset:0}#rvBar{position:absolute;top:8px;right:8px;z-index:3;display:flex;gap:6px}#rvBar a,#rvBar button{background:rgba(0,0,0,.65);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:6px 10px;font-size:12px;text-decoration:none;min-height:0;cursor:pointer}body.cap #rvBox,body.shoot #rvBox{display:none!important}#rvBtn.on{background:#00a0e9!important;color:#fff!important}#rvBtn svg{display:block;margin:auto}</style><div id="rvView"></div><div id="rvBar"><a id="rvLink" target="_blank" rel="noopener" href="#">카카오맵에서 크게 보기</a><button id="rvX" title="로드뷰 닫기 (Esc)">✕ 닫기</button></div></div>
+  <div id="rvBox"><style>#rvBox{position:absolute;left:0;right:0;bottom:0;height:50%;z-index:470;background:#111;display:none;border-top:3px solid #00a0e9}#rvBox.on{display:block}#rvBox.full{height:100%;border-top:0}#rvMini{position:absolute;z-index:471;display:none;border:3px solid #fff;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.5);pointer-events:none}#rvMini.on{display:block}body.cap #rvMini,body.shoot #rvMini{display:none!important}#rvView{position:absolute;inset:0}#rvBar{position:absolute;top:8px;right:8px;z-index:3;display:flex;gap:6px}#rvBar a,#rvBar button{background:rgba(0,0,0,.65);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:6px 10px;font-size:12px;text-decoration:none;min-height:0;cursor:pointer}body.cap #rvBox,body.shoot #rvBox{display:none!important}#rvBtn.on{background:#00a0e9!important;color:#fff!important}#rvBtn svg{display:block;margin:auto}</style><div id="rvView"></div><div id="rvBar"><button id="rvFs" title="로드뷰를 크게/반 화면으로">⤢ 크게</button><a id="rvLink" target="_blank" rel="noopener" href="#">카카오맵에서 크게 보기</a><button id="rvX" title="로드뷰 닫기 (Esc)">✕ 닫기</button></div></div>
   <div class="frame" id="frame"></div>
   <div id="decoBox" style="position:absolute;z-index:455;pointer-events:none"></div>
   <div class="hint" id="hint"></div>
@@ -833,15 +833,26 @@ async function rvOpen(p){try{await rvLoad()}catch(e){toast('여기서는 로드�
   const rc=new kakao.maps.RoadviewClient(),ll=new kakao.maps.LatLng(p[0],p[1]);let id=null;for(const r of [50,150,400]){id=await new Promise(res=>rc.getNearestPanoId(ll,r,res));if(id)break}
   if(!id){toast('근처(400m 안)에 로드뷰가 없어요');return}
   const box=$('rvBox'),first=!box.classList.contains('on');box.classList.add('on');
-  if(!rvObj){rvObj=new kakao.maps.Roadview($('rvView'));kakao.maps.event.addListener(rvObj,'position_changed',()=>{const q=rvObj.getPosition();rvPos=[q.getLat(),q.getLng()];$('rvLink').href=rvLink(rvPos);render()});kakao.maps.event.addListener(rvObj,'viewpoint_changed',()=>{rvPan=rvObj.getViewpoint().pan;render()})}
+  if(!rvObj){rvObj=new kakao.maps.Roadview($('rvView'));kakao.maps.event.addListener(rvObj,'position_changed',()=>{const q=rvObj.getPosition();rvPos=[q.getLat(),q.getLng()];$('rvLink').href=rvLink(rvPos);rvFit();render()});kakao.maps.event.addListener(rvObj,'viewpoint_changed',()=>{rvPan=rvObj.getViewpoint().pan;render()})}
   rvObj.setPanoId(id,ll);rvPos=p;$('rvLink').href=rvLink(p);
-  setTimeout(()=>{rvObj.relayout();if(first){setView(p[0],p[1],M.z);const c=toLL(Wd()/2,Hd()*0.75);setView(c.getLat(),c.getLng(),M.z)}render()},80)}
-function rvClose(){$('rvBox').classList.remove('on');rvPos=null;if(mode==='rv')setMode('');render()}
+  rvLayout();setTimeout(()=>{rvObj.relayout();rvFit();render()},80)}
+function rvClose(){$('rvBox').classList.remove('on');rvLayout();rvPos=null;if(mode==='rv')setMode('');render()}
+var rvFull=(()=>{try{return localStorage.getItem('rvFull')!=='0'}catch(e){return true}})();
+function rvHole(){const b=$('rvBox'),W=b.clientWidth,H=b.clientHeight,w=Math.round(Math.min(320,W*0.42)),h=Math.round(Math.min(230,H*0.38));return{W,H,x:12,y:H-h-12,w,h}}
+function rvLayout(){const b=$('rvBox');let mi=document.getElementById('rvMini');if(!mi){mi=document.createElement('div');mi.id='rvMini';b.parentNode.appendChild(mi)}
+  b.classList.toggle('full',rvFull);$('rvFs').textContent=rvFull?'⤡ 반 화면':'⤢ 크게';
+  if(rvFull&&b.classList.contains('on')){const o=rvHole();b.style.clipPath='path(evenodd, "M0 0H'+o.W+'V'+o.H+'H0Z M'+o.x+' '+o.y+'h'+o.w+'v'+o.h+'h'+(-o.w)+'Z")';Object.assign(mi.style,{left:(b.offsetLeft+o.x-3)+'px',top:(b.offsetTop+o.y-3)+'px',width:o.w+'px',height:o.h+'px'});mi.classList.add('on')}
+  else{b.style.clipPath='';mi.classList.remove('on')}
+  if(rvObj)setTimeout(()=>rvObj.relayout(),40)}
+function rvFit(){if(!rvPos)return;const z=Math.max(M.z,16);setView(rvPos[0],rvPos[1],z);let tx,ty;if(rvFull){const o=rvHole(),b=$('rvBox');tx=b.offsetLeft+o.x+o.w/2;ty=b.offsetTop+o.y+o.h/2}else{tx=Wd()/2;ty=Hd()*0.25}
+  const c=toLL(Wd()/2-(tx-Wd()/2),Hd()/2-(ty-Hd()/2));setView(c.getLat(),c.getLng(),z)}
 function rvSvg(){if(!rvPos)return'';const q=pt(...rvPos),a=(rvPan-90)*Math.PI/180,w=32*Math.PI/180,R=34,p1=[q[0]+R*Math.cos(a-w),q[1]+R*Math.sin(a-w)],p2=[q[0]+R*Math.cos(a+w),q[1]+R*Math.sin(a+w)];
   return '<path d="M'+q[0]+' '+q[1]+'L'+p1[0]+' '+p1[1]+'A'+R+' '+R+' 0 0 1 '+p2[0]+' '+p2[1]+'Z" fill="#00a0e9" fill-opacity=".35" stroke="#00a0e9" stroke-width="1.5"/><circle cx="'+q[0]+'" cy="'+q[1]+'" r="7" fill="#00a0e9" stroke="#fff" stroke-width="2.5"/>'}
 hints.rv='로드뷰를 볼 곳을 클릭하세요 · 아래 화면에서 화살표를 눌러 이동해요';
 $('rvBtn').onclick=()=>{if(mode==='rv'){rvClose();return}setMode('rv')};
 $('rvX').onclick=rvClose;
+$('rvFs').onclick=()=>{rvFull=!rvFull;try{localStorage.setItem('rvFull',rvFull?'1':'0')}catch(e){}rvLayout();setTimeout(()=>{rvFit();render()},80)};
+window.addEventListener('resize',()=>{if($('rvBox').classList.contains('on'))rvLayout()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('rvBox').classList.contains('on'))rvClose()});
 /* ---------- 거리·반경 재기 (카카오맵 방식) ---------- */
 var msCur=null,msPend=null,msHover=null;
