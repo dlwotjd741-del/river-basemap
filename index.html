@@ -1252,8 +1252,9 @@ function sgSvg(){let h='';if(!D)return h;const W=Wd(),H=Hd(),sh=$('sgShow');
      +'<g transform="translate('+(g[0]+14)+','+(g[1]-14)+')"><rect x="0" y="-15" width="'+(T.length*8+14)+'" height="22" rx="5" fill="'+c+'" stroke="#fff"/><text x="7" y="1" font-size="13" font-weight="800" fill="#fff">'+T+'</text></g>'}
   return h}
 const _rs=rvSvg;rvSvg=function(){return _rs()+sgSvg()};
-const _om=onMapClick;onMapClick=function(l){if(mode==='surge'){find(l.getLat(),l.getLng());return}_om(l)};
-hints.surge='바다 가까운 지점을 클릭하면 가장 가까운 해일고 격자를 찾아요 · Esc 끝';
+const sgOpen=()=>{const s=$('sgRes'),sec=s&&s.closest('section');return !!(sec&&sec.classList.contains('act')&&sec.getBoundingClientRect().width>50)};
+const _om=onMapClick;onMapClick=function(l){if(mode==='surge'||(!mode&&!fbMode&&sgOpen())){find(l.getLat(),l.getLng());return}_om(l)};/* sgAnyClick */
+hints.surge='해일고 메뉴가 열려 있으면 지도를 클릭할 때마다 찾아요 · 바다 가까운 지점을 클릭하면 가장 가까운 해일고 격자를 찾아요 · Esc 끝';
 const pk=$('sgPick');if(pk)pk.onclick=()=>setMode(mode==='surge'?'':'surge');
 const ct=$('sgCtr');if(ct)ct.onclick=()=>find(M.lat,M.lng);
 const sh=$('sgShow');if(sh){sh.checked=!!S.sgShow;sh.onchange=()=>{S.sgShow=sh.checked;save();if(sh.checked)load().then(render).catch(()=>toast('해일고 자료를 불러오지 못했어요'));else render()};if(sh.checked)load().then(render).catch(()=>{})}
