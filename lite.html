@@ -852,14 +852,16 @@ window.kkSync=function(){const want=mode==='rv'||$('rvBox').classList.contains('
   if(!want||M.z<11){if(el)el.style.display='none';return}
   if(!(window.kakao&&kakao.maps&&kakao.maps.Map)){rvLoad().then(()=>render()).catch(()=>{});return}
   const W=Wd(),H=Hd();if(!el){el=document.createElement('div');el.id='kkL';el.style.cssText='position:absolute;pointer-events:none;z-index:2;opacity:.85';const t=$('tiles');t.parentNode.insertBefore(el,t.nextSibling);const st=document.createElement('style');st.textContent='#kkL img:not([src*="_RV"]){visibility:hidden!important}#kkL,#kkL *{background:transparent!important;color:transparent!important;border-color:transparent!important}body.cap #kkL,body.shoot #kkL{display:none!important}';document.head.appendChild(st)}
-  el.style.display='';const KW=Math.round(W*1.6),KH=Math.round(H*1.6);if(el._w!==KW||el._h!==KH){el.style.width=KW+'px';el.style.height=KH+'px';el.style.left=Math.round((W-KW)/2)+'px';el.style.top=Math.round((H-KH)/2)+'px';el._w=KW;el._h=KH;if(kkMap)kkMap.relayout()}
+  el.style.display='';const KW=Math.round(W*1.6),KH=Math.round(H*1.6);if(el._w!==KW||el._h!==KH){el.style.width=KW+'px';el.style.height=KH+'px';el.style.left=Math.round((W-KW)/2)+'px';el.style.top=Math.round((H-KH)/2)+'px';el._w=KW;el._h=KH;el._force=1;if(kkMap)kkMap.relayout()}
+  /* 움직이는 동안엔 위성지도와 똑같이 밀기만 하고, 멈추면 다시 맞춤 (선이 흔들리지 않게) */
+  {const cn=merc(M.lat,M.lng,M.z);if(kkMap&&el._base&&!el._force&&el._z===M.z){const dx=el._c[0]-cn[0],dy=el._c[1]-cn[1];if(Math.abs(dx)<W*0.3&&Math.abs(dy)<H*0.3){el.style.transform='translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+'px) '+el._base;clearTimeout(el._t);el._t=setTimeout(()=>{el._force=1;try{window.kkSync()}catch(e){}},200);return}}}
   const c=toLL(W/2,H/2),la=c.getLat(),lo=c.getLng(),mpp=156543.03392*Math.cos(la*Math.PI/180)/2**M.z,L=Math.max(1,Math.min(14,Math.round(Math.log2(mpp)+3))),C=new kakao.maps.LatLng(la,lo);
   if(!kkMap){kkMap=new kakao.maps.Map(el,{center:C,level:L,draggable:false,scrollwheel:false,disableDoubleClick:true,disableDoubleClickZoom:true,keyboardShortcuts:false});kkMap.addOverlayMapTypeId(kakao.maps.MapTypeId.ROADVIEW)}
   if(kkMap.getLevel()!==L)kkMap.setLevel(L);kkMap.setCenter(C);
   const pj=kkMap.getProjection(),d=0.002,k0=pj.containerPointFromCoords(C),kn=pj.containerPointFromCoords(new kakao.maps.LatLng(la+d,lo)),ke=pj.containerPointFromCoords(new kakao.maps.LatLng(la,lo+d)),o0=pt(la,lo),on=pt(la+d,lo),oe=pt(la,lo+d);
   const a1=kn.x-k0.x,b1=kn.y-k0.y,a2=ke.x-k0.x,b2=ke.y-k0.y,det=a1*b2-a2*b1,p1=on[0]-o0[0],q1=on[1]-o0[1],p2=oe[0]-o0[0],q2=oe[1]-o0[1];
   const ma=(p1*b2-p2*b1)/det,mc=(p2*a1-p1*a2)/det,mb=(q1*b2-q2*b1)/det,md=(q2*a1-q1*a2)/det,ex=parseFloat(el.style.left),ey=parseFloat(el.style.top);
-  el.style.transformOrigin=k0.x+'px '+k0.y+'px';el.style.transform='translate('+(o0[0]-ex-k0.x).toFixed(2)+'px,'+(o0[1]-ey-k0.y).toFixed(2)+'px) matrix('+ma+','+mb+','+mc+','+md+',0,0)'};
+  el.style.transformOrigin=k0.x+'px '+k0.y+'px';el.style.transform='translate('+(o0[0]-ex-k0.x).toFixed(2)+'px,'+(o0[1]-ey-k0.y).toFixed(2)+'px) matrix('+ma+','+mb+','+mc+','+md+',0,0)';el._base=el.style.transform;el._c=merc(M.lat,M.lng,M.z);el._z=M.z;el._force=0};
 function rvSvg(){if(!rvPos)return'';const q=pt(...rvPos),a=(rvPan-90)*Math.PI/180,w=32*Math.PI/180,R=34,p1=[q[0]+R*Math.cos(a-w),q[1]+R*Math.sin(a-w)],p2=[q[0]+R*Math.cos(a+w),q[1]+R*Math.sin(a+w)];
   return '<path d="M'+q[0]+' '+q[1]+'L'+p1[0]+' '+p1[1]+'A'+R+' '+R+' 0 0 1 '+p2[0]+' '+p2[1]+'Z" fill="#00a0e9" fill-opacity=".35" stroke="#00a0e9" stroke-width="1.5"/><circle cx="'+q[0]+'" cy="'+q[1]+'" r="7" fill="#00a0e9" stroke="#fff" stroke-width="2.5"/>'}
 hints.rv='파란 선이 로드뷰를 볼 수 있는 길이에요 · 선 근처를 클릭하세요';
