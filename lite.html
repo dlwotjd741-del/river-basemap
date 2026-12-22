@@ -202,6 +202,19 @@ body.cap .frame .fh,body.cap .frame .fmove,body.cap .frame .fsz,body.shoot .fram
 #rmenu .rm-i.act{border-color:#38bdf8;color:#7dd3fc}
 #rmenu .rm-i svg{width:18px;height:18px}
 @media(prefers-reduced-motion:reduce){#rmenu .rm-ring,#rmenu .rm-c,#rmenu .rm-i{transition:none}}
+
+/* cadCmd */
+#stCmd{display:inline-flex;align-items:center;gap:6px;margin-left:18px;padding:1px 10px;border-radius:4px;background:rgba(255,255,255,.06);font:12px ui-monospace,Consolas,monospace;color:#e6edf6;min-width:220px;max-width:46vw;white-space:nowrap;overflow:hidden;cursor:help}
+#stCmd b{color:#7fb8ff;font-weight:600}
+#stCmd .cur{display:inline-block;width:7px;height:13px;background:#7fb8ff;animation:cblink 1s steps(1) infinite}
+@keyframes cblink{50%{opacity:0}}
+#stCmd .pr{color:#9aa4b2;font-family:system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis}
+#cmdSug{position:fixed;z-index:3000;background:#1d222b;border:1px solid #3a4352;border-radius:6px;padding:4px;font:12px ui-monospace,Consolas,monospace;color:#e6edf6;box-shadow:0 8px 24px rgba(0,0,0,.45);display:none;max-height:60vh;overflow:auto}
+#cmdSug div{padding:3px 10px;border-radius:4px;display:flex;gap:12px;justify-content:space-between}
+#cmdSug.sel div:first-child{background:#2b3a55}
+#cmdSug span{color:#9aa4b2;font-family:system-ui,sans-serif}
+#cmdSug .hd{color:#7fb8ff;font-family:system-ui,sans-serif;font-weight:600;display:block}
+body.cmdErase #map{cursor:pointer!important}
 </style>
 </head>
 <body>
@@ -1187,6 +1200,116 @@ document.addEventListener('keydown',e=>{const t=e.target,typing=t&&(t.isContentE
   if(e.code==='Space'&&!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat){e.preventDefault();const n=items.length;if(!n&&!msCur&&!msPend){toast('지울 표기가 없어요');return}
     undoItems=JSON.parse(JSON.stringify(items));items.splice(0,items.length);msCur=null;msPend=null;msHover=null;save();drawItems();msInfo();msLive();render();toast('표기·거리·반경 '+n+'개를 모두 지웠어요 · Ctrl+Z로 되돌리기');return}
   if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z')&&!typing&&undoItems){e.preventDefault();items.push(...undoItems);undoItems=null;save();drawItems();msInfo();render();toast('지운 표기를 되돌렸어요')}});
+/* ---------- CAD 명령줄: acad.pgp 단축키 · 좌표 입력 · 면적 재기 (cadCmd) ---------- */
+var msAreaOn=false,cmdErase=false,cmdLastPt=null;
+function arArea(q){if(q.length<3)return 0;const r=Math.PI/180,R=msR(q[0][0]),k=Math.cos(q[0][0]*r);let s=0;for(let i=0;i<q.length;i++){const a=q[i],b=q[(i+1)%q.length];s+=((a[1]-q[0][1])*k)*(b[0]-q[0][0])-((b[1]-q[0][1])*k)*(a[0]-q[0][0])}return Math.abs(s)/2*R*R*r*r}
+function arPeri(q){let a=0;for(let i=0;i<q.length;i++)a+=msDist(q[i],q[(i+1)%q.length]);return a}
+function arCen(q){let a=0,b=0;q.forEach(p=>{a+=p[0];b+=p[1]});return[a/q.length,b/q.length]}
+(()=>{
+const _sh=msShapes;msShapes=function(it){if(it.t==='dist'&&it.a)return{lines:[it.pts],ring:true,labels:[{p:arCen(it.pts),text:'면적 '+msArea(arArea(it.pts)),tot:1},{p:it.pts[0],text:'둘레 '+msFmt(arPeri(it.pts))}],dots:it.pts};return _sh(it)};
+const _br=msBrief;msBrief=function(it){return it.t==='dist'&&it.a?'면적 '+msArea(arArea(it.pts))+' ('+it.pts.length+'점)':_br(it)};
+const _bx=msBoxes;msBoxes=function(it,i){if(!(it.t==='dist'&&it.a))return _bx(it,i);const n=it.pts.length;if(!n)return'';let h='';
+  if(!it.done){const q=pt(...it.pts[0]);h+='<div class="msv" style="left:'+q[0]+'px;top:'+q[1]+'px">시작</div>';if(n<3)return h}
+  const q=pt(...(it.done?arCen(it.pts):it.pts[n-1]));
+  return h+'<div class="msbox" style="left:'+q[0]+'px;top:'+q[1]+'px"><div>면적 <b>'+msArea(arArea(it.pts))+'</b>'+(it.done?'<button class="msx" data-msdel="'+i+'" title="지우기">✕</button>':'')+'</div><div class="mss">둘레 '+msFmt(arPeri(it.pts))+'</div></div>'};
+const _sv=msSvg;msSvg=function(){let h='';for(const it of items)if(it.t==='dist'&&it.a&&it.pts.length>1){const q=it.pts.map(p=>pt(...p));h+='<path d="'+q.map((v,i)=>(i?'L':'M')+v[0].toFixed(1)+' '+v[1].toFixed(1)).join('')+'Z" fill="'+MSC+'" fill-opacity=".14" stroke="none"/>';
+    if(it.done&&q.length>2){const a=q[q.length-1],b=q[0],ln=(s,w,o)=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+s+'" stroke-width="'+w+'" stroke-opacity="'+o+'" stroke-linecap="round"/>';h+=ln('#fff',6,.7)+ln(MSC,3,1)}}
+  return h+_sv()};
+const _lv=msLive;msLive=function(){_lv();const el=document.getElementById('msLive');if(!el)return;
+  if(mode==='dist'&&msAreaOn&&msCur&&items.includes(msCur)&&msHover&&msCur.pts.length){const a=pt(...msHover),b=pt(...msCur.pts[0]),q=[...msCur.pts,msHover],A=q.length>2?'면적 '+msArea(arArea(q)):'';
+    el.innerHTML+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+MSC+'" stroke-width="2" stroke-dasharray="6 5" opacity=".85"/>'+(A?'<g transform="translate('+(a[0]+14)+','+(a[1]+30)+')"><rect x="0" y="-14" width="'+(A.length*7.6+16)+'" height="20" rx="4" fill="'+MSC+'"/><text x="8" y="1" font-size="12" font-weight="700" fill="#fff">'+A+'</text></g>':'')}};
+const _mc=msClick;msClick=function(p){_mc(p);if(mode==='dist'&&msAreaOn&&msCur&&!msCur.a){msCur.a=1;save();drawItems();msInfo();msLive()}};
+const _mf=msFinish;msFinish=function(){const it=msCur;_mf();if(it&&it.a&&items.includes(it)&&it.pts.length<3){items.splice(items.indexOf(it),1);save();drawItems();msInfo();msLive()}};
+const _om=onMapClick;onMapClick=function(l){cmdLastPt=[l.getLat(),l.getLng()];_om(l)};
+let buf='',last=null,ask=null,passing=false,views=[];
+const _sm=setMode;setMode=function(m){_sm(m);msAreaOn=false;cmdErase=false;ask=null;document.body.classList.remove('cmdErase');show()};
+function cmdMs(m,area){if(msCur)msFinish();setMode(m);msAreaOn=area;$('hint').textContent=area?'점을 차례로 클릭 · Enter·더블클릭으로 끝 · X,Y 좌표나 @거리<각도도 입력 가능':(hints[m]||'');msInfo();msLive();show()}
+function tmInv(X,Y,code){let la=M.lat,lo=M.lng;for(let k=0;k<10;k++){const f=tm(la,lo,code),h=1e-5,fa=tm(la+h,lo,code),fo=tm(la,lo+h,code),a=(fa[0]-f[0])/h,b=(fo[0]-f[0])/h,c=(fa[1]-f[1])/h,d=(fo[1]-f[1])/h,ex=X-f[0],ey=Y-f[1],det=a*d-b*c;la+=(d*ex-b*ey)/det;lo+=(a*ey-c*ex)/det}return isFinite(la)&&Math.abs(la)<85?[la,lo]:null}
+function brg(a,b){const r=Math.PI/180;return Math.atan2((b[1]-a[1])*Math.cos(a[0]*r),b[0]-a[0])/r}
+function base(){if(mode==='dist'&&msCur&&items.includes(msCur)&&msCur.pts.length)return msCur.pts[msCur.pts.length-1];if(mode==='circ'&&msPend)return msPend;return cmdLastPt}
+function inView(p){const q=pt(...p);return q[0]>20&&q[1]>20&&q[0]<Wd()-20&&q[1]<Hd()-20}
+function place(p){if(!inView(p)){setView(p[0],p[1],null);render()}cmdLastPt=p;if(mode==='dist'||mode==='circ')msClick(p);else onMapClick({getLat:()=>p[0],getLng:()=>p[1]})}
+function cmdPoint(s){let m,p=null;const code=crsFor(M.lng);
+  if(m=s.match(/^@(-?[\d.]+)<(-?[\d.]+)$/)){const b=base();if(!b){toast('기준점이 없어요 · 먼저 한 점을 찍으세요');return true}p=msDest(b,+m[1],90-(+m[2]))}
+  else if(m=s.match(/^@(-?[\d.]+),(-?[\d.]+)$/)){const b=base();if(!b){toast('기준점이 없어요 · 먼저 한 점을 찍으세요');return true}const xy=tm(b[0],b[1],code);p=tmInv(xy[0]+(+m[1]),xy[1]+(+m[2]),code)}
+  else if(m=s.match(/^([\d.]+),([\d.]+)$/))p=tmInv(+m[1],+m[2],code);
+  else if(/^[\d.]+$/.test(s)){const d=+s;if(mode==='circ'&&msPend)p=msDest(msPend,d,90);else if(mode==='dist'){const b=base();if(!b||!msHover){toast('첫 점을 찍고 마우스로 방향을 가리킨 뒤 거리를 넣으세요');return true}p=msDest(b,d,brg(b,msHover))}
+    else if(ask==='Z'||!mode)return false;else{toast('이 명령에서는 X,Y 좌표나 @거리<각도로 넣어 주세요');return true}}
+  else return false;
+  if(!p){toast('좌표를 읽지 못했어요');return true}
+  if(!mode){setView(p[0],p[1],null);render();cmdLastPt=p;toast('그 좌표로 이동했어요 ('+CRSN(code)+')');return true}
+  place(p);return true}
+function allPts(){const out=[];const walk=v=>{if(Array.isArray(v)){if(v.length===2&&typeof v[0]==='number'&&typeof v[1]==='number'&&Math.abs(v[0])<90&&Math.abs(v[1])<=180)out.push(v);else v.forEach(walk)}else if(v&&typeof v==='object')Object.values(v).forEach(walk)};
+  items.forEach(it=>{walk(it);if(it.t==='circ'){out.push(msDest(it.c,it.r,0),msDest(it.c,it.r,90),msDest(it.c,it.r,180),msDest(it.c,it.r,270))}});return out}
+function cmdZoom(s){if(s==='P'){const v=views.pop();if(v){setView(...v);render();save()}else toast('이전 화면이 없어요');return}
+  if(s==='E'||s==='A'){const q=allPts();if(!q.length){toast('표기·측정이 없어서 범위를 못 잡아요');return}views.push([M.lat,M.lng,M.z]);
+    let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;q.forEach(p=>{const m=merc(p[0],p[1],19);x0=Math.min(x0,m[0]);x1=Math.max(x1,m[0]);y0=Math.min(y0,m[1]);y1=Math.max(y1,m[1])});
+    const f=Math.max((x1-x0)/Math.max(100,Wd()-140),(y1-y0)/Math.max(100,Hd()-140),1e-9),z=Math.max(5,Math.min(19,Math.floor(19-Math.log2(f))));
+    let la0=90,la1=-90,lo0=180,lo1=-180;q.forEach(p=>{la0=Math.min(la0,p[0]);la1=Math.max(la1,p[0]);lo0=Math.min(lo0,p[1]);lo1=Math.max(lo1,p[1])});setView((la0+la1)/2,(lo0+lo1)/2,z);render();save();return}
+  if(/^\d+$/.test(s)){views.push([M.lat,M.lng,M.z]);setView(M.lat,M.lng,+s);render();save();return}
+  toast('확대: E(범위) · P(이전) · 5~19(레벨)')}
+function cmdUndo(){if(typeof undoItems!=='undefined'&&undoItems){items.push(...undoItems);undoItems=null;save();drawItems();msInfo();render();toast('지운 표기를 되돌렸어요');return}
+  if(mode==='dist'&&msCur&&items.includes(msCur)&&msCur.pts.length>1){msCur.pts.pop();save();drawItems();msInfo();msLive();return}
+  if(mode==='circ'&&msPend){msPend=null;msInfo();msLive();render();return}
+  if(!items.length){toast('되돌릴 게 없어요');return}const it=items.pop();if(it===msCur)msCur=null;save();drawItems();msInfo();msLive();render();toast('마지막 표기를 지웠어요')}
+function clearAll(){passing=true;document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'Space',key:' ',bubbles:true}));passing=false}
+const CMDS=[
+ ['거리 재기',['D','DI','DIST'],()=>cmdMs('dist',false)],
+ ['면적 재기',['AA','AREA'],()=>cmdMs('dist',true)],
+ ['반경 재기',['CI','CIRCLE'],()=>cmdMs('circ',false)],
+ ['글자',['DT','TEXT','MT','MTEXT'],()=>{setMode('label');const i=$('newText');if(i){i.focus();i.select()}toast('글자 내용을 쓰고 Enter → 지도를 클릭하세요')}],
+ ['지점',['PO','POINT'],()=>setMode('pt')],
+ ['흐름방향',['LE','QLEADER','LEAD','MLD'],()=>setMode('arrow')],
+ ['지우기',['E','ERASE','DELETE'],()=>{setMode('');cmdErase=true;document.body.classList.add('cmdErase');$('hint').textContent='지울 표기·선을 클릭하세요 · A = 전체 · Enter/Esc 끝'}],
+ ['이동(손)',['P','PAN'],()=>setMode('')],
+ ['확대',['Z','ZOOM'],()=>{ask='Z'}],
+ ['출력 영역 그리기',['REC','RECTANG'],()=>{if(window.rbAct)window.rbAct('출력');fbSet(true)}],
+ ['CAD로 내보내기',['QW','PLOT','EXP','EXPORT'],()=>{const b=$('tbSave');if(b)b.click()}],
+ ['레이어',['LA','LAYER'],()=>{if(window.rbAct)window.rbAct('배경 영상')}],
+ ['로드뷰',['RV'],()=>{const b=$('rvBtn');if(b)b.click()}],
+ ['되돌리기',['U','UNDO'],()=>cmdUndo()],
+ ['명령 목록',['?','HELP'],()=>{ask='?'}]];
+const NM={dist:'거리',circ:'반경',label:'글자',pt:'지점',arrow:'흐름방향',rv:'로드뷰'};
+let bar=null,sug=null;
+function prompt(){if(ask==='Z')return '확대 [범위(E) / 이전(P) / 레벨 5~19]';if(ask==='?')return '명령 목록 · 아무 키나 누르면 닫혀요';if(cmdErase)return '지우기: 클릭 [전체(A)] · Enter 끝';
+  if(mode==='dist')return (msAreaOn?'면적':'거리')+': 클릭 · X,Y · @거리<각도 · 숫자=커서 방향 거리 · Enter 끝 · U 한 점 취소';if(mode==='circ')return msPend?'반경: 숫자로 반지름 입력 또는 클릭':'반경: 중심을 클릭하거나 X,Y 입력';
+  if(mode)return (NM[mode]||mode)+': 클릭 또는 X,Y 입력';return '키보드로 명령 입력 (? 목록) · Enter 직전 명령'+(last?' ['+last[1][0]+']':'')}
+function show(){if(!bar){const xy=$('stXY');if(!xy)return;bar=document.createElement('span');bar.id='stCmd';bar.title='CAD처럼 키보드로 명령을 칠 수 있어요 · ? 를 치면 목록';xy.after(bar);bar.onclick=()=>{ask=ask==='?'?null:'?';show()};
+    sug=document.createElement('div');sug.id='cmdSug';document.body.appendChild(sug)}
+  bar.innerHTML='<b>명령:</b>'+(buf?'<span>'+esc(buf)+'</span>':'')+'<i class="cur"></i><span class="pr">'+esc(prompt())+'</span>';
+  let rows=[];if(ask==='?')rows=CMDS;else if(buf&&/^[A-Z?]/.test(buf))rows=CMDS.filter(c=>c[1].some(a=>a.startsWith(buf))).sort((a,b)=>Math.min(...a[1].filter(x=>x.startsWith(buf)).map(x=>x.length))-Math.min(...b[1].filter(x=>x.startsWith(buf)).map(x=>x.length)));
+  if(!rows.length){sug.style.display='none';return}
+  sug.className=ask==='?'?'':'sel';sug.innerHTML=(ask==='?'?'<span class="hd">명령 (acad.pgp 단축키)</span>':'')+rows.map(c=>'<div><b>'+esc(ask==='?'?c[1].join(', '):(c[1].find(a=>a.startsWith(buf))))+'</b><span>'+esc(c[0])+'</span></div>').join('');
+  const r=bar.getBoundingClientRect();sug.style.display='block';sug.style.left=r.left+'px';sug.style.bottom=(innerHeight-r.top+6)+'px'}
+function run(s){s=s.trim().toUpperCase();if(!s)return;
+  if(ask==='Z'){ask=null;cmdZoom(s);show();return}ask=null;
+  if(cmdErase&&(s==='A'||s==='ALL')){cmdErase=false;document.body.classList.remove('cmdErase');clearAll();show();return}
+  if(/^[\d@.]/.test(s)&&cmdPoint(s)){show();return}
+  let c=CMDS.find(c=>c[1].includes(s));if(!c){const m=CMDS.filter(c=>c[1].some(a=>a.startsWith(s)));if(m.length===1)c=m[0]}
+  if(!c){toast('모르는 명령: '+s+' · ? 를 치면 목록이 나와요');show();return}
+  if(c[1][0]!=='?')last=c;c[2]();show()}
+let dn=null;
+mapEl.addEventListener('pointerdown',e=>{dn=cmdErase?[e.clientX,e.clientY]:null},true);
+mapEl.addEventListener('pointerup',e=>{if(!cmdErase||!dn)return;const mv=Math.hypot(e.clientX-dn[0],e.clientY-dn[1]);dn=null;if(mv>4)return;
+  const el=document.elementFromPoint(e.clientX,e.clientY);if(el)el.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true,clientX:e.clientX,clientY:e.clientY}))},true);
+document.addEventListener('keydown',e=>{if(passing)return;let t=e.target;
+  if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))){if(t.id==='newText'&&e.key==='Enter'){e.preventDefault();t.blur()}return}
+  if(e.ctrlKey||e.metaKey||e.altKey){if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.code==='KeyZ'&&!(typeof undoItems!=='undefined'&&undoItems)){e.preventDefault();e.stopImmediatePropagation();cmdUndo()}return}
+  const k=e.key,c=e.code,stop=()=>{e.preventDefault();e.stopImmediatePropagation()};
+  if(ask==='?'&&c!=='Escape'){ask=null;show()}
+  if(c==='Escape'){buf='';ask=null;cmdErase=false;document.body.classList.remove('cmdErase');show();return}
+  if(t&&t.tagName==='BUTTON'&&(c==='Space'||c==='Enter'||/^Key/.test(c)))t.blur();
+  if(/^Key[A-Z]$/.test(c)){stop();buf+=c[3];show();return}
+  if(k&&k.length===1&&(/[0-9.@<]/.test(k)&&(buf||mode||ask)||/[,\-]/.test(k)&&buf||k==='?'&&!buf)){stop();buf+=k;show();return}
+  if(c==='Backspace'&&buf){stop();buf=buf.slice(0,-1);show();return}
+  if(c==='Enter'||c==='NumpadEnter'||c==='Space'){
+    if(buf){stop();const s=buf;buf='';run(s);return}
+    if(ask){stop();ask=null;show();return}
+    if(mode==='dist'&&msCur&&items.includes(msCur)){stop();msFinish();show();return}
+    if(cmdErase){stop();cmdErase=false;document.body.classList.remove('cmdErase');show();return}
+    if(c!=='Space'&&last){stop();last[2]();show();return}}},true);
+setTimeout(show,80);
+})();
 /* ---------- 거리·반경 재기 (카카오맵 방식) ---------- */
 var msCur=null,msPend=null,msHover=null;
 const MSC='#db4040',MSB='#00a0e9';
