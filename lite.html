@@ -824,6 +824,11 @@ const hints={label:'지도를 클릭하면 위 입력칸의 글자가 놓입니�
 function setMode(m){mode=m;pend=null;msPend=null;document.querySelectorAll('#modes button,#msModes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('hint').textContent=hints[m]||'';mapEl.style.cursor=m?'crosshair':'';render()}
 $('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
+/* ---------- 지우기 버튼은 두 번 눌러야 지워짐 ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b||!/지우기/.test(b.dataset.clrTxt||b.textContent))return;
+  if(b.dataset.clrArm==='1'){clearTimeout(b._clrT);b.dataset.clrArm='';b.textContent=b.dataset.clrTxt;b.style.background=b.style.color='';return}
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();b.dataset.clrTxt=b.dataset.clrTxt||b.textContent;b.dataset.clrArm='1';b.textContent='한 번 더 누르면 지워요';b.style.background='#dc2626';b.style.color='#fff';
+  clearTimeout(b._clrT);b._clrT=setTimeout(()=>{b.dataset.clrArm='';b.textContent=b.dataset.clrTxt;b.style.background=b.style.color=''},3000)},true);
 /* ---------- 거리·반경 재기 ---------- */
 var msCur=null,msPend=null;
 function msR(lat){const e2=0.00669438002290,s=Math.sin(lat*Math.PI/180);return 6378137*Math.sqrt(1-e2)/(1-e2*s*s)}
