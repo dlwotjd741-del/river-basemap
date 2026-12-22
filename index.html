@@ -218,6 +218,9 @@ body.cmdErase #map{cursor:pointer!important}
 
 /* smoothZoom */
 #map.zanim{background:transparent!important;overflow:visible!important}
+
+/* noFlicker */
+#tiles{will-change:transform;backface-visibility:hidden}
 </style>
 </head>
 <body>
@@ -410,11 +413,12 @@ const tileEls=new Map();let tOk=0,tErr=0;
 function drawTiles(){
   const t=TL(),z=M.z,n=2**z,useV=dispV(),A=useV?VW:ES,B=useV?ES:VW,want=new Set();
   const tz=z===13?14:z,fz=2**(tz-z),T0=t[0]*fz,T1=t[1]*fz,nt=2**tz,ts=256/fz;
+  if(!window.TA||TA.z!==tz||Math.abs(TA.x-T0)>2e6||Math.abs(TA.y-T1)>2e6)window.TA={z:tz,x:Math.round(T0),y:Math.round(T1)};{const tt=$('tiles'),tr='translate('+Math.round((TA.x-T0)/fz)+'px,'+Math.round((TA.y-T1)/fz)+'px)';if(tt.style.transform!==tr)tt.style.transform=tr}/* tileAnchor */
   for(let x=Math.floor(T0/256)-1;x<=Math.floor((T0+Wd()*fz)/256)+1;x++)for(let y=Math.floor(T1/256)-1;y<=Math.floor((T1+Hd()*fz)/256)+1;y++){/* tileMargin */
     if(y<0||y>=nt)continue;const xx=((x%nt)+nt)%nt,key=`${useV}/${tz}/${xx}/${y}`;want.add(key);
     let im=tileEls.get(key);
     if(!im){im=new Image();im.decoding='sync';im.alt='';im.onload=()=>{im.style.visibility='';tOk++;if(tOk===1)diag('')};im.onerror=()=>{if(!im.dataset.fb){im.dataset.fb=1;im.src=A(tz,xx,y)+'?r=1'}else{tErr++;im.style.visibility='hidden';const n=+(im.dataset.rt||0);if(n<6)setTimeout(()=>{if(tileEls.get(key)===im){im.dataset.rt=n+1;im.src=A(tz,xx,y)+'?rt='+Date.now()}},1500*(n+1));if(!tOk&&tErr>3)diag('위성사진 서버에 연결되지 않아요. 회사망에서 <b>xdworld.vworld.kr</b> 접속이 열려 있어야 해요.')}};im.src=A(tz,xx,y);tileEls.set(key,im);$('tiles').appendChild(im)}
-    im.style.left=Math.round((x*256-T0)/fz)+'px';im.style.top=Math.round((y*256-T1)/fz)+'px';im.style.width=im.style.height=ts+'px';
+    {const L=Math.round((x*256-TA.x)/fz),P=Math.round((y*256-TA.y)/fz);if(im._l!==L){im.style.left=L+'px';im._l=L}if(im._t!==P){im.style.top=P+'px';im._t=P}if(im._s!==ts){im.style.width=im.style.height=ts+'px';im._s=ts}}
   }
   for(const [k,im] of tileEls)if(!want.has(k)){im.remove();tileEls.delete(k)}
   drawSido(t,z,n);drawShc(t,z,n);
@@ -492,7 +496,7 @@ mapEl.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;ma
 new ResizeObserver(render).observe($('wrap'));
 
 const filt=()=>`brightness(${S.bright*(1-S.dark/100)}%) saturate(${S.sat}%) contrast(${S.contrast}%)`;
-function applyBase(){document.documentElement.style.setProperty('--f',filt());render()}
+function applyBase(){const f=filt();document.documentElement.style.setProperty('--f',/^brightness\(100%\) saturate\(100%\) contrast\(100%\)$/.test(f)?'none':f);render()}
 
 /* ---------- 프레임 ---------- */
 function frameRect(){if(S.fBox&&window.frameBox){const fb=window.frameBox();if(fb)return fb}const w0=$('wrap').clientWidth,h0=$('wrap').clientHeight;const R=(+S.outW||6000)/(+S.outH||4243),mw=w0*.9,mh=h0*.9;let w=mw,h=mw/R;if(h>mh){h=mh;w=mh*R}return{x:Math.round((w0-w)/2),y:Math.round((h0-h)/2),w:Math.round(w),h:Math.round(h)}}
