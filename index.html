@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-22-b2">
+<meta name="build" content="2026-12-22-b3">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -239,6 +239,11 @@ body.cmdErase #map{cursor:pointer!important}
 
 /* batch2 */
 .stTgs{display:inline-flex;gap:4px;margin-left:8px}.stTg{font:11px system-ui,sans-serif;padding:1px 8px;border-radius:4px;border:1px solid #3a4352;background:transparent;color:#7c8696;cursor:pointer}.stTg.on{background:#2b3a55;color:#ffd400;border-color:#ffd400}
+
+/* batch3 */
+.diLh{display:flex;align-items:center;gap:6px;margin:8px 0 4px;font-size:12px;color:#9aa4b2}.diLh span{flex:1}.diLh button{padding:2px 8px;font-size:11px}
+.diL{max-height:260px;overflow:auto;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:4px}.diL label{display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 4px}.diL i{width:10px;height:10px;border-radius:2px;flex:none}.diL span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.diL em{font-style:normal;color:#7c8696;font-size:11px}
+#pqPick.on{outline:2px solid #ff4fd8}
 </style>
 </head>
 <body>
@@ -286,6 +291,10 @@ body.cmdErase #map{cursor:pointer!important}
     <label class="row">지적선 색<input type="color" data-k="ccol"></label>
     <label class="row">지적선 굵기<input type="range" min="0.5" max="4" step="0.5" data-k="cw"></label>
     <label class="row">지번 크기<input type="range" min="8" max="20" data-k="cfs"></label>
+    <div class="tg">필지 조회</div>
+    <div class="flex"><input type="text" id="pqIn" placeholder="지번 (예: 거제시 연초면 오비리 123)" style="flex:3;min-width:0"><button type="button" id="pqGo">찾기</button></div>
+    <div class="flex"><button type="button" id="pqPick">지도에서 찍어 조회</button></div>
+    <div id="pqRes"></div>
   </section>
 
   <section>
@@ -354,6 +363,16 @@ body.cmdErase #map{cursor:pointer!important}
     <label class="row">이름 크기<input type="range" min="8" max="24" data-k="tfs"></label>
   </section>
 
+  <section>
+    <h2>도면 겹치기</h2>
+    <div class="tg">작업 도면(DXF)을 위성사진 위에 겹쳐 봐요</div>
+    <label class="row">도면 좌표계<select id="diCrs"></select></label>
+    <div class="flex" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"><button type="button" id="diOpen">DXF 열기</button><button type="button" id="diFit">도면으로 이동</button><button type="button" id="diClr">닫기</button></div>
+    <input type="file" id="diFile" accept=".dxf" hidden>
+    <label class="row">진하기<input type="range" id="diOp" min="20" max="100" step="5"></label>
+    <div class="status" id="diInfo">DWG는 캐드에서 「다른 이름으로 저장 → DXF」로 바꿔서 여세요.</div>
+    <div id="diLayers"></div>
+  </section>
   <section>
     <h2>폭풍해일고</h2>
     <div class="tg">50년 빈도 설계해면고 · 전 연안 2,002 격자</div>
@@ -994,7 +1013,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
 (()=>{const app=document.querySelector('.app'),side=document.querySelector('.side');if(!app||!side)return;
   const P=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
   const IC={'폭풍해일고':P('<path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M12 3v7M9 7l3 3 3-3"/>'),'위치 찾기':P('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),'배경 영상':P('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 5 5 3-3 5 5"/>'),'지적도':P('<path d="M3 3h18v18H3zM3 12h18M12 3v18"/>'),'전국하천유역':P('<path d="M4 20c4-2 4-8 8-10s6-6 8-6"/><path d="M3 9c3 0 5 2 9 1"/>'),'소하천':P('<path d="M3 10c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/>'),'관측소':P('<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/>'),'유역 만들기':P('<path d="M12 3l8 6-3 11H7L4 9z"/>'),'연속주제도':P('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),'거리·반경 재기':P('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),'표기 추가':P('<path d="M4 20h16M6 16l10-10 2 2L8 18H6z"/>'),'출력':P('<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>'),_:P('<circle cx="12" cy="12" r="8"/>')};
-  const LB={'폭풍해일고':'해일고','위치 찾기':'위치','배경 영상':'영상','지적도':'지적','전국하천유역':'하천유역','소하천':'소하천','관측소':'관측소','유역 만들기':'유역생성','연속주제도':'주제도','거리·반경 재기':'측정','표기 추가':'표기','출력':'출력'};
+  const LB={'도면 겹치기':'도면','폭풍해일고':'해일고','위치 찾기':'위치','배경 영상':'영상','지적도':'지적','전국하천유역':'하천유역','소하천':'소하천','관측소':'관측소','유역 만들기':'유역생성','연속주제도':'주제도','거리·반경 재기':'측정','표기 추가':'표기','출력':'출력'};
   const secs=[...side.querySelectorAll('section')].filter(x=>x.parentNode===side&&x.querySelector(':scope>h2'));
   const nameOf=x=>x.querySelector(':scope>h2').textContent.replace('ⓘ','').trim(),byName=n=>secs.find(x=>nameOf(x)===n);
   const desk=()=>matchMedia('(min-width:821px)').matches;
@@ -1004,7 +1023,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
   const ft=document.createElement('footer');ft.id='stbar';ft.innerHTML='<span id="stCrs"></span><span id="stXY">지도 위에 마우스를 올리면 좌표가 나와요</span><span id="stZ" style="margin-left:auto"></span>';app.after(ft);
   /* 아이콘 줄 */
   const rail=document.createElement('nav');rail.id='rail';rail.setAttribute('aria-label','도구');app.insertBefore(rail,side);
-  const GR=[['하천',['전국하천유역','소하천','관측소'],P('<path d="M4 20c4-2 4-8 8-10s6-6 8-6"/><path d="M3 9c3 0 5 2 9 1"/>')],['레이어',['배경 영상','지적도','연속주제도'],P('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>')]];
+  const GR=[['하천',['전국하천유역','소하천','관측소'],P('<path d="M4 20c4-2 4-8 8-10s6-6 8-6"/><path d="M3 9c3 0 5 2 9 1"/>')],['레이어',['배경 영상','지적도','연속주제도','도면 겹치기'],P('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>')]];
   const grpOf=n=>GR.find(g=>g[1].includes(n));const lastIn={};try{Object.assign(lastIn,JSON.parse(localStorage.getItem('rbLast')||'{}'))}catch(e){}
   const tabs=document.createElement('div');tabs.id='ptabs';side.insertBefore(tabs,side.firstChild);
   const gDone=new Set();
@@ -1378,8 +1397,10 @@ const CMDS=[
  ['로드뷰',['RV'],()=>{const b=$('rvBtn');if(b)b.click()}],
  ['되돌리기',['U','UNDO'],()=>cmdUndo()],
  ['폭풍해일고',['SG','SURGE'],()=>{if(window.rbAct)window.rbAct('폭풍해일고');setMode('surge')}],
+ ['필지 조회',['LI','LIST'],()=>{if(window.rbAct)window.rbAct('지적도');setMode('parcel')}],
+ ['도면 겹치기',['XA','XR','XREF'],()=>{if(window.rbAct)window.rbAct('도면 겹치기');const b=document.getElementById('diOpen');if(b)b.click()}],
  ['명령 목록',['?','HELP'],()=>{ask='?'}]];
-const NM={surge:'해일고',dist:'거리',circ:'반경',label:'글자',pt:'지점',arrow:'흐름방향',rv:'로드뷰'};
+const NM={parcel:'필지 조회',surge:'해일고',dist:'거리',circ:'반경',label:'글자',pt:'지점',arrow:'흐름방향',rv:'로드뷰'};
 let bar=null,sug=null;
 function prompt(){if(ask==='Z')return '확대 [범위(E) / 이전(P) / 레벨 5~19]';if(ask==='?')return '명령 목록 · 아무 키나 누르면 닫혀요';if(cmdErase)return '지우기: 클릭 [전체(A)] · Enter 끝';
   if(mode==='dist')return (msAreaOn?'면적':'거리')+': 클릭 · X,Y · @거리<각도 · 숫자=커서 방향 거리 · Enter 끝 · U 한 점 취소';if(mode==='circ')return msPend?'반경: 숫자로 반지름 입력 또는 클릭':'반경: 중심을 클릭하거나 X,Y 입력';
@@ -1483,6 +1504,96 @@ const wl=$('wkLoad'),wf=$('wkFile');if(wl&&wf){wl.onclick=()=>wf.click();wf.onch
 const pc=$('ptCsv');if(pc)pc.onclick=()=>{const ps=items.filter(i=>i.t==='pt');if(!ps.length){toast('지점(P1, P2…)이 없어요 · PO 명령이나 표기 → 지점으로 찍으세요');return}
   const code=crsFor(M.lng),rows=[['이름','X','Y','경도','위도','좌표계']];ps.forEach(it=>{const q=tm(it.p[0],it.p[1],code);rows.push([it.text||'',q[0].toFixed(3),q[1].toFixed(3),it.p[1].toFixed(7),it.p[0].toFixed(7),CRSN(code)])});
   dl(new Blob(['\ufeff'+rows.map(r=>r.map(v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\r\n')],{type:'text/csv'}),'지점좌표_'+stamp()+'.csv');toast('지점 '+ps.length+'개 좌표를 CSV로 받았어요')};
+})();
+/* ---------- 3차 추가: 도면(DXF) 겹치기 · 필지 조회 (batch3) ---------- */
+(()=>{const CODES=[5185,5186,5187,5188,5173,5174,5176,5177];
+const sel=$('diCrs');if(sel){sel.innerHTML='<option value="auto">자동 (화면 위치에 맞춤)</option>'+CODES.map(c=>'<option value="'+c+'">'+CRSN(c)+'</option>').join('');sel.value=S.diCrs||'auto';sel.onchange=()=>{S.diCrs=sel.value;save();if(raw)conv()}}
+const op=$('diOp');if(op){op.value=S.diOp||100;op.oninput=()=>{S.diOp=+op.value;save();if(cv)cv.style.opacity=S.diOp/100}}
+const ACIC=['#000','#ff0000','#ffff00','#00ff00','#00ffff','#0000ff','#ff00ff','#ffffff','#808080','#c0c0c0'];
+const aci=n=>{n=Math.abs(n|0);if(n>=1&&n<=9)return ACIC[n];if(n>=250&&n<=255)return 'hsl(0,0%,'+Math.round(20+(n-250)*14)+'%)';if(n>=10&&n<=249){const h=Math.floor((n-10)/10)*15,v=(n%10)<2?50:(n%10)<4?40:(n%10)<6?32:(n%10)<8?25:18;return 'hsl('+h+',100%,'+(n%2?v+18:v)+'%)'}return '#ffffff'};
+let raw=null,cv=null,fname='';
+function parse(txt){const Ls=txt.split(/\r?\n/),P=[];for(let i=0;i+1<Ls.length;i+=2)P.push([parseInt(Ls[i],10),Ls[i+1]]);
+  const layers={},ents=[];let i=0,sec='';
+  while(i<P.length){const c=P[i][0],v=(P[i][1]||'').trim();
+    if(c===0&&v==='SECTION'){sec=(P[i+1]&&P[i+1][1]||'').trim();i+=2;continue}if(c===0&&v==='ENDSEC'){sec='';i++;continue}
+    if(c===0&&sec==='TABLES'&&v==='LAYER'){let j=i+1,nm='',col=7;while(j<P.length&&P[j][0]!==0){if(P[j][0]===2)nm=P[j][1].trim();if(P[j][0]===62)col=+P[j][1];j++}if(nm)layers[nm]={aci:Math.abs(col)||7,off:col<0};i=j;continue}
+    if(c===0&&sec==='ENTITIES'){let j=i+1;const g=[];while(j<P.length&&P[j][0]!==0){g.push(P[j]);j++}
+      const get=k=>{const p=g.find(x=>x[0]===k);return p?p[1].trim():null},num=k=>{const s=get(k);return s==null?NaN:+s},L=get(8)||'0',ci=get(62)!=null?Math.abs(+get(62)):256;
+      if(v==='LINE')ents.push({L,ci,xy:[[num(10),num(20)],[num(11),num(21)]]});
+      else if(v==='LWPOLYLINE'){const xy=[];let cur=null;for(const[k,s]of g){if(k===10){cur=[+s,NaN];xy.push(cur)}else if(k===20&&cur)cur[1]=+s}ents.push({L,ci,xy,cl:(num(70)&1)===1})}
+      else if(v==='POLYLINE'){const fl=num(70)||0,xy=[];let k=j;while(k<P.length){if(P[k][0]===0){const tv=P[k][1].trim();if(tv==='VERTEX'){let m=k+1,x=NaN,y=NaN;while(m<P.length&&P[m][0]!==0){if(P[m][0]===10)x=+P[m][1];else if(P[m][0]===20)y=+P[m][1];m++}xy.push([x,y]);k=m;continue}if(tv==='SEQEND'){k++;while(k<P.length&&P[k][0]!==0)k++;break}if(tv!=='VERTEX')break}k++}
+        if(!(fl&16)&&!(fl&64))ents.push({L,ci,xy,cl:(fl&1)===1});i=k;continue}
+      else if(v==='CIRCLE'||v==='ARC'){const cx=num(10),cy=num(20),r=num(40);let a0=0,a1=360;if(v==='ARC'){a0=num(50);a1=num(51);if(a1<a0)a1+=360}const n=Math.max(8,Math.min(96,Math.ceil((a1-a0)/5))),xy=[];for(let k=0;k<=n;k++){const a=(a0+(a1-a0)*k/n)*Math.PI/180;xy.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}ents.push({L,ci,xy})}
+      else if(v==='TEXT'||v==='MTEXT'||v==='ATTRIB'){let s=g.filter(x=>x[0]===3).map(x=>x[1]).join('')+(get(1)||'');if(v==='MTEXT')s=s.replace(/\\P/g,' ').replace(/\\[A-Za-z][^;\\]*;/g,'').replace(/[{}]/g,'');
+        s=s.replace(/\\U\+([0-9a-fA-F]{4})/g,(m,h)=>String.fromCharCode(parseInt(h,16))).replace(/%%[cC]/g,'Ø').replace(/%%[dD]/g,'°').replace(/%%[pP]/g,'±').trim();
+        const al=v==='TEXT'&&((num(72)||0)!==0||(num(73)||0)!==0)&&isFinite(num(11));if(s)ents.push({L,ci,T:1,xy:[al?[num(11),num(21)]:[num(10),num(20)]],h:num(40)||1,r:num(50)||0,s,ctr:al||v==='MTEXT'&&[2,5,8].includes(num(71))})}
+      else if(v==='POINT')ents.push({L,ci,Pt:1,xy:[[num(10),num(20)]]});
+      i=j;continue}
+    i++}
+  return{layers,ents:ents.filter(e=>e.xy.every(p=>isFinite(p[0])&&isFinite(p[1])))}}
+function tmInv(X,Y,code,la,lo){for(let k=0;k<12;k++){const f=tm(la,lo,code),h=1e-5,fa=tm(la+h,lo,code),fo=tm(la,lo+h,code),a=(fa[0]-f[0])/h,b=(fo[0]-f[0])/h,c=(fa[1]-f[1])/h,d=(fo[1]-f[1])/h,ex=X-f[0],ey=Y-f[1],det=a*d-b*c;la+=(d*ex-b*ey)/det;lo+=(a*ey-c*ex)/det}return[la,lo]}
+function conv(){const d=raw;if(!d)return;let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const e of d.ents)for(const p of e.xy){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1]}
+  if(!(x1>x0)&&!(y1>y0)){x1=x0+1;y1=y0+1}
+  const code=S.diCrs&&S.diCrs!=='auto'?+S.diCrs:crsFor(M.lng);if(x0<-1e5||x1>1.2e6||y0<-1e5||y1>2.5e6){$('diInfo').textContent='좌표가 TM 범위를 벗어나요 (도면 단위가 m인지, 좌표계가 맞는지 확인해 주세요)';}
+  const N=6,G=[];let seed=[M.lat,M.lng];for(let a=0;a<=N;a++){G.push([]);for(let b=0;b<=N;b++){const X=x0+(x1-x0)*a/N,Y=y0+(y1-y0)*b/N,q=tmInv(X,Y,code,seed[0],seed[1]);seed=q;G[a].push(q)}}
+  const inv=(X,Y)=>{let u=(X-x0)/(x1-x0)*N,v=(Y-y0)/(y1-y0)*N;const a=Math.max(0,Math.min(N-1,Math.floor(u))),b=Math.max(0,Math.min(N-1,Math.floor(v)));u-=a;v-=b;const p00=G[a][b],p10=G[a+1][b],p01=G[a][b+1],p11=G[a+1][b+1];
+    return[p00[0]*(1-u)*(1-v)+p10[0]*u*(1-v)+p01[0]*(1-u)*v+p11[0]*u*v,p00[1]*(1-u)*(1-v)+p10[1]*u*(1-v)+p01[1]*(1-u)*v+p11[1]*u*v]};
+  const lay={};for(const n in d.layers)lay[n]={c:aci(d.layers[n].aci),on:!d.layers[n].off,n:0};
+  const ents=d.ents.map(e=>{if(!lay[e.L])lay[e.L]={c:'#ffffff',on:true,n:0};lay[e.L].n++;const pts=e.xy.map(p=>inv(p[0],p[1]));let la0=90,la1=-90,lo0=180,lo1=-180;for(const p of pts){la0=Math.min(la0,p[0]);la1=Math.max(la1,p[0]);lo0=Math.min(lo0,p[1]);lo1=Math.max(lo1,p[1])}
+    return{L:e.L,c:e.ci>0&&e.ci<256?aci(e.ci):null,pts,cl:e.cl,T:e.T,Pt:e.Pt,h:e.h,r:e.r,s:e.s,ctr:e.ctr,bb:[la0,lo0,la1,lo1]}});
+  const old=window.dxfIn;if(old)for(const n in lay)if(old.layers[n])lay[n].on=old.layers[n].on;
+  window.dxfIn={name:fname,code,layers:lay,ents,bb:[inv(x0,y0),inv(x1,y1)]};
+  $('diInfo').textContent=fname+' · '+ents.length.toLocaleString()+'개 객체 · '+Object.keys(lay).length+'개 레이어 · '+CRSN(code);layersUI();render()}
+function layersUI(){const el=$('diLayers'),d=window.dxfIn;if(!el)return;if(!d){el.innerHTML='';return}const ns=Object.keys(d.layers).filter(n=>d.layers[n].n).sort();
+  el.innerHTML='<div class="diLh"><span>레이어</span><button type="button" data-a="1">모두 켜기</button><button type="button" data-a="0">모두 끄기</button></div><div class="diL">'+ns.map(n=>'<label><input type="checkbox" data-n="'+esc(n)+'"'+(d.layers[n].on?' checked':'')+'><i style="background:'+d.layers[n].c+'"></i><span>'+esc(n)+'</span><em>'+d.layers[n].n+'</em></label>').join('')+'</div>';
+  el.querySelectorAll('input[data-n]').forEach(c=>c.onchange=()=>{d.layers[c.dataset.n].on=c.checked;render()});
+  el.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>{for(const n in d.layers)d.layers[n].on=b.dataset.a==='1';layersUI();render()})}
+function cvDraw(){const d=window.dxfIn;if(!d){if(cv)cv.style.display='none';return}
+  if(!cv){cv=document.createElement('canvas');cv.id='dxfCv';cv.style.cssText='position:absolute;left:0;top:0;pointer-events:none';const s=$('svg');s.parentNode.insertBefore(cv,s)}
+  const W=Wd(),H=Hd(),dpr=window.devicePixelRatio||1;cv.style.display='';cv.style.width=W+'px';cv.style.height=H+'px';cv.style.transform='';cv.style.opacity=(S.diOp||100)/100;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);const a=toLL(-60,-60),c=toLL(W+60,H+60),la0=c.getLat(),la1=a.getLat(),lo0=a.getLng(),lo1=c.getLng(),ppm=1/mpp(M.lat,M.z);
+  g.lineWidth=1.3;g.lineJoin='round';g.lineCap='round';
+  for(const e of d.ents){const L=d.layers[e.L];if(!L||!L.on)continue;const bb=e.bb;if(bb[2]<la0||bb[0]>la1||bb[3]<lo0||bb[1]>lo1)continue;g.strokeStyle=g.fillStyle=e.c||L.c;
+    if(e.T){const hp=e.h*ppm;if(hp<4)continue;const q=pt(...e.pts[0]);g.save();g.translate(q[0],q[1]);g.rotate(-e.r*Math.PI/180);g.font=Math.min(400,hp).toFixed(1)+'px "Malgun Gothic",sans-serif';g.textAlign=e.ctr?'center':'left';g.textBaseline=e.ctr?'middle':'alphabetic';g.fillText(e.s,0,0);g.restore();continue}
+    if(e.Pt){const q=pt(...e.pts[0]);g.fillRect(q[0]-1.5,q[1]-1.5,3,3);continue}
+    g.beginPath();e.pts.forEach((p,i)=>{const q=pt(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});if(e.cl)g.closePath();g.stroke()}}
+const _do=drawOverlay;drawOverlay=function(){const r=_do.apply(this,arguments);try{cvDraw()}catch(e){console.warn(e)}return r};
+const _uf=updFrame;updFrame=function(){const r=_uf.apply(this,arguments);if(cv&&cv.style.display!=='none')cv.style.transform=$('svg').style.transform;return r};
+window.snapExtra=window.snapExtra||[];window.snapExtra.push(o=>{const d=window.dxfIn;if(!d)return;const W=Wd(),H=Hd(),a=toLL(0,0),c=toLL(W,H);let n=0;for(const e of d.ents){if(n>6000)break;const L=d.layers[e.L];if(!L||!L.on||e.T)continue;const bb=e.bb;if(bb[2]<c.getLat()||bb[0]>a.getLat()||bb[3]<a.getLng()||bb[1]>c.getLng())continue;for(const p of e.pts){o.push([p,'도면 끝점']);n++}}});
+const fi=$('diFile');$('diOpen').onclick=()=>fi.click();
+fi.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('diInfo').textContent='도면 읽는 중… '+f.name;await new Promise(r=>setTimeout(r,30));
+  try{const buf=await f.arrayBuffer();let txt;try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(_){txt=new TextDecoder('euc-kr').decode(buf)}
+    if(!/SECTION/.test(txt.slice(0,5000)))throw new Error('DXF(텍스트) 파일이 아니에요');raw=parse(txt);fname=f.name;if(!raw.ents.length)throw new Error('그릴 객체가 없어요');window.dxfIn=null;conv();fit()}catch(err){$('diInfo').textContent='도면을 열지 못했어요: '+(err.message||err)}};
+function fit(){const d=window.dxfIn;if(!d)return;const[p,q]=d.bb,W=Wd(),H=Hd();const m0=merc(p[0],p[1],19),m1=merc(q[0],q[1],19),fz=Math.max(Math.abs(m1[0]-m0[0])/Math.max(100,W-120),Math.abs(m1[1]-m0[1])/Math.max(100,H-120),1e-9),z=Math.max(5,Math.min(19,Math.floor(19-Math.log2(fz))));
+  (window.animView||((a,b,c)=>{setView(a,b,c);render()}))((p[0]+q[0])/2,(p[1]+q[1])/2,z)}
+$('diFit').onclick=fit;$('diClr').onclick=()=>{raw=null;window.dxfIn=null;$('diInfo').textContent='도면을 닫았어요';layersUI();render()};
+})();
+/* 필지 조회 */
+(()=>{let pr=null;const RD=Math.PI/180;
+function area(rings){const r0=rings[0][0],R=6371008.8,k=Math.cos(r0[0]*RD);let A=0;rings.forEach((ring,ri)=>{let s=0;for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];s+=((a[1]-r0[1])*k)*((b[0]-r0[0]))-((b[1]-r0[1])*k)*((a[0]-r0[0]))}A+=(ri===0?1:-1)*Math.abs(s)/2});return Math.abs(A)*R*R*RD*RD}
+async function query(lat,lng){$('pqRes').innerHTML='<div class="status">필지를 찾는 중…</div>';const dom=encodeURIComponent(VDOM);
+  try{const d=await jsonp('https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LP_PA_CBND_BUBUN&key='+VKEY+'&domain='+dom+'&geomFilter=POINT('+lng+' '+lat+')&crs=EPSG:4326&format=json&size=1&page=1&geometry=true&attribute=true'),r=d&&d.response;
+    if(!r||r.status==='NOT_FOUND'){pr=null;$('pqRes').innerHTML='<div class="status">이 위치에는 필지가 없어요</div>';render();return}if(r.status!=='OK')throw new Error((r.error&&r.error.text)||r.status);
+    const f=r.result.featureCollection.features[0],g=f.geometry,polys=g.type==='MultiPolygon'?g.coordinates:[g.coordinates],rings=[];polys.forEach(p=>p.forEach(ring=>rings.push(ring.map(c=>[c[1],c[0]]))));
+    const pp=f.properties||{};let A=0;polys.forEach(p=>{A+=area(p.map(ring=>ring.map(c=>[c[1],c[0]])))});
+    let cx=0,cy=0;rings[0].forEach(c=>{cx+=c[0];cy+=c[1]});pr={rings,pp,A,c:[cx/rings[0].length,cy/rings[0].length]};show();render()}
+  catch(e){$('pqRes').innerHTML='<div class="status">필지 조회 실패: '+esc(e.message||e)+'</div>'}}
+function show(){const el=$('pqRes');if(!pr){el.innerHTML='';return}const p=pr.pp,j=p.jibun||'',A=pr.A;
+  el.innerHTML='<div class="sgCard"><div class="sgL">'+esc(p.addr||'')+'</div><div class="sgBig" style="font-size:24px">'+esc(j)+'</div><div class="sgM">면적(경계로 계산) <b>'+Math.round(A).toLocaleString()+' ㎡</b> · '+(A/3.305785).toFixed(1)+' 평'+(p.jiga?'<br>공시지가 '+(+p.jiga).toLocaleString()+' 원/㎡'+(p.gosi_year?' ('+esc(p.gosi_year)+'년)':''):'')+(p.pnu?'<br>PNU '+esc(p.pnu):'')+'</div><div class="sgTn">면적은 경계 도형으로 계산한 값이라 토지대장 면적과 조금 다를 수 있어요. CAD로 내보낼 때 PARCEL_SEL 레이어로 들어가요.</div>'
+    +'<div class="flex"><button type="button" id="pqKeep">표기로 남기기</button><button type="button" id="pqClr">지우기</button></div></div>';
+  $('pqKeep').onclick=()=>{items.push({t:'label',p:pr.c,text:j+' ('+Math.round(A).toLocaleString()+'㎡)'});save();drawItems();render();toast('필지 가운데에 글자를 남겼어요')};$('pqClr').onclick=()=>{pr=null;show();render()}}
+const _rs=rvSvg;rvSvg=function(){let h=_rs();if(pr){for(const ring of pr.rings){const d=ring.map((c,i)=>{const q=pt(c[0],c[1]);return(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}).join('')+'Z';h+='<path d="'+d+'" fill="#ff4fd8" fill-opacity=".18" stroke="#ff4fd8" stroke-width="3"/>'}}return h};
+window.dxfExtra=window.dxfExtra||[];window.dxfExtra.push(({pl,tx,P,mS})=>{if(!pr)return;for(const ring of pr.rings)pl('PARCEL_SEL',ring.map(c=>P(c[0],c[1])),true);tx('PARCEL_SEL_TXT',P(pr.c[0],pr.c[1]),Math.max(0.3,(+S.tfs||12)*mS),(pr.pp.jibun||'')+' '+Math.round(pr.A)+'㎡')});
+const _om=onMapClick;onMapClick=function(l){if(mode==='parcel'){query(l.getLat(),l.getLng());return}_om(l)};
+hints.parcel='필지를 클릭하면 경계·면적·공시지가를 보여 줘요 · Esc 끝';
+const pk=$('pqPick');if(pk)pk.onclick=()=>setMode(mode==='parcel'?'':'parcel');
+const _sm=setMode;setMode=function(m){_sm(m);const b=$('pqPick');if(b)b.classList.toggle('on',m==='parcel')};
+async function search(){const q=$('pqIn').value.trim();if(!q)return;$('pqRes').innerHTML='<div class="status">주소를 찾는 중…</div>';
+  try{const d=await jsonp('https://api.vworld.kr/req/search?service=search&request=search&version=2.0&crs=EPSG:4326&size=1&page=1&query='+encodeURIComponent(q)+'&type=address&category=parcel&format=json&errorformat=json&key='+VKEY+'&domain='+encodeURIComponent(VDOM)),r=d&&d.response;
+    const it=r&&r.status==='OK'&&r.result&&r.result.items&&r.result.items[0];if(!it){$('pqRes').innerHTML='<div class="status">그 지번을 찾지 못했어요</div>';return}
+    const lat=+it.point.y,lng=+it.point.x;(window.animView||((a,b,c)=>{setView(a,b,c);render()}))(lat,lng,Math.max(M.z,17));query(lat,lng)}catch(e){$('pqRes').innerHTML='<div class="status">검색 실패: '+esc(e.message||e)+'</div>'}}
+$('pqGo').onclick=search;$('pqIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search()}});
 })();
 /* ---------- 거리·반경 재기 (카카오맵 방식) ---------- */
 var msCur=null,msPend=null,msHover=null;
