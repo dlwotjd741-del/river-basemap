@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-23-b26">
+<meta name="build" content="2026-12-23-b27">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -1042,7 +1042,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
   const ft=document.createElement('footer');ft.id='stbar';ft.innerHTML='<span id="stCrs"></span><span id="stXY">지도 위에 마우스를 올리면 좌표가 나와요</span><span id="stZ" style="margin-left:auto"></span>';app.after(ft);
   /* 아이콘 줄 */
   const rail=document.createElement('nav');rail.id='rail';rail.setAttribute('aria-label','도구');app.insertBefore(rail,side);
-  const GR=[['하천',['전국하천유역','소하천','관측소','하천 설계'],P('<path d="M4 20c4-2 4-8 8-10s6-6 8-6"/><path d="M3 9c3 0 5 2 9 1"/>')],['레이어',['배경 영상','지적도','연속주제도'],P('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>')]];
+  const GR=[['하천',['전국하천유역','소하천','관측소'],P('<path d="M4 20c4-2 4-8 8-10s6-6 8-6"/><path d="M3 9c3 0 5 2 9 1"/>')],['레이어',['배경 영상','지적도','연속주제도'],P('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>')]];
   const grpOf=n=>GR.find(g=>g[1].includes(n));const lastIn={};try{Object.assign(lastIn,JSON.parse(localStorage.getItem('rbLast')||'{}'))}catch(e){}
   const tabs=document.createElement('div');tabs.id='ptabs';side.insertBefore(tabs,side.firstChild);
   const gDone=new Set();
@@ -1051,7 +1051,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
     else{b.title=n;b.innerHTML=(IC[n]||IC._)+'<span>'+(LB[n]||n)+'</span>';b.onclick=()=>act(x);x._rb=b}
     rail.appendChild(b)});
   function tabsDraw(){const g=cur&&grpOf(nameOf(cur));side.classList.toggle('grp',!!g);if(!g){tabs.style.display='none';tabs.innerHTML='';return}lastIn[g[0]]=nameOf(cur);try{localStorage.setItem('rbLast',JSON.stringify(lastIn))}catch(e){}
-    tabs.style.display='';tabs.innerHTML='';g[1].forEach(n=>{const s2=byName(n);if(!s2||s2.style.display==='none')return;const t=document.createElement('button');t.type='button';t.className='ptab'+(s2===cur?' on':'');t.textContent=({'전국하천유역':'유역','하천 설계':'설계'})[n]||n;t.title=n;t.onclick=()=>act(s2,true);tabs.appendChild(t)})}
+    tabs.style.display='';tabs.innerHTML='';g[1].forEach(n=>{const s2=byName(n);if(!s2||s2.style.display==='none')return;const t=document.createElement('button');t.type='button';t.className='ptab'+(s2===cur?' on':'');t.textContent=n;t.title=n;t.onclick=()=>act(s2,true);tabs.appendChild(t)})}
   const grip=document.createElement('div');grip.id='pgrip';grip.title='끌어서 패널 접기·펴기 (클릭: 접기/펴기)';app.appendChild(grip);
   let cur=null,open=true,pw=300;try{pw=Math.max(300,Math.min(520,+localStorage.getItem('rbPw')||300));open=localStorage.getItem('rbOpen')!=='0'}catch(e){}
   const keep=()=>{try{localStorage.setItem('rbPw',pw);localStorage.setItem('rbOpen',open?'1':'0');localStorage.setItem('rbAct',cur?nameOf(cur):'')}catch(e){}};
