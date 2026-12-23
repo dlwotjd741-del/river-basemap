@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-23-b32">
+<meta name="build" content="2026-12-23-b33">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -364,6 +364,7 @@ body.cmdErase #map{cursor:pointer!important}
   <section>
     <h2>여유고·둑마루폭</h2>
     <label class="row">계획홍수량 (m³/s)<input type="number" step="any" id="lvQ" class="hyn" ></label><label class="row">계획홍수위 (EL. m)<input type="number" step="any" id="lvH" class="hyn" placeholder="선택"></label><label class="row">제내지반고 (EL. m)<input type="number" step="any" id="lvG" class="hyn" placeholder="선택"></label>
+    <label class="row">앞·뒷비탈 (1:n)<span><input type="number" step="any" min="0" id="lvS1" class="hyn" value="3"> <input type="number" step="any" min="0" id="lvS2" class="hyn" value="3"></span></label>
     <label class="row"><span><input type="checkbox" id="lvK"> 굴입하도</span></label>
     <div id="lvO" class="hyw"></div><button id="lvC">엑셀로 복사</button>
     <div class="status">KDS 51 50 05 하천제방의 최솟값이에요. 파랑고가 여유고보다 크면 파랑고를 쓰고, 배수구간 둑마루폭은 본류 제방보다 좁으면 안 돼요.</div>
@@ -1770,9 +1771,9 @@ const lvF=(Q,cut)=>cut&&Q>=500?1:Q<200?0.6:Q<500?0.8:Q<2000?1:Q<5000?1.2:Q<10000
 const v=i=>{const t=$(i).value.trim();return t===''?NaN:+t},f=(x,n=2)=>isFinite(x)?x.toFixed(n):'–',tb=(rows,hd)=>'<table class="hyt">'+(hd?'<tr>'+hd.map(h=>'<th>'+h+'</th>').join('')+'</tr>':'')+rows.map(r=>'<tr'+(r.on?' class="on"':'')+'>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table>',msg=t=>'<div class="status">'+t+'</div>';
 let cpy={};const copy=(k)=>{const r=cpy[k];if(!r)return toast('먼저 값을 넣어 주세요');const s=r.map(x=>x.map(c=>String(c).replace(/<[^>]*>/g,'')).join('\t')).join('\n');(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast('복사했어요 · 엑셀에 붙여 넣으세요'),()=>window.prompt('Ctrl+C로 복사하세요',s))};
 /* 여유고·둑마루폭 */
-function lv(){const Q=v('lvQ'),H=v('lvH'),g=v('lvG'),cut=$('lvK').checked,o=$('lvO');cpy.lv=null;if(!(Q>0)){o.innerHTML=msg('계획홍수량을 넣으면 바로 나와요.');return}
-  const F=lvF(Q,cut),W=lvW(Q),r=[['여유고','<b>'+F.toFixed(1)+' m</b> 이상'],['둑마루폭','<b>'+W.toFixed(1)+' m</b> 이상'],['비탈경사','1:3 또는 더 완만']];if(isFinite(H)){r.push(['계획 둑마루고','<b>EL. '+f(H+F)+' m</b> 이상']);if(isFinite(g)){r.push(['제방고 (제내지 기준)',f(H+F-g)+' m']);if(H+F>g)r.push(['바닥폭 (양쪽 1:3)',f(W+6*(H+F-g))+' m'])}}
-  const n=[];if(isFinite(H)&&isFinite(g)&&H<g&&!cut)n.push('계획홍수위가 제내지반보다 낮아요. 굴입하도면 위 칸을 체크하세요.');if(cut&&Q>=500)n.push('굴입하도라서 500 m³/s 이상은 1.0 m로 봤어요.');if(Q<=50)n.push('제방고가 1.0 m 이하면 여유고를 0.3 m까지 낮출 수 있어요.');
+function lv(){const Q=v('lvQ'),H=v('lvH'),g=v('lvG'),s1=v('lvS1'),s2=v('lvS2'),sk=s1>=0&&s2>=0,cut=$('lvK').checked,o=$('lvO');cpy.lv=null;if(!(Q>0)){o.innerHTML=msg('계획홍수량을 넣으면 바로 나와요.');return}
+  const F=lvF(Q,cut),W=lvW(Q),r=[['여유고','<b>'+F.toFixed(1)+' m</b> 이상'],['둑마루폭','<b>'+W.toFixed(1)+' m</b> 이상'],['비탈경사 기준','1:3 또는 더 완만']];if(isFinite(H)){r.push(['계획 둑마루고','<b>EL. '+f(H+F)+' m</b> 이상']);if(isFinite(g)){r.push(['제방고 (제내지 기준)',f(H+F-g)+' m']);if(H+F>g&&sk)r.push(['바닥폭 (앞 1:'+s1+', 뒤 1:'+s2+')',f(W+(s1+s2)*(H+F-g))+' m'])}}
+  const n=[];if(isFinite(H)&&isFinite(g)&&H<g&&!cut)n.push('계획홍수위가 제내지반보다 낮아요. 굴입하도면 위 칸을 체크하세요.');if(cut&&Q>=500)n.push('굴입하도라서 500 m³/s 이상은 1.0 m로 봤어요.');if(!sk)n.push('비탈경사를 넣으면 바닥폭이 나와요.');else if(Math.min(s1,s2)<3&&!(H+F-g<0.6))n.push('1:3보다 급해요. 지형·통수단면 같은 사유가 있어야 하고, 안정성 검토가 필요해요.');if(Q<=50)n.push('제방고가 1.0 m 이하면 여유고를 0.3 m까지 낮출 수 있어요.');
   o.innerHTML=tb(r)+(n.length?msg(n.join('<br>')):'');cpy.lv=[['계획홍수량(m³/s)',Q]].concat(r)}
 /* Manning */
 function sec(p){const b=v(p+'B'),l=v(p+'L'),r=v(p+'R'),n=v(p+'N'),S=chS($(p+'S').value);if(!(b>=0)||!(l>=0)||!(r>=0)||b+l+r<=0)throw '바닥폭과 비탈경사를 넣어 주세요.';if(!(n>0))throw '조도계수를 넣어 주세요.';if(!(S>0))throw '경사를 1/500 또는 0.002처럼 넣어 주세요.';return{b,l,r,n,S}}
@@ -1787,7 +1788,7 @@ function bs(){const sea=$('bsT').value==='sea',o=$('bsO');$('bsSea').style.displ
   try{const c=$('bsC').value,H=v('bsH'),h2=v('bsH2');$('bsH2r').style.display=c==='t'?'':'none';if(!isFinite(H))throw '본류 계획홍수위를 넣어 주세요.';const R=[['본류 계획홍수위','EL. '+f(H)]];let s=null;try{s=sec('bs')}catch(e){if(c==='s')throw '지류 값을 넣어 주세요. '+e}const Q=v('bsQ'),z=v('bsZ');let N=NaN,K=NaN;if(s&&Q>0&&isFinite(z)){N=z+chYn(s.b,s.l,s.r,s.n,s.S,Q);K=z+chYc(s.b,s.l,s.r,Q);R.push(['지류 등류수위 (합류점)','EL. '+f(N)],['지류 한계수위 (합류점)','EL. '+f(K)])}else if(c==='s')throw '지류 유량과 합류점 하상고를 넣어 주세요.';
     let B,t='';if(c==='m'){B=H;t='본류가 계획홍수량일 때는 본류 계획홍수위를 써요.'}else if(c==='t'){if(!isFinite(h2))throw '지류 첨두 때의 본류 수위를 넣어 주세요.';B=h2;R.push(['지류 첨두 때 본류 수위','EL. '+f(h2)]);t='지류만 계획홍수량일 때는 그 시각의 본류 수위를 써요.'}else{const x=(H-N)/s.S;if(x>0){B=H;R.push(['두 수위가 만나는 곳','합류점에서 '+Math.round(x).toLocaleString()+' m 상류']);t='그 지점까지는 본류 배수 구간(EL. '+f(H)+'), 위쪽은 지류 등류수위예요. 하상경사가 일정하다고 본 값이에요.'}else{B=N;t='지류 등류수위가 본류 계획홍수위보다 높아서 등류수위로 봤어요.'}}
     if(c!=='s'&&isFinite(N)&&N>B)t+=' 지류 등류수위가 더 높으니 본류 배수 영향은 거의 없어요.';const a=['기점수위','<b>EL. '+f(B)+' m</b>'];a.on=true;R.push(a);o.innerHTML=tb(R)+msg(t);cpy.bs=R}catch(e){o.innerHTML=msg(typeof e==='string'?e:'계산하지 못했어요: '+e.message)}}
-const ID=['lvQ','lvH','lvG','mnM','mnX','mnB','mnL','mnR','mnS','mnN','mnZ','bsT','bsM','bsA','bsP','bsG','bsC','bsH','bsH2','bsQ','bsZ','bsB','bsL','bsR','bsS','bsN'],KY='hyCalc.v1';
+const ID=['lvQ','lvH','lvG','lvS1','lvS2','mnM','mnX','mnB','mnL','mnR','mnS','mnN','mnZ','bsT','bsM','bsA','bsP','bsG','bsC','bsH','bsH2','bsQ','bsZ','bsB','bsL','bsR','bsS','bsN'],KY='hyCalc.v1';
 try{const d=JSON.parse(localStorage.getItem(KY)||'{}');for(const i of ID)if(d[i]!=null)$(i).value=d[i];$('lvK').checked=!!d.lvK}catch(e){}
 const all=()=>{lv();mn();bs()},ch=()=>{all();try{const d={lvK:$('lvK').checked};for(const i of ID)d[i]=$(i).value;localStorage.setItem(KY,JSON.stringify(d))}catch(e){}};
 for(const i of ID.concat('lvK')){$(i).addEventListener('input',ch);$(i).addEventListener('change',ch)}
