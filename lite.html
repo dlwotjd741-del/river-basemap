@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-23-b12">
+<meta name="build" content="2026-12-23-b13">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -244,6 +244,8 @@ body.cmdErase #map{cursor:pointer!important}
 #pqPick.on{outline:2px solid #ff4fd8}
 
 /* outTidy */
+.oStep label.row>input[type=text]{flex:1;min-width:0;width:0}
+.oGet{position:sticky;bottom:0;z-index:3;background:#11191d;padding:10px 0;border-bottom:0;border-top:1px solid rgba(255,255,255,.12)}
 .oStep{display:flex;flex-direction:column;gap:8px;padding:0 0 14px;margin:0 0 4px;border-bottom:1px solid rgba(255,255,255,.08)}
 .oHd{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#e6edef}.oHd b{width:18px;height:18px;border-radius:50%;background:#1f3a46;color:#7dd3fc;font-size:11px;display:grid;place-items:center}
 .oFsz{display:flex;align-items:center;gap:6px;font-size:13px;color:#cfe3e8}.oFsz input{flex:1;min-width:0;width:0;height:32px;border:1px solid #33444a;border-radius:6px;background:#0f181b;color:#e6edef;text-align:right;padding:0 8px;font:inherit}.oFsz input::-webkit-inner-spin-button,.oFsz input::-webkit-outer-spin-button{appearance:none;margin:0}.oFsz input{appearance:textfield;padding:0 6px!important}/* outSpin */.oFsz button{flex:none;width:34px;height:32px;padding:0;display:grid;place-items:center}.oFsz button.on{color:#ffd400;border-color:#ffd400}
@@ -904,7 +906,7 @@ function buildDXF2000(img,code,txt0){
   const exx=img?img.ext:[0,0,0,0];lay(hLM,'Model',1,0,hMSR,exx);lay(hLP,'Layout1',1,1,hPSR,[0,0,0,0]);
   if(img){P(0,'DICTIONARY',5,hImgDict,102,'{ACAD_REACTORS',330,hRoot,102,'}',330,hRoot,100,'AcDbDictionary',281,1);for(const q of IMS)P(3,q.m.key,350,q.hDef);
     P(0,'RASTERVARIABLES',5,hRV,102,'{ACAD_REACTORS',330,hRoot,102,'}',330,hRoot,100,'AcDbRasterVariables',90,0,70,0,71,1,72,0);
-    for(const q of IMS){const m=q.m;P(0,'IMAGEDEF',5,q.hDef,102,'{ACAD_REACTORS',330,hImgDict,330,q.hR,102,'}',330,hImgDict,100,'AcDbRasterImageDef',90,0,1,m.file,10,m.w,20,m.h,11,m.px,21,m.px,280,1,281,0);
+    for(const q of IMS){const m=q.m;P(0,'IMAGEDEF',5,q.hDef,102,'{ACAD_REACTORS',330,hImgDict,330,q.hR,102,'}',330,hImgDict,100,'AcDbRasterImageDef',90,0,1,dxfStr(m.file),10,m.w,20,m.h,11,m.px,21,m.px,280,1,281,0);
     P(0,'IMAGEDEF_REACTOR',5,q.hR,330,q.hI,100,'AcDbRasterImageDefReactor',90,2,330,q.hI)}}
   P(0,'ENDSEC',0,'EOF');
   const seed=(hn+1).toString(16).toUpperCase();
@@ -925,9 +927,13 @@ async function hqOneJpeg(SP,baseOnly,label){const G=SP.G,W=G.W,H=G.H,BH=1024,PW=
         for(let r=0;r<h;r++)band.set(d.subarray(r*w*4,(r+1)*w*4),(r*W+x)*4)}
       busy(label+' '+(b+1)+'/'+nb+' 줄 압축 중…',(b+0.9)/nb);const o=await call({cmd:'band',buf:band.buffer,h,last:b===nb-1},[band.buffer]);parts.push(new Blob([o.out]))}
     return new Blob(parts,{type:'image/jpeg'})}finally{wk.terminate()}}
-async function dxfSplit(SP,ok){spCheck(SP);const Q=spGeo(SP),G=SP.G,base=baseName(),file='sat_'+Date.now().toString(36)+'.jpg';
+/* 위성사진 이름: 비우면 자동. DXF가 이 이름으로 사진을 찾으므로, 겹치는 이름은 미리 번호를 붙임 */
+async function satFile(ok){const el=$('satName'),v=el?el.value.trim().replace(/[\\/:*?"<>|#%&']/g,'_').replace(/\.(jpe?g|png)$/i,'').trim():'';if(!v)return'sat_'+Date.now().toString(36)+'.jpg';
+  if(ok&&dirH)return await freeName(dirH,v+'.jpg');
+  let used={};try{used=JSON.parse(localStorage.getItem('wsmapSatUsed')||'{}')}catch(e){}const n=(used[v]||0)+1;used[v]=n;try{localStorage.setItem('wsmapSatUsed',JSON.stringify(used))}catch(e){}return v+(n>1?'_'+n:'')+'.jpg'}
+async function dxfSplit(SP,ok){spCheck(SP);const Q=spGeo(SP),G=SP.G,base=baseName(),file=await satFile(ok);
   const jb=await hqOneJpeg(SP,true,'위성사진');busy('사진 저장 중…');await saveBlob(jb,file,ok);
-  const img={w:G.W,h:G.H,ins:Q.bl,u:Q.ux,v:[-Q.vd[0],-Q.vd[1]],px:Math.hypot(Q.ux[0],Q.ux[1]),file,key:file.replace('.jpg','')};
+  const img={w:G.W,h:G.H,ins:Q.bl,u:Q.ux,v:[-Q.vd[0],-Q.vd[1]],px:Math.hypot(Q.ux[0],Q.ux[1]),file,key:'sat_'+Date.now().toString(36)};
   const xs=[Q.tl[0],Q.tr[0],Q.bl[0],Q.br[0]],ys=[Q.tl[1],Q.tr[1],Q.bl[1],Q.br[1]];img.ext=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
   let bsnTx=null;if(bsnSel.size){busy('원본 유역 자료 받는 중…');bsnTx=await bfMerge(Q.code)}
   busy('DXF 만드는 중…');await new Promise(q=>setTimeout(q,30));const d=buildDXF2000(img,Q.code,bsnTx&&bsnTx.txt);
@@ -943,10 +949,10 @@ $('dxfimg').onclick=async()=>{try{const ok=await dirReady();busy('위성사진 �
   const cv=await renderHQ(true);const r=frameRect(),c0=toLL(r.x+r.w/2,r.y+r.h/2),code=crsFor(c0.getLng());
   const sc=(x,y)=>{const l=toLL(x,y);return tm(l.getLat(),l.getLng(),code)},tl=sc(r.x,r.y),tr=sc(r.x+r.w,r.y),bl=sc(r.x,r.y+r.h),br=sc(r.x+r.w,r.y+r.h),W=cv.width,Hh=cv.height;
   const u=[(tr[0]-tl[0])/W,(tr[1]-tl[1])/W],v=[(tl[0]-bl[0])/Hh,(tl[1]-bl[1])/Hh],xs=[tl[0],tr[0],bl[0],br[0]],ys=[tl[1],tr[1],bl[1],br[1]];
-  const base=baseName(),file='sat_'+Date.now().toString(36)+'.jpg';
+  const base=baseName(),file=await satFile(false);
   let bsnTx=null;if(bsnSel.size){busy('원본 유역 자료 받는 중…');bsnTx=await bfMerge(code)}
   busy('DXF 만드는 중…');await new Promise(q=>setTimeout(q,30));
-  const d=buildDXF2000({w:W,h:Hh,ins:bl,u,v,px:Math.hypot(u[0],u[1]),file,key:file.replace('.jpg',''),ext:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]},code,bsnTx&&bsnTx.txt);
+  const d=buildDXF2000({w:W,h:Hh,ins:bl,u,v,px:Math.hypot(u[0],u[1]),file,key:'sat_'+Date.now().toString(36),ext:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]},code,bsnTx&&bsnTx.txt);
   busy('사진 압축 중…');const jb=await new Promise((res,rej)=>cv.toBlob(x=>x?res(x):rej(new Error('이미지가 너무 커요')),'image/jpeg',0.9));
   const zip=zipStore([{name:base+'.dxf',data:new TextEncoder().encode(d.txt)},{name:file,data:new Uint8Array(await jb.arrayBuffer())}]);
   busy('ZIP 저장 중…');const where=await saveBlob(zip,base+'_dxf_sat.zip',ok);busy(false);
@@ -1539,8 +1545,9 @@ setTimeout(()=>{try{const crsS=$('crs'),sec=crsS&&crsS.closest('section');if(!se
   if(E.fsz)E.fsz.classList.add('oFsz');
   const main=mk('oBtns'),etc=mk('oBtns');['dxf','dxfimg'].forEach(i=>main.appendChild($(i)));['shp','ptCsv','wkSave','wkLoad'].forEach(i=>etc.appendChild($(i)));
   const w=$('wld');if(w)w.style.display='none';
-  const out=[step(1,'영역',[E.draw,E.fsz]),step(2,'도면 설정',[E.crs,E.fsc,E.opt]),step(3,'받기',[main,E.dst]),
-    card('hq','사진 화질',[E.hqz,E.outw,E.hqzi]),card('nm','파일 이름·폴더',[E.fname,E.dir,E.dirst]),card('etc','기타 (SHP · 지점 CSV · 작업 파일)',[etc])];
+  {const s=E.fname.querySelector('span');if(s)s.textContent='도면 이름'}
+  const satRow=document.createElement('label');satRow.className='row';satRow.innerHTML='<span>사진 이름</span><input type="text" id="satName" placeholder="비우면 자동">';{const i=satRow.querySelector('input');i.style.cssText=$('fname').style.cssText;i.className=$('fname').className;try{i.value=localStorage.getItem('wsmapSat')||''}catch(e){}i.oninput=()=>{try{localStorage.setItem('wsmapSat',i.value)}catch(e){}}}
+  const out=[step(1,'사진 화질',[E.hqz,E.outw,E.hqzi]),step(2,'저장 경로',[E.fname,satRow,E.dir,E.dirst]),step(3,'영역',[E.draw,E.fsz]),step(4,'기타',[E.crs,E.fsc,E.opt,etc]),step(5,'받기',[main,E.dst])];out[4].classList.add('oGet');
   const h2=sec.querySelector('h2');let at=h2;out.forEach(e=>{at.after(e);at=e});
   tgs.forEach(e=>e.remove());oldCards.concat([work,btns]).forEach(e=>{if(e)e.style.display='none'});
   const oS=E.outw.querySelector('span');if(oS)oS.textContent='사진 크기(px)';
