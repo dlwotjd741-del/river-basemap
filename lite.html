@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-23-b40">
+<meta name="build" content="2026-12-23-b41">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -257,7 +257,7 @@ body.cmdErase #map{cursor:pointer!important}
 /* rvArrowSize: 카카오맵과 비슷한 화살표 크기·위치 */
 #rvView [id^="_al_"]{transform:scale(.62)!important;transform-origin:50% 53%!important}
 #rvView [id^="_at_"]>[id^="rtxt_"]{transform:scale(1.35)!important;transform-origin:50% 50%!important}
-.hyw{overflow:auto;max-height:300px;min-width:0}#tkO .hyt td,#tkO .hyt th{padding:3px 4px}.hyt{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}.hyt th{font-weight:600;opacity:.75;font-size:11px;position:sticky;top:0}.hyt th,.hyt td{padding:4px 5px;text-align:right;border-bottom:1px solid rgba(128,128,128,.25);white-space:nowrap}.hyt th:first-child,.hyt td:first-child{text-align:left}.hyt tr[data-i]{cursor:pointer}.hyt tr[data-i]:hover{background:rgba(128,128,128,.14)}.hyt tr.on{background:rgba(34,211,238,.22)}.hyt .sum td{font-weight:700}.hyt small{opacity:.7}#flM:empty,#tkM:empty,#hyM2:empty,#hyM3:empty,#hyNote:empty{display:none!important}.hyn{width:64px!important;flex:none!important}
+.hyw{overflow:auto;max-height:300px;min-width:0}#tkO .hyt td,#tkO .hyt th{padding:3px 4px}#rcV tr{cursor:pointer}.hyt{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}.hyt th{font-weight:600;opacity:.75;font-size:11px;position:sticky;top:0}.hyt th,.hyt td{padding:4px 5px;text-align:right;border-bottom:1px solid rgba(128,128,128,.25);white-space:nowrap}.hyt th:first-child,.hyt td:first-child{text-align:left}.hyt tr[data-i]{cursor:pointer}.hyt tr[data-i]:hover{background:rgba(128,128,128,.14)}.hyt tr.on{background:rgba(34,211,238,.22)}.hyt .sum td{font-weight:700}.hyt small{opacity:.7}#rcM:empty,#flM:empty,#tkM:empty,#hyM2:empty,#hyM3:empty,#hyNote:empty{display:none!important}.hyn{width:64px!important;flex:none!important}
 /* 메뉴가 많아도 한 화면에 (railFit) */
 @media(min-width:821px){#rail{overflow-x:hidden!important;scrollbar-width:none}#rail::-webkit-scrollbar{display:none}#rail .rb{flex:0 1 54px;min-height:34px;overflow:hidden;padding:2px}#rail .rb svg{flex:none}}
 @media(min-width:821px) and (max-height:900px){#rail{gap:1px;padding:4px 0}#rail .rb{gap:2px}#rail .rb svg{width:17px;height:17px}}
@@ -343,6 +343,15 @@ body.cmdErase #map{cursor:pointer!important}
     <div class="tg">유량관측소(WAMIS)</div><div class="tgrid c2"><label><input type="checkbox" data-k="t_WL_QM"><i class="sw" style="background:#fde047"></i>환경부 949</label><label><input type="checkbox" data-k="t_WL_QW"><i class="sw" style="background:#fdba74"></i>수자원공사 183</label><label><input type="checkbox" data-k="t_WL_QH"><i class="sw" style="background:#fca5a5"></i>한수원 16</label><label><input type="checkbox" data-k="t_WL_QA"><i class="sw" style="background:#86efac"></i>농어촌공사 13</label></div>
     <div class="flex" style="margin-top:8px"><button id="oload" style="flex:3">현재 화면 관측소 불러오기</button><button id="oclr">지우기</button></div>
     <div class="status" id="ost">강우·우량·수위관측소와 티센망이에요. 체크하고 불러오세요. 넓게 축소한 화면에서도 돼요.</div>
+  </section>
+
+  <section>
+    <h2>우리가람 하천구역</h2>
+    <label class="row"><span><input type="checkbox" data-k="t_RIVERZONE"><i class="sw" style="background:#d946ef"></i> 하천구역 표시</span></label>
+    <label class="row">하천 찾기<input type="text" id="rcQ" list="rcL" placeholder="예: 내성천" style="flex:1;min-width:0"></label><datalist id="rcL"></datalist>
+    <div class="status" id="rcM"></div><div class="hyw"><table class="hyt"><thead><tr><th>하천</th><th>계획 연도</th><th>구역 수</th></tr></thead><tbody id="rcV"></tbody></table></div>
+    <button id="rcW" style="width:100%">우리가람(RIMGIS) 지도 열기</button>
+    <div class="status">기후에너지환경부가 공개한 하천구역 자료(2026-09-14)예요. 국가하천 위주라 지방하천은 대부분 없어요. DXF로 받으면 RIVERZONE 레이어에 들어가요. 참고용이라 법적 효력은 없어요.</div>
   </section>
 
   <section>
@@ -810,9 +819,9 @@ async function loadTheme(L,a,b){
       const si=soilInfo(L,pr);out.push({L,poly,polys,parts,gc:si&&si.gc,lab:si?si.lab:pr.rn||pr.road_name||pr.mntn_nm||pr.riv_nm||pr.st_nm||pr.land_kpyo||(pr.bbsnnm?pr.bbsnnm+(pr.bbsncd?' ('+pr.bbsncd+')':''):'')||(pr.mbsnnm?pr.mbsnnm+(pr.mbsncd?' ('+pr.mbsncd+')':''):'')||(pr.sbsnnm?pr.sbsnnm+(pr.sbsncd?' ('+pr.sbsncd+')':''):'')||pr.mpa_nam||pr.park_name||pr.dgm_nm||(pr.alias&&pr.alias!==pr.uname?pr.alias:'')||pr.uname||(pr.region&&pr.project?pr.project+' '+pr.region:pr.region)||(pr.name?pr.name+' 매립':'')||pr.li_kor_nm||pr.emd_kor_nm||pr.sig_kor_nm||'',c})}
     $('tst').textContent=`${thName(L)} 불러오는 중… ${out.length}개`;if(page>=+r.page.total)break}
   return out}
-async function loadThemes(a,b){const Ls=TH.filter(t=>S['t_'+t[0]]&&!/^(BSN_|RF_|THSN|UR_|WL_|SHC|WSD)/.test(t[0])).map(t=>t[0]);if(!Ls.length){$('tst').textContent='불러올 주제도를 하나 이상 체크해 주세요.';return}
+async function loadThemes(a,b){const Ls=TH.filter(t=>S['t_'+t[0]]&&!/^(BSN_|RF_|THSN|UR_|WL_|SHC|WSD|RIVERZONE)/.test(t[0])).map(t=>t[0]);if(!Ls.length){$('tst').textContent='불러올 주제도를 하나 이상 체크해 주세요.';return}
   const all=[],miss=[];for(const L of Ls){const t=TH.find(x=>x[0]===L),codes=(t&&t[3]?t[3]:L).split(',');for(const C of codes){try{const fs=await loadTheme(C,a,b);for(const f of fs)f.L=L;all.push(...fs)}catch(e){if(!/NOT_FOUND/.test(e.message))miss.push(thName(L)+': '+e.message)}}}
-  themes=themes.filter(f=>/^(BSN_|RF_|THSN|UR_|WL_|SHC|WSD)/.test(f.L)).concat(all);$('tst').textContent='불러옴 · '+Ls.map(L=>thName(L)+' '+all.filter(f=>f.L===L).length).join(' · ')+(miss.length?' / 실패 '+miss.join(', '):'')}
+  themes=themes.filter(f=>/^(BSN_|RF_|THSN|UR_|WL_|SHC|WSD|RIVERZONE)/.test(f.L)).concat(all);$('tst').textContent='불러옴 · '+Ls.map(L=>thName(L)+' '+all.filter(f=>f.L===L).length).join(' · ')+(miss.length?' / 실패 '+miss.join(', '):'')}
 const thVis=()=>S.tOn?themes.filter(f=>S['t_'+f.L]):[];
 const thLabels=(P,box,gap,sc=1)=>{const placed=[];if(!S.tLab)return placed;const m=20*sc,[bw,bh]=box;
   for(const f of thVis()){if(!f.lab||f.nolab)continue;let cand=null;
@@ -1055,8 +1064,8 @@ $('wld').onclick=async()=>{try{const ok=await dirReady();busy('위치파일 저�
 $('rclr').onclick=()=>{feats=[];$('rst').textContent='하천을 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('cclr').onclick=()=>{parcels=[];$('cst').textContent='지적도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
 $('tnone').onclick=()=>{let n=0;document.querySelectorAll('input[data-k^="t_"]').forEach(el=>{if(el.checked){el.checked=false;el.dispatchEvent(new Event('input',{bubbles:true}));n++}});$('tst').textContent=n?`체크 ${n}개를 해제했어요.`:'해제할 체크가 없어요.';render()};
-$('tclr').onclick=()=>{themes=themes.filter(f=>/^(BSN_|RF_|THSN|UR_|WL_|SHC|WSD)/.test(f.L));$('tst').textContent='주제도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
-$('tload').onclick=async()=>{if(M.z<13&&TH.some(t=>S['t_'+t[0]]&&!/^(RF_.|THSN(_.)?|UR_.|WL_.|BSN_.)$/.test(t[0]))){$('tst').textContent='범위가 너무 넓어요. 13레벨 이상으로 확대한 뒤 눌러 주세요. (강우관측소·티센망만 체크하면 넓은 범위도 돼요)';return}$('tload').disabled=true;
+$('tclr').onclick=()=>{themes=themes.filter(f=>/^(BSN_|RF_|THSN|UR_|WL_|SHC|WSD|RIVERZONE)/.test(f.L));$('tst').textContent='주제도를 지웠어요. 다시 보려면 불러오기를 누르세요.';render()};
+$('tload').onclick=async()=>{if(M.z<13&&TH.some(t=>S['t_'+t[0]]&&!/^(RF_.|THSN(_.)?|UR_.|WL_.|BSN_.|RIVERZONE)$/.test(t[0]))){$('tst').textContent='범위가 너무 넓어요. 13레벨 이상으로 확대한 뒤 눌러 주세요. (강우관측소·티센망만 체크하면 넓은 범위도 돼요)';return}$('tload').disabled=true;
   try{await loadThemes(toLL(0,Hd()),toLL(Wd(),0));render()}catch(e){$('tst').textContent='주제도 불러오기 실패: '+e.message}
   $('tload').disabled=false};
 
@@ -1104,8 +1113,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
 /* ---------- 레이아웃 B (다크 아이콘 레일) + 밀어서 접는 패널 ---------- */
 (()=>{const app=document.querySelector('.app'),side=document.querySelector('.side');if(!app||!side)return;
   const P=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
-  const IC={'유황분석':P('<path d="M4 4v16h16"/><path d="M7 6c1 7 4 9 13 11"/>'),'탱크 매개변수':P('<path d="M5 3v5h11V3M5 10v4h11v-4M5 16v4h11v-4"/><path d="M16 7h4M16 13h4M16 19h4"/>'),'여유고·둑마루폭':P('<path d="M2 19L9 7h6l7 12z"/><path d="M9 3.500h6"/>'),'매닝 계산':P('<path d="M2 6l5 12h10l5-12"/><path d="M4.500 11h15"/>'),'기점수위':P('<path d="M12 3v10M8 9.500l4 4 4-4"/><path d="M3 18c2 0 2-1.500 4.500-1.500S10 18 12 18s2-1.500 4.500-1.500S19 18 21 18"/>'),'유역 특성표':P('<path d="M4 5h16v14H4z"/><path d="M4 10h16M4 14.5h16M10 5v14"/>'),'티센 가중치':P('<path d="M12 12L4 7M12 12l8-4M12 12v9"/><path d="M4 4h16v17H4z"/>'),'측점 찍기':P('<path d="M3 18L21 6"/><path d="M5 12l4 7M10 9l4 7M15 5.500l4 7"/>'),'폭풍해일고':P('<path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M12 3v7M9 7l3 3 3-3"/>'),'위치 찾기':P('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),'배경 영상':P('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 5 5 3-3 5 5"/>'),'지적도':P('<path d="M3 3h18v18H3zM3 12h18M12 3v18"/>'),'전국하천유역':P('<path d="M4 20c4-2 4-8 8-10s6-6 8-6"/><path d="M3 9c3 0 5 2 9 1"/>'),'소하천':P('<path d="M3 10c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/>'),'관측소':P('<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/>'),'유역 만들기':P('<path d="M12 3l8 6-3 11H7L4 9z"/>'),'연속주제도':P('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),'거리·반경 재기':P('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),'표기 추가':P('<path d="M4 20h16M6 16l10-10 2 2L8 18H6z"/>'),'출력':P('<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>'),_:P('<circle cx="12" cy="12" r="8"/>')};
-  const LB={'유역 특성표':'유역특성','티센 가중치':'티센','측점 찍기':'측점','탱크 매개변수':'탱크','유황분석':'유황','여유고·둑마루폭':'여유고','매닝 계산':'매닝','기점수위':'기점수위','폭풍해일고':'해일고','위치 찾기':'위치','배경 영상':'영상','지적도':'지적','전국하천유역':'하천유역','소하천':'소하천','관측소':'관측소','유역 만들기':'유역생성','연속주제도':'주제도','거리·반경 재기':'측정','표기 추가':'표기','출력':'출력'};
+  const IC={'우리가람 하천구역':P('<path d="M7 3c-3 5 3 8 0 18M17 3c-3 5 3 8 0 18"/><path d="M12 6v3M12 12v3M12 18v2"/>'),'유황분석':P('<path d="M4 4v16h16"/><path d="M7 6c1 7 4 9 13 11"/>'),'탱크 매개변수':P('<path d="M5 3v5h11V3M5 10v4h11v-4M5 16v4h11v-4"/><path d="M16 7h4M16 13h4M16 19h4"/>'),'여유고·둑마루폭':P('<path d="M2 19L9 7h6l7 12z"/><path d="M9 3.500h6"/>'),'매닝 계산':P('<path d="M2 6l5 12h10l5-12"/><path d="M4.500 11h15"/>'),'기점수위':P('<path d="M12 3v10M8 9.500l4 4 4-4"/><path d="M3 18c2 0 2-1.500 4.500-1.500S10 18 12 18s2-1.500 4.500-1.500S19 18 21 18"/>'),'유역 특성표':P('<path d="M4 5h16v14H4z"/><path d="M4 10h16M4 14.5h16M10 5v14"/>'),'티센 가중치':P('<path d="M12 12L4 7M12 12l8-4M12 12v9"/><path d="M4 4h16v17H4z"/>'),'측점 찍기':P('<path d="M3 18L21 6"/><path d="M5 12l4 7M10 9l4 7M15 5.500l4 7"/>'),'폭풍해일고':P('<path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M12 3v7M9 7l3 3 3-3"/>'),'위치 찾기':P('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),'배경 영상':P('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 5 5 3-3 5 5"/>'),'지적도':P('<path d="M3 3h18v18H3zM3 12h18M12 3v18"/>'),'전국하천유역':P('<path d="M4 20c4-2 4-8 8-10s6-6 8-6"/><path d="M3 9c3 0 5 2 9 1"/>'),'소하천':P('<path d="M3 10c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/>'),'관측소':P('<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/>'),'유역 만들기':P('<path d="M12 3l8 6-3 11H7L4 9z"/>'),'연속주제도':P('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),'거리·반경 재기':P('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),'표기 추가':P('<path d="M4 20h16M6 16l10-10 2 2L8 18H6z"/>'),'출력':P('<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>'),_:P('<circle cx="12" cy="12" r="8"/>')};
+  const LB={'우리가람 하천구역':'우리가람','유역 특성표':'유역특성','티센 가중치':'티센','측점 찍기':'측점','탱크 매개변수':'탱크','유황분석':'유황','여유고·둑마루폭':'여유고','매닝 계산':'매닝','기점수위':'기점수위','폭풍해일고':'해일고','위치 찾기':'위치','배경 영상':'영상','지적도':'지적','전국하천유역':'하천유역','소하천':'소하천','관측소':'관측소','유역 만들기':'유역생성','연속주제도':'주제도','거리·반경 재기':'측정','표기 추가':'표기','출력':'출력'};
   const secs=[...side.querySelectorAll('section')].filter(x=>x.parentNode===side&&x.querySelector(':scope>h2'));
   const nameOf=x=>x.querySelector(':scope>h2').textContent.replace('ⓘ','').trim(),byName=n=>secs.find(x=>nameOf(x)===n);
   const desk=()=>matchMedia('(min-width:821px)').matches;
@@ -1956,6 +1965,25 @@ $('flD').onclick=async()=>{if(!Z)return toast('먼저 하천이나 유량 파일
   add('설명',[['자료',fn+(K()==='f'?'':' · 2026-12-23에 받은 자료')],['정의','풍수량 95일, 평수량 185일, 저수량 275일, 갈수량 355일: 일유량 내림차순 k번째 값'],['결측 판정',K()==='b'?'해당 없음(모의값)':'빈칸·문자·음수'+(K()==='s'||$('flZ').checked?'·0':' (0은 실제 0 유량으로 봄)')],['결측 연도 처리',"순위를 자료일수 비례로 조정: k' = round(k × n / 365)"],['평균 제외 기준','연 결측 '+($('flX').value||36)+'일 초과'],['자료 의심 기간',$('flS').value&&$('flE').value?$('flS').value+' ~ '+$('flE').value:'없음'],...(L?[['지점별 유황',K()==='b'?'지점 유역과 겹치는 표준유역의 면적 비율로 합산':'관측소 유역면적 '+$('flA').value+' km² 기준 면적비 환산']]:[])],[16,90]);X.writeFile(w,nm().replace(/[\\/:*?"<>|]/g,' ')+'_유황분석.xlsx')}catch(e){toast('엑셀을 만들지 못했어요: '+(e.message||e))}};
 area();window.flGet=()=>({D,Z,rows,ap,cur,cand,sbq});
 }catch(e){console.warn('hyFlow',e)}})();
+/* ---------- 우리가람 하천구역 (hyRim): 기후에너지환경부 하천정보관리_하천구역 2026-09-14 ---------- */
+(()=>{try{
+const RL='RIVERZONE',FC={};TH.push([RL,'하천구역','#d946ef']);ACI[RL]=6;ACI[RL+'_TXT']=6;let IX=null,p0=null,key='',run=0;const sec=$('rcQ').closest('section'),say=t=>{$('rcM').textContent=t},on=()=>!!S['t_'+RL];
+const idx=()=>p0||(p0=fetch('rimgis/index.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(j=>{IX=j.r;$('rcL').innerHTML=IX.map(x=>'<option value="'+esc(x[1])+'">'+(x[1].startsWith('하천 ')?'':x[0])+'</option>').join('')}).catch(e=>{p0=null;throw e}));
+const dec=d=>{let u=0,v=0;const o=[];for(let i=0;i<d.length;i+=2){u+=d[i];v+=d[i+1];o.push([u/1e6,v/1e6])}return o};
+const file=k=>FC[k]||(FC[k]=fetch('rimgis/'+k+'.gz').then(async r=>{if(!r.ok)throw Error(r.status);const j=JSON.parse(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text()),o={};for(const c in j){const nm=(IX.find(x=>x[0]===c)||[])[1]||c;o[c]=j[c].map(f=>({f,b:f[2],nm,get t(){if(!this._t){const polys=f[3].map(g=>g.map(dec)),L=Math.hypot(f[2][2]-f[2][0],f[2][3]-f[2][1]);this._t={L:RL,poly:true,polys,parts:polys.flat(),lab:nm+' 하천구역',nolab:true,c:[(f[2][0]+f[2][2])/2,(f[2][1]+f[2][3])/2],_s:L}}return this._t}}))}return o}).catch(e=>{delete FC[k];throw e}));
+const hitB=(b,v)=>b[0]<=v[2]&&b[2]>=v[0]&&b[1]<=v[3]&&b[3]>=v[1];
+async function load(){if(M.z<10){if(themes.some(f=>f.L===RL)){themes=themes.filter(f=>f.L!==RL);render()}say('조금 더 확대하면 하천구역이 보여요 (10레벨부터).');$('rcV').innerHTML='';return}
+  const id=++run,a=toLL(0,Hd()),b=toLL(Wd(),0),dy=(b.getLat()-a.getLat())*.3,dx=(b.getLng()-a.getLng())*.3,v=[a.getLat(),a.getLng(),b.getLat(),b.getLng()],w=[v[0]-dy,v[1]-dx,v[2]+dy,v[3]+dx];await idx();const R=IX.filter(x=>hitB(x[4],w));if(R.some(x=>!FC[x[2]]))say('하천구역을 불러오는 중…');
+  const fs=[],see=[];for(const x of R){const o=(await file(x[2]))[x[0]].filter(q=>hitB(q.b,w));if(!o.length)continue;const t=o.map(q=>q.t);let m=null;for(const q of t){q.nolab=true;if(!m||q._s>m._s)m=q}m.nolab=false;fs.push(...t);const n=o.filter(q=>hitB(q.b,v)).length;if(n)see.push([x,n])}
+  if(id!==run||!on())return;themes=themes.filter(f=>f.L!==RL).concat(fs);say(see.length?'화면 안 하천 '+see.length+'곳':'이 화면에는 하천구역 자료가 없어요. 국가하천 위주 자료예요.');$('rcV').innerHTML=see.map(([x,n])=>'<tr data-c="'+x[0]+'"><td>'+esc(x[1])+'</td><td>'+x[3].join(', ')+'</td><td>'+n+'</td></tr>').join('');$('rcV').parentElement.style.display=see.length?'':'none';render()}
+const turn=()=>{S['t_'+RL]=true;S.tOn=true;const e=document.querySelector('[data-k="t_'+RL+'"]');if(e)e.checked=true;const t=document.querySelector('[data-k="tOn"]');if(t)t.checked=true;save()};
+const goto=x=>{turn();const b=x[4],h=Hd(),w=Wd();let z=17;for(;z>10;z--){const p=merc(b[2],b[1],z),q=merc(b[0],b[3],z);if(q[0]-p[0]<w*.9&&q[1]-p[1]<h*.9)break}setView((b[0]+b[2])/2,(b[1]+b[3])/2,z);key=''};
+let was=null;setInterval(()=>{const o=on();if(sec.offsetParent)idx().catch(()=>{});if(o&&!S.tOn&&was===false)turn();if(!o){if(was){themes=themes.filter(f=>f.L!==RL);$('rcV').parentElement.style.display='none';say('');key='';render()}was=false;return}was=true;if(mapEl.classList.contains('drag'))return;const k=[M.lat.toFixed(5),M.lng.toFixed(5),M.z,Wd(),Hd()].join();if(k===key&&(M.z<10||!themes.length||themes.some(f=>f.L===RL)||!$('rcV').children.length))return;key=k;load().catch(e=>{say('하천구역을 불러오지 못했어요: '+(e.message||e));setTimeout(()=>key='',8000)})},450);
+$('rcQ').addEventListener('change',async()=>{const t=$('rcQ').value.trim();if(!t)return;try{await idx()}catch(e){return toast('하천 목록을 불러오지 못했어요')}const x=IX.find(q=>q[1]===t||q[0]===t)||IX.find(q=>q[1].includes(t));if(!x)return toast('하천구역 자료에 없는 하천이에요 (국가하천 위주)');$('rcQ').value='';goto(x)});
+$('rcV').onclick=e=>{const t=e.target.closest('tr[data-c]'),x=t&&IX.find(q=>q[0]===t.dataset.c);if(x)goto(x)};
+$('rcW').onclick=()=>window.open('https://river.go.kr/map/rimMap.do','_blank','noopener');
+$('rcV').parentElement.style.display='none';window.rcGet=()=>({n:themes.filter(f=>f.L===RL).length,IX});
+}catch(e){console.warn('hyRim',e)}})();
 /* ---------- 출력 칸 정리 (outTidy) ---------- */
 setTimeout(()=>{try{const crsS=$('crs'),sec=crsS&&crsS.closest('section');if(!sec)return;
   const top=id=>{let e=$(id);while(e&&e.parentNode&&e.parentNode!==sec&&!e.parentNode.classList.contains('grp'))e=e.parentNode;return e};
