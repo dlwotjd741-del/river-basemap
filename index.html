@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-23-b15">
+<meta name="build" content="2026-12-23-b16">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -1211,14 +1211,24 @@ const RV_KEY='56cd6a050aa6b8ae139f7609e3640b31';
 function rvLoad(){if(rvSdk)return rvSdk;rvSdk=new Promise((res,rej)=>{if(window.kakao&&kakao.maps&&kakao.maps.RoadviewClient)return res();const sc=document.createElement('script');sc.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+RV_KEY+'&autoload=false';const to=setTimeout(()=>rej(new Error('timeout')),8000);
     sc.onload=()=>{try{kakao.maps.load(()=>{clearTimeout(to);res()})}catch(e){clearTimeout(to);rej(e)}};sc.onerror=()=>{clearTimeout(to);rej(new Error('load'))};document.head.appendChild(sc)}).catch(e=>{rvSdk=null;throw e});return rvSdk}
 const rvLink=p=>'https://map.kakao.com/link/roadview/'+p[0].toFixed(6)+','+p[1].toFixed(6);
+/* 화살표로 이동할 때: 새 장면의 선명한 사진이 다 올 때까지 이전 장면을 덮어 두었다가 부드럽게 넘김 */
+var rvH=null;
+function rvAfter(){clearTimeout(rvMvT);if(!rvPos)return;$('rvLink').href=rvLink(rvPos);rvInfoUpd();rvFit()}
+function rvDrop(){if(rvH){rvH.remove();rvH=null}}
+function rvHold(){try{const v=$('rvView'),im0=[...v.querySelectorAll('img')],cube=i=>/_cube\//.test(i.src)&&!/_100\./.test(i.src);rvDrop();const n=im0.filter(cube).length;if(!n||!$('rvBox').classList.contains('on'))return;
+  const old=new Set(im0.map(i=>i.src)),h=document.createElement('div'),t0=performance.now();h.id='rvHold';h.style.cssText='position:absolute;left:'+v.offsetLeft+'px;top:'+v.offsetTop+'px;width:'+v.clientWidth+'px;height:'+v.clientHeight+'px;overflow:hidden;pointer-events:none;transition:opacity .2s linear;will-change:opacity';
+  for(const k of v.children)h.appendChild(k.cloneNode(true));h.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));h.querySelectorAll('img').forEach(i=>{i.decoding='sync'});v.after(h);rvH=h;clearTimeout(rvMvT);rvMvT=setTimeout(rvAfter,1900);
+  const go=l=>Promise.all(l.map(i=>i.decode?i.decode().catch(()=>{}):0)).then(()=>{if(rvH!==h)return;h.style.opacity='0';setTimeout(()=>{if(rvH!==h)return;rvDrop();rvAfter()},220)});
+  const chk=()=>{if(rvH!==h)return;const l=[...v.querySelectorAll('img')].filter(i=>cube(i)&&!old.has(i.src)),el=performance.now()-t0;if((l.length>=n&&l.every(i=>i.complete))||(el>700&&!l.length)||el>1500)go(l);else setTimeout(chk,30)};setTimeout(chk,60)}catch(e){console.warn('rvHold',e);rvDrop()}}
+document.addEventListener('pointerdown',e=>{if(rvH&&e.target.closest&&e.target.closest('#rvBox')){rvDrop();clearTimeout(rvMvT);rvMvT=setTimeout(rvAfter,400)}},true);
 async function rvOpen(p){try{await rvLoad()}catch(e){toast('여기서는 로드뷰를 바로 못 띄워서 카카오맵으로 열어요');window.open(rvLink(p),'_blank','noopener');return}
   const rc=new kakao.maps.RoadviewClient(),ll=new kakao.maps.LatLng(p[0],p[1]);let id=null;for(const r of [50,150,400]){id=await new Promise(res=>rc.getNearestPanoId(ll,r,res));if(id)break}
   if(!id){toast('근처(400m 안)에 로드뷰가 없어요');return}
   const box=$('rvBox'),first=!box.classList.contains('on');box.classList.add('on');
-  if(!rvObj){rvObj=new kakao.maps.Roadview($('rvView'));kakao.maps.event.addListener(rvObj,'position_changed',()=>{const q=rvObj.getPosition();rvPos=[q.getLat(),q.getLng()];clearTimeout(rvMvT);rvMvT=setTimeout(()=>{if(!rvPos)return;$('rvLink').href=rvLink(rvPos);rvInfoUpd();rvFit()},180)});kakao.maps.event.addListener(rvObj,'viewpoint_changed',()=>{rvPan=rvObj.getViewpoint().pan;if(!rvTurn)rvTurn=requestAnimationFrame(()=>{rvTurn=0;rvInfoUpd();const g=document.getElementById('rvFan');if(g&&rvPos){const q=pt(...rvPos);g.setAttribute('transform','rotate('+rvPan.toFixed(1)+' '+q[0].toFixed(1)+' '+q[1].toFixed(1)+')')}})})}
+  if(!rvObj){rvObj=new kakao.maps.Roadview($('rvView'));kakao.maps.event.addListener(rvObj,'position_changed',()=>{const q=rvObj.getPosition();rvPos=[q.getLat(),q.getLng()];clearTimeout(rvMvT);rvMvT=setTimeout(rvAfter,rvH?1900:250)});kakao.maps.event.addListener(rvObj,'panoid_changed',rvHold);kakao.maps.event.addListener(rvObj,'viewpoint_changed',()=>{rvPan=rvObj.getViewpoint().pan;if(!rvTurn)rvTurn=requestAnimationFrame(()=>{rvTurn=0;rvInfoUpd();const g=document.getElementById('rvFan');if(g&&rvPos){const q=pt(...rvPos);g.setAttribute('transform','rotate('+rvPan.toFixed(1)+' '+q[0].toFixed(1)+' '+q[1].toFixed(1)+')')}})})}
   rvObj.setPanoId(id,ll);rvPos=p;$('rvLink').href=rvLink(p);rvInfoUpd();
   rvLayout();setTimeout(()=>{rvObj.relayout();rvFit()},80)}
-function rvClose(){$('rvBox').classList.remove('on');rvLayout();rvPos=null;if(mode==='rv')setMode('');render()}
+function rvClose(){rvDrop();clearTimeout(rvMvT);$('rvBox').classList.remove('on');rvLayout();rvPos=null;if(mode==='rv')setMode('');render()}
 var rvFull=(()=>{try{return localStorage.getItem('rvFull')!=='0'}catch(e){return true}})();
 function rvHole(){const b=$('rvBox'),W=b.clientWidth,H=b.clientHeight,w=Math.round(Math.min(320,W*0.42)),h=Math.round(Math.min(230,H*0.38));return{W,H,x:12,y:H-h-12,w,h}}
 function rvLayout(){const b=$('rvBox');let mi=document.getElementById('rvMini');if(!mi){mi=document.createElement('div');mi.id='rvMini';b.parentNode.appendChild(mi)}
