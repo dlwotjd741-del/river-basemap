@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-23-b43">
+<meta name="build" content="2026-12-24-b44">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -351,9 +351,12 @@ body.cmdErase #map{cursor:pointer!important}
     <div id="grS"><label class="row"><span><input type="checkbox" id="grO"> 지도 표시</span></label>
     <label class="row">진하기<input type="range" id="grA" min="10" max="100" value="100"></label>
     <label class="row">쪽 번호로 이동<input type="number" id="grN" class="hyn" min="1" max="312" placeholder="예: 131"></label></div>
-    <div class="status" id="grM"></div>
+    <div id="grM" style="font-size:12px;line-height:1.5;color:#9fb0ba;margin:6px 0"></div>
+    <div id="grD"><label class="row"><span>좌표계</span><select id="grC" style="flex:1;min-width:0"></select></label>
+    <button id="grD1" class="ui-pri" style="width:100%">보이는 화면 DXF 받기</button>
+    <button id="grD2" style="width:100%;margin-top:6px">이 도엽 한 장 DXF 받기</button></div>
     <button id="grX" style="width:100%">이 브라우저에서 지도 지우기</button>
-    <div class="status">국토교통부 「한국하천 안내지도(우리가람 길라잡이)」 2013년판이에요. PDF는 이 컴퓨터 안에서만 읽고 인터넷에 올리지 않아요. 삽도로 뽑으려면 「출력」에서 DXF+우리가람을 누르세요. 사진 레벨은 14가 원본 화질이에요. 책에 외부 게재 전 발행처와 협의하라고 적혀 있어요.</div>
+    <div class="status">국토교통부 「한국하천 안내지도(우리가람 길라잡이)」 2013년판이에요. PDF는 이 컴퓨터 안에서만 읽고 인터넷에 올리지 않아요. 화면 DXF에는 켜 둔 하천·유역 선도 같이 들어가고, 도엽 DXF에는 지도만 들어가요. 범위를 직접 잡으려면 「출력」의 DXF+우리가람을 쓰세요. 책에 외부 게재 전 발행처와 협의하라고 적혀 있어요.</div>
   </section>
 
   <section>
@@ -2063,10 +2066,19 @@ const _dt=drawTiles;drawTiles=function(){_dt();try{draw();ui()}catch(e){console.
 /* 저장: 위성 대신(또는 위에) 우리가람 */
 GAR={on:()=>on(),skip:(z,x,y)=>on()&&al()===1&&full(z,x*256,y*256,256,256),async out(g,z,ox,oy,W,H){if(!on())return;const s=z<=11?1:0,L=inBox(box(z,ox,oy,W,H));if(!L.length)return;let c=null,h=g;if(al()<1){c=document.createElement('canvas');c.width=W;c.height=H;h=c.getContext('2d')}let i=0;for(const q of L){busy('우리가람 도엽 '+(++i)+'/'+L.length+' 그리는 중…',i/L.length);const p=get(q.n,s);const j=wait.get(q.n+'/'+s);if(j)j.x=1;paint(h,z,ox,oy,W,H,q,await p)}if(c){g.save();g.globalAlpha=al();g.drawImage(c,0,0);g.restore();c.width=c.height=0}},
   copy(b){if(!els.size)return;const d=document.createElement('div');d.className='grl';d.style.transform=lay.style.transform;d.style.opacity=lay.style.opacity;els.forEach(c=>{const k=c.cloneNode();k.getContext('2d').drawImage(c,0,0);d.appendChild(k)});b.appendChild(d)}};
+/* 패널에서 바로 DXF 받기 */
+$('grC').innerHTML=$('crs').innerHTML;$('grC').value=$('crs').value;$('grC').onchange=()=>{$('crs').value=$('grC').value;$('crs').dispatchEvent(new Event('change',{bubbles:true}))};
+$('grD1').onclick=async()=>{if(!pdf)return;if(M.z<9)return toast('조금 더 확대한 뒤 받아 주세요 (9레벨부터)',1);if(!S.grOn)setOn(true);const k={b:S.fBox,w:S.outW,h:S.outH,z:S.hqZ},w=Wd(),h=Hd(),a=toLL(0,0),b=toLL(w,h),m=Math.min(4,20000/w);
+  try{S.fBox=[a.getLat(),a.getLng(),b.getLat(),b.getLng()];S.outW=Math.round(w*m);S.outH=Math.round(h*m);S.hqZ=Math.max(M.z,Math.min(14,M.z+3));$('dst').textContent='';await $('dxfimg').onclick();say($('dst').textContent)}finally{S.fBox=k.b;S.outW=k.w;S.outH=k.h;S.hqZ=k.z;save();render()}};
+$('grD2').onclick=async()=>{const h=here();if(!pdf||!h)return toast('도엽 위로 이동한 뒤 받아 주세요',1);try{const ok=await dirReady();busy('우리가람 '+h.n+'쪽 도엽 만드는 중…',.2);const im=await get(h.n,0),W=FR-FL-4,Hh=FB-FT-3,c=document.createElement('canvas');c.width=W;c.height=Hh;c.getContext('2d').drawImage(im,-(FL+2),-(FT+2));
+    const ll=itm5186(h.e+CW/2,h.t-CH/2),code=crsFor(ll[1]),q=(e,n)=>{const l=itm5186(e,n);return tm(l[0],l[1],code)},x0=h.e+2*SC,y1=h.t-2*SC,tl=q(x0,y1),tr=q(x0+W*SC,y1),bl=q(x0,y1-Hh*SC),br=q(x0+W*SC,y1-Hh*SC),xs=[tl[0],tr[0],bl[0],br[0]],ys=[tl[1],tr[1],bl[1],br[1]],u=[(br[0]-bl[0]+tr[0]-tl[0])/2/W,(br[1]-bl[1]+tr[1]-tl[1])/2/W],v=[(tl[0]-bl[0]+tr[0]-br[0])/2/Hh,(tl[1]-bl[1]+tr[1]-br[1])/2/Hh];
+    const nm='우리가람_'+String(h.n).padStart(3,'0')+'_'+code,file='garam_'+String(h.n).padStart(3,'0')+'.jpg',d=buildDXF2000({w:W,h:Hh,ins:bl,u,v,px:Math.hypot(u[0],u[1]),file,key:'garam_'+h.n,ext:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]},code,'0\r\nSECTION\r\n2\r\nENTITIES\r\n0\r\nENDSEC\r\n0\r\nEOF');
+    const jb=await new Promise((r,j)=>c.toBlob(x=>x?r(x):j(Error('이미지를 만들지 못했어요')),'image/jpeg',.92)),wh=await saveBlob(zipStore([{name:nm+'.dxf',data:new TextEncoder().encode(d.txt)},{name:file,data:new Uint8Array(await jb.arrayBuffer())}]),nm+'.zip',ok);busy(false);toast('도엽 DXF 저장 완료 → '+wh+' · EPSG:'+code+' ('+CRSN(code)+')')}catch(e){busy(false);toast('저장 실패: '+e.message,1)}};
 /* 패널 */
 const say=t=>{if($('grM').textContent!==t)$('grM').textContent=t};
 const here=()=>{const t=tm(M.lat,M.lng,CR);return SH.find(s=>t[0]>=s.e&&t[0]<s.e+CW&&t[1]<=s.t&&t[1]>s.t-CH)};
-let was=null;function ui(){const o=!!pdf;if(was!==o){was=o;$('grP').textContent=o?'다른 PDF 열기':'우리가람 PDF 열기';$('grP').classList.toggle('ui-pri',!o);$('grS').style.display=$('grX').style.display=o?'':'none'}
+let was=null;function ui(){const o=!!pdf;if(was!==o){was=o;$('grP').textContent=o?'다른 PDF 열기':'우리가람 PDF 열기';$('grP').classList.toggle('ui-pri',!o);$('grS').style.display=$('grD').style.display=$('grX').style.display=o?'':'none'}
+  if(o){const h1=here();$('grD2').disabled=!h1;const t1=h1?h1.n+'·'+(h1.n+1)+'쪽 도엽 DXF 받기':'이 도엽 한 장 DXF 받기';if($('grD2').textContent!==t1)$('grD2').textContent=t1;if($('grC').value!==$('crs').value)$('grC').value=$('crs').value}
   const b=$('dxfimg'),n=on()?'DXF+우리가람':'DXF+위성사진';if(b&&b.textContent!==n)b.textContent=n;if(!o){if(!err)say('갖고 계신 「우리가람_길라잡이.pdf」를 한 번만 열어 주세요. 다음부터는 바로 떠요.');else say(err);return}
   if(err)return say(err);if(!S.grOn)return say('지도 표시를 켜면 보여요.');if(M.z<9)return say('조금 더 확대하면 보여요 (9레벨부터).');const h=here();say((wait.size?'도엽 불러오는 중… · ':'')+(h?'가운데 도엽 '+h.n+'·'+(h.n+1)+'쪽':'가운데는 도엽 밖이에요')+' · 1:75,000')}
 const setOn=v=>{S.grOn=v;$('grO').checked=v;save();render()};
