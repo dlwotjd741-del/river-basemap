@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-23-b19">
+<meta name="build" content="2026-12-23-b20">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -1212,20 +1212,25 @@ function rvLoad(){if(rvSdk)return rvSdk;rvSdk=new Promise((res,rej)=>{if(window.
     sc.onload=()=>{try{kakao.maps.load(()=>{clearTimeout(to);res()})}catch(e){clearTimeout(to);rej(e)}};sc.onerror=()=>{clearTimeout(to);rej(new Error('load'))};document.head.appendChild(sc)}).catch(e=>{rvSdk=null;throw e});return rvSdk}
 const rvLink=p=>'https://map.kakao.com/link/roadview/'+p[0].toFixed(6)+','+p[1].toFixed(6);
 /* 화살표로 이동할 때: 새 장면의 선명한 사진이 다 올 때까지 이전 장면을 덮어 두었다가 부드럽게 넘김 */
-var rvH=null,rvTap=null;
+var rvH=null,rvTap=null,rvNA=null;
 function rvAfter(){clearTimeout(rvMvT);if(!rvPos)return;$('rvLink').href=rvLink(rvPos);rvInfoUpd();rvFit()}
 /* 카카오 로드뷰는 id에 스타일을 걸어 두므로, 복사본에는 계산된 값을 직접 적어 줌 */
 const RVP=['position','left','top','right','bottom','width','height','margin','padding','border','boxSizing','display','overflow','perspective','perspectiveOrigin','transform','transformStyle','transformOrigin','backfaceVisibility','opacity','visibility','zIndex','backgroundColor','backgroundImage','backgroundSize','backgroundPosition','backgroundRepeat','maxWidth','maxHeight','clipPath','fill','stroke','strokeWidth','font','color','textAlign','lineHeight'];
 function rvBake(a,b){const s=getComputedStyle(a);if(s.display==='none'){b.style.display='none';return}for(const p of RVP){const x=s[p];if(x!=null&&x!=='')b.style[p]=x}b.style.transition='none';b.style.animation='none';for(let i=0;i<a.children.length;i++)rvBake(a.children[i],b.children[i])}
-function rvDrop(){if(rvH){rvH.remove();rvH=null}}
-function rvHold(){try{const v=$('rvView'),im0=[...v.querySelectorAll('img')],cube=i=>/_cube\//.test(i.src)&&!/_100\./.test(i.src);rvDrop();const n=im0.filter(cube).length;if(!n||!$('rvBox').classList.contains('on'))return;
+function rvDrop(){if(rvNA){try{rvNA.cancel()}catch(e){}rvNA=null}if(rvH){rvH.remove();rvH=null}}
+function rvHold(){try{const v=$('rvView'),im0=[...v.querySelectorAll('img')],cube=i=>/_cube\//.test(i.src)&&!/_100\./.test(i.src);rvDrop();const n=im0.filter(cube).length,tap=rvTap;rvTap=null;if(!n||!$('rvBox').classList.contains('on'))return;
   const old=new Set(im0.map(i=>i.src)),h=document.createElement('div'),t0=performance.now();h.id='rvHold';h.style.cssText='position:absolute;left:'+v.offsetLeft+'px;top:'+v.offsetTop+'px;width:'+v.clientWidth+'px;height:'+v.clientHeight+'px;overflow:hidden;pointer-events:none;transition:opacity .2s linear;will-change:opacity';
-  for(const k of v.children){const q=k.cloneNode(true);rvBake(k,q);h.appendChild(q)}h.style.perspective=getComputedStyle(v).perspective;const sc=h.querySelector('[id^="_view_"]'),oa=h.querySelector('[id^="_al_"]');h.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));h.querySelectorAll('img').forEach(i=>{i.decoding='sync'});v.after(h);rvH=h;/* rvWalk: 화살표를 눌렀을 때만 그쪽으로 다가가듯 확대 */
-  const walk=sc&&rvTap&&t0-rvTap.t<2500&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-  if(walk){const W=v.clientWidth,x=Math.max(W*0.15,Math.min(W*0.85,rvTap.x));sc.style.transformOrigin=x+'px '+v.clientHeight*0.48+'px';sc.style.willChange='transform';h.style.transition='opacity .3s ease-in';void sc.offsetWidth;sc.style.transition='transform .6s cubic-bezier(.2,.35,.3,1)';sc.style.transform='scale(1.55)';
-    /* rvArrow: 이전 화살표는 발밑으로 지나가며 사라짐 */if(oa&&oa.animate){const og=x+'px '+v.clientHeight*0.48+'px';oa.animate([{transform:'none',transformOrigin:og,opacity:1},{transform:'scale(1.5)',transformOrigin:og,opacity:.9,offset:.5},{transform:'scale(2.3)',transformOrigin:og,opacity:0}],{duration:360,easing:'ease-in',fill:'forwards'})}}
-  rvTap=null;clearTimeout(rvMvT);rvMvT=setTimeout(rvAfter,1900);
-  const go=l=>Promise.all(l.map(i=>i.decode?i.decode().catch(()=>{}):0)).then(()=>{if(rvH!==h)return;const w=walk?Math.max(0,260-(performance.now()-t0)):0;setTimeout(()=>{if(rvH!==h)return;h.style.opacity='0';if(walk){/* 새 화살표는 앞쪽 멀리서 다가옴 */const na=v.querySelector('[id^="_al_"]');if(na&&na.animate){const og='50% 48%';na.animate([{transform:'scale(.35)',transformOrigin:og,opacity:0},{transform:'scale(.6)',transformOrigin:og,opacity:1,offset:.35},{transform:'none',transformOrigin:og,opacity:1}],{duration:560,easing:'cubic-bezier(.2,.6,.3,1)',delay:60,fill:'backwards'})}}setTimeout(()=>{if(rvH!==h)return;rvDrop();rvAfter()},walk?320:220)},w)});
+  for(const k of v.children){const q=k.cloneNode(true);rvBake(k,q);h.appendChild(q)}h.style.perspective=getComputedStyle(v).perspective;const sc=h.querySelector('[id^="_view_"]'),oa=h.querySelector('[id^="_al_"]'),hp=h.querySelector('[id^="_rns_"]');if(hp)hp.style.visibility='hidden';
+  h.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));h.querySelectorAll('img').forEach(i=>{i.decoding='sync'});
+  /* rvKakao: 카카오맵처럼 화살표는 제자리에 떠 있고 뒤 장면만 다가오며 바뀜 */
+  const walk=sc&&oa&&tap&&t0-tap.t<2500&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);let al=null;
+  if(walk){al=sc.cloneNode(false);al.style.background='transparent';al.appendChild(oa);sc.after(al);for(let e=sc.parentNode;e&&e!==h.parentNode;e=e.parentNode)e.style.background='transparent'}
+  v.after(h);rvH=h;clearTimeout(rvMvT);rvMvT=setTimeout(rvAfter,1900);
+  if(walk){const W=v.clientWidth,x=Math.max(W*0.15,Math.min(W*0.85,tap.x));sc.style.transformOrigin=x+'px '+v.clientHeight*0.48+'px';sc.style.willChange='transform,opacity';void sc.offsetWidth;sc.style.transition='transform .5s cubic-bezier(.3,.2,.4,1),opacity .24s ease-in';sc.style.transform='scale(1.6)'}
+  const go=l=>Promise.all(l.map(i=>i.decode?i.decode().catch(()=>{}):0)).then(()=>{const w=walk?Math.max(0,180-(performance.now()-t0)):0;setTimeout(()=>{if(rvH!==h)return;
+    if(!walk){h.style.opacity='0';setTimeout(()=>{if(rvH!==h)return;rvDrop();rvAfter()},220);return}
+    const na=v.querySelector('[id^="_al_"]');if(na&&na.animate)rvNA=na.animate([{opacity:0},{opacity:0}],{duration:3000});sc.style.opacity='0';
+    setTimeout(()=>{if(rvH!==h)return;if(rvNA){rvNA.cancel();rvNA=null}h.style.transition='opacity .12s linear';h.style.opacity='0';setTimeout(()=>{if(rvH!==h)return;rvDrop();rvAfter()},130)},250)},w)});
   const chk=()=>{if(rvH!==h)return;const l=[...v.querySelectorAll('img')].filter(i=>cube(i)&&!old.has(i.src)),el=performance.now()-t0;if((l.length>=n&&l.every(i=>i.complete))||(el>700&&!l.length)||el>1500)go(l);else setTimeout(chk,30)};setTimeout(chk,60)}catch(e){console.warn('rvHold',e);rvDrop()}}
 document.addEventListener('pointerdown',e=>{const rv0=$('rvView');rvTap=rv0&&rv0.contains(e.target)?{x:e.clientX-rv0.getBoundingClientRect().left,t:performance.now()}:null;if(rvH&&e.target.closest&&e.target.closest('#rvBox')){rvDrop();clearTimeout(rvMvT);rvMvT=setTimeout(rvAfter,400)}},true);
 async function rvOpen(p){try{await rvLoad()}catch(e){toast('여기서는 로드뷰를 바로 못 띄워서 카카오맵으로 열어요');window.open(rvLink(p),'_blank','noopener');return}
