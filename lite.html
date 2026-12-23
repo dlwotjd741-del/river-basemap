@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-23-b34">
+<meta name="build" content="2026-12-23-b35">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -257,7 +257,7 @@ body.cmdErase #map{cursor:pointer!important}
 /* rvArrowSize: 카카오맵과 비슷한 화살표 크기·위치 */
 #rvView [id^="_al_"]{transform:scale(.62)!important;transform-origin:50% 53%!important}
 #rvView [id^="_at_"]>[id^="rtxt_"]{transform:scale(1.35)!important;transform-origin:50% 50%!important}
-.hyw{overflow:auto;max-height:300px;min-width:0}.hyt{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}.hyt th{font-weight:600;opacity:.75;font-size:11px;position:sticky;top:0}.hyt th,.hyt td{padding:4px 5px;text-align:right;border-bottom:1px solid rgba(128,128,128,.25);white-space:nowrap}.hyt th:first-child,.hyt td:first-child{text-align:left}.hyt tr[data-i]{cursor:pointer}.hyt tr[data-i]:hover{background:rgba(128,128,128,.14)}.hyt tr.on{background:rgba(34,211,238,.22)}.hyt .sum td{font-weight:700}.hyt small{opacity:.7}#tkM:empty,#hyM2:empty,#hyM3:empty,#hyNote:empty{display:none!important}.hyn{width:64px!important;flex:none!important}
+.hyw{overflow:auto;max-height:300px;min-width:0}#tkO .hyt td,#tkO .hyt th{padding:3px 4px}.hyt{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}.hyt th{font-weight:600;opacity:.75;font-size:11px;position:sticky;top:0}.hyt th,.hyt td{padding:4px 5px;text-align:right;border-bottom:1px solid rgba(128,128,128,.25);white-space:nowrap}.hyt th:first-child,.hyt td:first-child{text-align:left}.hyt tr[data-i]{cursor:pointer}.hyt tr[data-i]:hover{background:rgba(128,128,128,.14)}.hyt tr.on{background:rgba(34,211,238,.22)}.hyt .sum td{font-weight:700}.hyt small{opacity:.7}#tkM:empty,#hyM2:empty,#hyM3:empty,#hyNote:empty{display:none!important}.hyn{width:64px!important;flex:none!important}
 </style>
 </head>
 <body>
@@ -1825,7 +1825,7 @@ function share(R,W){let a=1e12,b=1e12,c=-1e12,d=-1e12;for(const r of R)for(const
 let G=null,key='',L=[],at=-1,pick='',one=null,run=0;const C=new WeakMap();
 const say=t=>{$('tkM').textContent=t},nm=i=>{const x=G.n[i];return(x.code.slice(8)||'전체')+(x.kind?' 합류 '+x.kind:'')};
 function show(){const S=one?[one]:(L[at]||[]),o=$('tkO');if(!S.length){o.innerHTML='';return}if(!S.some(s=>s.c===pick))pick=S[0].c;const s=S.find(q=>q.c===pick),t=by[s.c];
-  o.innerHTML='<table class="hyt"><tr><th>중권역</th><th>면적비</th><th>적용 유역</th></tr>'+S.map(q=>'<tr data-c="'+q.c+'"'+(q.c===pick?' class="on"':'')+'><td>'+q.c+' '+esc(q.n)+'</td><td>'+(one?'–':(q.s*100).toFixed(0)+'%')+'</td><td>'+(by[q.c]?by[q.c].n:'값 없음')+'</td></tr>').join('')+'</table>'+(t?'<table class="hyt" style="margin-top:8px"><tr><th>매개변수</th><th>값</th></tr>'+all12(t).map((v,i)=>'<tr><td><b>'+NM[i][0]+'</b> <small>'+NM[i][1]+'</small></td><td>'+v+'</td></tr>').join('')+'<tr><td>초기 저류고 <small>토양·1·2·3·4단</small></td><td>'+IN.map(x=>x[1]).join(' · ')+'</td></tr></table><div class="status">보정 NSE '+t.c[0]+' · ROV '+t.c[1]+(t.v?' / 검증 NSE '+t.v[0]+' · ROV '+t.v[1]:' / 검증 자료 없음')+(t.v&&+t.v[0]<0.6?'<br>검증 NSE가 낮은 편이라 실측 유량으로 확인하는 게 좋아요.':'')+'</div>':'<div class="status">보고서에 이 중권역의 매개변수가 없어요.</div>')}
+  o.innerHTML='<table class="hyt"><tr><th>중권역</th><th>면적비</th><th>적용 유역</th></tr>'+S.map(q=>'<tr data-c="'+q.c+'"'+(q.c===pick?' class="on"':'')+'><td>'+q.c+' '+esc(q.n)+'</td><td>'+(one?'–':(q.s*100).toFixed(0)+'%')+'</td><td>'+(by[q.c]?by[q.c].n:'값 없음')+'</td></tr>').join('')+'</table>'+(t?'<table class="hyt" style="margin-top:8px"><tr><th>매개변수</th><th>값</th></tr>'+all12(t).map((v,i)=>'<tr><td><b>'+NM[i][0]+'</b> <small>'+NM[i][1]+'</small></td><td>'+v+'</td></tr>').join('')+IN.map(x=>'<tr><td>초기 저류고 <small>'+x[0]+'</small></td><td>'+x[1]+'</td></tr>').join('')+'</table><div class="status">보정 NSE '+t.c[0]+' · ROV '+t.c[1]+(t.v?' / 검증 NSE '+t.v[0]+' · ROV '+t.v[1]:' / 검증 자료 없음')+(t.v&&+t.v[0]<0.6?'<br>검증 NSE가 낮은 편이라 실측 유량으로 확인하는 게 좋아요.':'')+'</div>':'<div class="status">보고서에 이 중권역의 매개변수가 없어요.</div>')}
 async function load(){const h=window.hyGet&&window.hyGet(),g=h&&h.G;if(!g){if(G||key!=='-'){G=null;L=[];key='-';$('tkP').innerHTML='';if(!one){say('「하천」에서 하천을 고르거나, 아래 버튼으로 화면 가운데 위치를 찾으세요.');show()}}return}
   const k=g.nm+g.code;if(k!==key){key=k;G=g;one=null;L=[];at=h.sel;$('tkP').innerHTML=g.n.map((x,i)=>'<option value="'+i+'">'+esc(nm(i))+'</option>').join('');$('tkP').value=String(at);const id=++run;show();say('중권역을 찾는 중…');
     try{let r=C.get(g);if(!r){let a=999,b=999,c=-999,d=-999;for(const R of g.R)for(const q of R)for(let i=0;i<q.length;i+=Math.max(1,q.length>>6)){const p=itm5186(q[i][0],q[i][1]);a=Math.min(a,p[1]);b=Math.min(b,p[0]);c=Math.max(c,p[1]);d=Math.max(d,p[0])}const W=await wsh('BOX('+[a-.005,b-.005,c+.005,d+.005].map(v=>v.toFixed(5)).join(',')+')');r=g.R.map(R=>share(R,W));C.set(g,r)}if(id!==run)return;L=r;say(L.some(x=>x.length)?'':'중권역을 찾지 못했어요.');show()}catch(e){if(id===run){say('중권역을 찾지 못했어요: '+(e.message||e));key=''; run++;stop=Date.now()+15000}}}
