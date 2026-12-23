@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-23-b36">
+<meta name="build" content="2026-12-23-b37">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -258,6 +258,11 @@ body.cmdErase #map{cursor:pointer!important}
 #rvView [id^="_al_"]{transform:scale(.62)!important;transform-origin:50% 53%!important}
 #rvView [id^="_at_"]>[id^="rtxt_"]{transform:scale(1.35)!important;transform-origin:50% 50%!important}
 .hyw{overflow:auto;max-height:300px;min-width:0}#tkO .hyt td,#tkO .hyt th{padding:3px 4px}.hyt{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}.hyt th{font-weight:600;opacity:.75;font-size:11px;position:sticky;top:0}.hyt th,.hyt td{padding:4px 5px;text-align:right;border-bottom:1px solid rgba(128,128,128,.25);white-space:nowrap}.hyt th:first-child,.hyt td:first-child{text-align:left}.hyt tr[data-i]{cursor:pointer}.hyt tr[data-i]:hover{background:rgba(128,128,128,.14)}.hyt tr.on{background:rgba(34,211,238,.22)}.hyt .sum td{font-weight:700}.hyt small{opacity:.7}#flM:empty,#tkM:empty,#hyM2:empty,#hyM3:empty,#hyNote:empty{display:none!important}.hyn{width:64px!important;flex:none!important}
+/* 메뉴가 많아도 한 화면에 (railFit) */
+@media(min-width:821px){#rail{overflow-x:hidden!important;scrollbar-width:none}#rail::-webkit-scrollbar{display:none}#rail .rb{flex:0 1 54px;min-height:34px;overflow:hidden;padding:2px}#rail .rb svg{flex:none}}
+@media(min-width:821px) and (max-height:900px){#rail{gap:1px;padding:4px 0}#rail .rb{gap:2px}#rail .rb svg{width:17px;height:17px}}
+#flO>.hyt th,#tkO .hyt th{position:static}.hyn{-moz-appearance:textfield;appearance:textfield}.hyn::-webkit-inner-spin-button,.hyn::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#flT,#flS,#flE{background:light-dark(#fff,#0f181b);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12.5px "Noto Sans KR",sans-serif;color-scheme:light dark}#flS,#flE{flex:none;width:140px}
 </style>
 </head>
 <body>
