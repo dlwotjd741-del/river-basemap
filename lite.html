@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-23-b14">
+<meta name="build" content="2026-12-23-b15">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -464,8 +464,8 @@ const tileEls=new Map();let tOk=0,tErr=0;
 function drawTiles(){
   const t=TL(),z=M.z,n=2**z,useV=dispV(),A=useV?VW:ES,B=useV?ES:VW,want=new Set();
   const tz=z===13?14:z,fz=2**(tz-z),T0=t[0]*fz,T1=t[1]*fz,nt=2**tz,ts=256/fz;
-  if(!window.TA||TA.z!==tz||Math.abs(TA.x-T0)>2e6||Math.abs(TA.y-T1)>2e6)window.TA={z:tz,x:Math.round(T0),y:Math.round(T1)};{const tt=$('tiles'),tr='translate('+Math.round((TA.x-T0)/fz)+'px,'+Math.round((TA.y-T1)/fz)+'px)';if(tt.style.transform!==tr)tt.style.transform=tr}/* tileAnchor */
-  for(let x=Math.floor(T0/256)-1;x<=Math.floor((T0+Wd()*fz)/256)+1;x++)for(let y=Math.floor(T1/256)-1;y<=Math.floor((T1+Hd()*fz)/256)+1;y++){/* tileMargin */
+  if(!window.TA||TA.z!==tz||Math.abs(TA.x-T0)>2e6||Math.abs(TA.y-T1)>2e6)window.TA={z:tz,x:Math.round(T0),y:Math.round(T1)};{const tt=$('tiles'),tr='translate('+Math.round((TA.x-T0)/fz)+'px,'+Math.round((TA.y-T1)/fz)+'px)';if(tt.style.transform!==tr)tt.style.transform=tr}/* tileAnchor */const RC=window.rvClip&&window.rvClip();
+  for(let x=Math.floor(T0/256)-1;x<=Math.floor((T0+Wd()*fz)/256)+1;x++)for(let y=Math.floor(T1/256)-1;y<=Math.floor((T1+Hd()*fz)/256)+1;y++){/* tileMargin */if(RC&&((x+2)*ts<RC.x+t[0]||(x-1)*ts>RC.x+RC.w+t[0]||(y+2)*ts<RC.y+t[1]||(y-1)*ts>RC.y+RC.h+t[1]))continue;
     if(y<0||y>=nt)continue;const xx=((x%nt)+nt)%nt,key=`${useV}/${tz}/${xx}/${y}`;want.add(key);
     let im=tileEls.get(key);
     if(!im){im=new Image();im.decoding='sync';im.alt='';im.onload=()=>{im.style.visibility='';tOk++;if(tOk===1)diag('')};im.onerror=()=>{if(!im.dataset.fb){im.dataset.fb=1;im.src=A(tz,xx,y)+'?r=1'}else{tErr++;im.style.visibility='hidden';const n=+(im.dataset.rt||0);if(n<6)setTimeout(()=>{if(tileEls.get(key)===im){im.dataset.rt=n+1;im.src=A(tz,xx,y)+'?rt='+Date.now()}},1500*(n+1));if(!tOk&&tErr>3)diag('위성사진 서버에 연결되지 않아요. 회사망에서 <b>xdworld.vworld.kr</b> 접속이 열려 있어야 해요.')}};im.src=A(tz,xx,y);tileEls.set(key,im);$('tiles').appendChild(im)}
@@ -1204,7 +1204,9 @@ setTimeout(()=>{try{const wrap=$('wrap');if(!wrap||$('tbox'))return;
   ['pointerdown','wheel','dblclick'].forEach(t=>tb.addEventListener(t,e=>e.stopPropagation()));
 }catch(e){console.warn('tbox',e)}},40);
 /* ---------- 로드뷰 (카카오) ---------- */
-var rvObj=null,rvPos=null,rvPan=0,rvSdk=null;
+/* rvSmooth: 돌릴 때는 부채꼴만 회전, 이동은 도착 뒤 한 번만 다시 그림, 전체 화면에선 작은 지도 자리만 그림 */
+var rvObj=null,rvPos=null,rvPan=0,rvSdk=null,rvMvT=0,rvTurn=0;
+window.rvClip=()=>{const b=$('rvBox');if(!rvFull||!b||!b.classList.contains('on'))return null;const o=rvHole();return{x:b.offsetLeft+o.x,y:b.offsetTop+o.y,w:o.w,h:o.h}};
 const RV_KEY='56cd6a050aa6b8ae139f7609e3640b31';
 function rvLoad(){if(rvSdk)return rvSdk;rvSdk=new Promise((res,rej)=>{if(window.kakao&&kakao.maps&&kakao.maps.RoadviewClient)return res();const sc=document.createElement('script');sc.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+RV_KEY+'&autoload=false';const to=setTimeout(()=>rej(new Error('timeout')),8000);
     sc.onload=()=>{try{kakao.maps.load(()=>{clearTimeout(to);res()})}catch(e){clearTimeout(to);rej(e)}};sc.onerror=()=>{clearTimeout(to);rej(new Error('load'))};document.head.appendChild(sc)}).catch(e=>{rvSdk=null;throw e});return rvSdk}
@@ -1213,37 +1215,37 @@ async function rvOpen(p){try{await rvLoad()}catch(e){toast('여기서는 로드�
   const rc=new kakao.maps.RoadviewClient(),ll=new kakao.maps.LatLng(p[0],p[1]);let id=null;for(const r of [50,150,400]){id=await new Promise(res=>rc.getNearestPanoId(ll,r,res));if(id)break}
   if(!id){toast('근처(400m 안)에 로드뷰가 없어요');return}
   const box=$('rvBox'),first=!box.classList.contains('on');box.classList.add('on');
-  if(!rvObj){rvObj=new kakao.maps.Roadview($('rvView'));kakao.maps.event.addListener(rvObj,'position_changed',()=>{const q=rvObj.getPosition();rvPos=[q.getLat(),q.getLng()];$('rvLink').href=rvLink(rvPos);rvFit();rvInfoUpd();render()});kakao.maps.event.addListener(rvObj,'viewpoint_changed',()=>{rvPan=rvObj.getViewpoint().pan;rvInfoUpd();render()})}
+  if(!rvObj){rvObj=new kakao.maps.Roadview($('rvView'));kakao.maps.event.addListener(rvObj,'position_changed',()=>{const q=rvObj.getPosition();rvPos=[q.getLat(),q.getLng()];clearTimeout(rvMvT);rvMvT=setTimeout(()=>{if(!rvPos)return;$('rvLink').href=rvLink(rvPos);rvInfoUpd();rvFit()},180)});kakao.maps.event.addListener(rvObj,'viewpoint_changed',()=>{rvPan=rvObj.getViewpoint().pan;if(!rvTurn)rvTurn=requestAnimationFrame(()=>{rvTurn=0;rvInfoUpd();const g=document.getElementById('rvFan');if(g&&rvPos){const q=pt(...rvPos);g.setAttribute('transform','rotate('+rvPan.toFixed(1)+' '+q[0].toFixed(1)+' '+q[1].toFixed(1)+')')}})})}
   rvObj.setPanoId(id,ll);rvPos=p;$('rvLink').href=rvLink(p);rvInfoUpd();
-  rvLayout();setTimeout(()=>{rvObj.relayout();rvFit();render()},80)}
+  rvLayout();setTimeout(()=>{rvObj.relayout();rvFit()},80)}
 function rvClose(){$('rvBox').classList.remove('on');rvLayout();rvPos=null;if(mode==='rv')setMode('');render()}
 var rvFull=(()=>{try{return localStorage.getItem('rvFull')!=='0'}catch(e){return true}})();
 function rvHole(){const b=$('rvBox'),W=b.clientWidth,H=b.clientHeight,w=Math.round(Math.min(320,W*0.42)),h=Math.round(Math.min(230,H*0.38));return{W,H,x:12,y:H-h-12,w,h}}
 function rvLayout(){const b=$('rvBox');let mi=document.getElementById('rvMini');if(!mi){mi=document.createElement('div');mi.id='rvMini';b.parentNode.appendChild(mi)}
   b.classList.toggle('full',rvFull);$('rvFs').textContent=rvFull?'⤡ 반 화면':'⤢ 크게';
-  if(rvFull&&b.classList.contains('on')){const o=rvHole();b.style.clipPath='path(evenodd, "M0 0H'+o.W+'V'+o.H+'H0Z M'+o.x+' '+o.y+'h'+o.w+'v'+o.h+'h'+(-o.w)+'Z")';Object.assign(mi.style,{left:(b.offsetLeft+o.x-3)+'px',top:(b.offsetTop+o.y-3)+'px',width:o.w+'px',height:o.h+'px'});mi.classList.add('on')}
-  else{b.style.clipPath='';mi.classList.remove('on')}
+  if(rvFull&&b.classList.contains('on')){const o=rvHole();const k=window.rvClip();mapEl.style.zIndex='471';mapEl.style.clipPath='inset('+k.y+'px '+(Wd()-k.x-k.w)+'px '+(Hd()-k.y-k.h)+'px '+k.x+'px)';Object.assign(mi.style,{left:(b.offsetLeft+o.x-3)+'px',top:(b.offsetTop+o.y-3)+'px',width:o.w+'px',height:o.h+'px'});mi.classList.add('on')}
+  else{mapEl.style.zIndex=mapEl.style.clipPath='';mi.classList.remove('on')}
   if(rvObj)setTimeout(()=>rvObj.relayout(),40)}
-function rvFit(){if(!rvPos)return;const z=Math.max(M.z,16);setView(rvPos[0],rvPos[1],z);let tx,ty;if(rvFull){const o=rvHole(),b=$('rvBox');tx=b.offsetLeft+o.x+o.w/2;ty=b.offsetTop+o.y+o.h/2}else{tx=Wd()/2;ty=Hd()*0.25}
-  const c=toLL(Wd()/2-(tx-Wd()/2),Hd()/2-(ty-Hd()/2));setView(c.getLat(),c.getLng(),z)}
+function rvFit(){if(!rvPos)return;const z=Math.max(M.z,16);let tx,ty;if(rvFull){const o=rvHole(),b=$('rvBox');tx=b.offsetLeft+o.x+o.w/2;ty=b.offsetTop+o.y+o.h/2}else{tx=Wd()/2;ty=Hd()*0.25}
+  const m=merc(rvPos[0],rvPos[1],z),c=unmerc(m[0]-(tx-Wd()/2),m[1]-(ty-Hd()/2),z);setView(c[0],c[1],z)}
 /* 로드뷰 가능한 길(파란 선): 카카오 지도를 투명하게 겹쳐 로드뷰 선만 보이게 */
 var kkMap=null;
 window.kkSync=function(){const want=mode==='rv'||$('rvBox').classList.contains('on');let el=document.getElementById('kkL');
   if(!want||M.z<11){if(el)el.style.display='none';return}
   if(!(window.kakao&&kakao.maps&&kakao.maps.Map)){rvLoad().then(()=>render()).catch(()=>{});return}
   const W=Wd(),H=Hd();if(!el){el=document.createElement('div');el.id='kkL';el.style.cssText='position:absolute;pointer-events:none;z-index:2;opacity:.85';const t=$('tiles');t.parentNode.insertBefore(el,t.nextSibling);const st=document.createElement('style');st.textContent='#kkL img:not([src*="_RV"]){visibility:hidden!important}#kkL,#kkL *{background:transparent!important;color:transparent!important;border-color:transparent!important}body.cap #kkL,body.shoot #kkL{display:none!important}';document.head.appendChild(st)}
-  el.style.display='';const KW=Math.round(W*1.6),KH=Math.round(H*1.6);if(el._w!==KW||el._h!==KH){el.style.width=KW+'px';el.style.height=KH+'px';el.style.left=Math.round((W-KW)/2)+'px';el.style.top=Math.round((H-KH)/2)+'px';el._w=KW;el._h=KH;el._force=1;if(kkMap)kkMap.relayout()}
+  el.style.display='';const V=window.rvClip()||{x:0,y:0,w:W,h:H},KW=Math.round(V.w*1.6),KH=Math.round(V.h*1.6),KX=Math.round(V.x+(V.w-KW)/2),KY=Math.round(V.y+(V.h-KH)/2);if(el._w!==KW||el._h!==KH||el._x!==KX||el._y!==KY){el._x=KX;el._y=KY;el.style.width=KW+'px';el.style.height=KH+'px';el.style.left=KX+'px';el.style.top=KY+'px';el._w=KW;el._h=KH;el._force=1;if(kkMap)kkMap.relayout()}
   /* 움직이는 동안엔 위성지도와 똑같이 밀기만 하고, 멈추면 다시 맞춤 (선이 흔들리지 않게) */
-  {const cn=merc(M.lat,M.lng,M.z);if(kkMap&&el._base&&!el._force&&el._z===M.z){const dx=el._c[0]-cn[0],dy=el._c[1]-cn[1];if(Math.abs(dx)<W*0.3&&Math.abs(dy)<H*0.3){el.style.transform='translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+'px) '+el._base;clearTimeout(el._t);el._t=setTimeout(()=>{el._force=1;try{window.kkSync()}catch(e){}},200);return}}}
-  const c=toLL(W/2,H/2),la=c.getLat(),lo=c.getLng(),mpp=156543.03392*Math.cos(la*Math.PI/180)/2**M.z,L=Math.max(1,Math.min(14,Math.round(Math.log2(mpp)+3))),C=new kakao.maps.LatLng(la,lo);
+  {const cn=merc(M.lat,M.lng,M.z);if(kkMap&&el._base&&!el._force&&el._z===M.z){const dx=el._c[0]-cn[0],dy=el._c[1]-cn[1];if(Math.abs(dx)<V.w*0.3&&Math.abs(dy)<V.h*0.3){el.style.transform='translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+'px) '+el._base;clearTimeout(el._t);el._t=setTimeout(()=>{el._force=1;try{window.kkSync()}catch(e){}},200);return}}}
+  const c=toLL(V.x+V.w/2,V.y+V.h/2),la=c.getLat(),lo=c.getLng(),mpp=156543.03392*Math.cos(la*Math.PI/180)/2**M.z,L=Math.max(1,Math.min(14,Math.round(Math.log2(mpp)+3))),C=new kakao.maps.LatLng(la,lo);
   if(!kkMap){kkMap=new kakao.maps.Map(el,{center:C,level:L,draggable:false,scrollwheel:false,disableDoubleClick:true,disableDoubleClickZoom:true,keyboardShortcuts:false});kkMap.addOverlayMapTypeId(kakao.maps.MapTypeId.ROADVIEW)}
   if(kkMap.getLevel()!==L)kkMap.setLevel(L);kkMap.setCenter(C);
   const pj=kkMap.getProjection(),d=0.002,k0=pj.containerPointFromCoords(C),kn=pj.containerPointFromCoords(new kakao.maps.LatLng(la+d,lo)),ke=pj.containerPointFromCoords(new kakao.maps.LatLng(la,lo+d)),o0=pt(la,lo),on=pt(la+d,lo),oe=pt(la,lo+d);
   const a1=kn.x-k0.x,b1=kn.y-k0.y,a2=ke.x-k0.x,b2=ke.y-k0.y,det=a1*b2-a2*b1,p1=on[0]-o0[0],q1=on[1]-o0[1],p2=oe[0]-o0[0],q2=oe[1]-o0[1];
   const ma=(p1*b2-p2*b1)/det,mc=(p2*a1-p1*a2)/det,mb=(q1*b2-q2*b1)/det,md=(q2*a1-q1*a2)/det,ex=parseFloat(el.style.left),ey=parseFloat(el.style.top);
   el.style.transformOrigin=k0.x+'px '+k0.y+'px';el.style.transform='translate('+(o0[0]-ex-k0.x).toFixed(2)+'px,'+(o0[1]-ey-k0.y).toFixed(2)+'px) matrix('+ma+','+mb+','+mc+','+md+',0,0)';el._base=el.style.transform;el._c=merc(M.lat,M.lng,M.z);el._z=M.z;el._force=0};
-function rvSvg(){if(!rvPos)return'';const q=pt(...rvPos),a=(rvPan-90)*Math.PI/180,w=32*Math.PI/180,R=34,p1=[q[0]+R*Math.cos(a-w),q[1]+R*Math.sin(a-w)],p2=[q[0]+R*Math.cos(a+w),q[1]+R*Math.sin(a+w)];
-  return '<path d="M'+q[0]+' '+q[1]+'L'+p1[0]+' '+p1[1]+'A'+R+' '+R+' 0 0 1 '+p2[0]+' '+p2[1]+'Z" fill="#00a0e9" fill-opacity=".35" stroke="#00a0e9" stroke-width="1.5"/><circle cx="'+q[0]+'" cy="'+q[1]+'" r="7" fill="#00a0e9" stroke="#fff" stroke-width="2.5"/>'}
+function rvSvg(){if(!rvPos)return'';const q=pt(...rvPos),a=-90*Math.PI/180,w=32*Math.PI/180,R=34,p1=[q[0]+R*Math.cos(a-w),q[1]+R*Math.sin(a-w)],p2=[q[0]+R*Math.cos(a+w),q[1]+R*Math.sin(a+w)];
+  return '<path id="rvFan" transform="rotate('+rvPan.toFixed(1)+' '+q[0].toFixed(1)+' '+q[1].toFixed(1)+')" d="M'+q[0]+' '+q[1]+'L'+p1[0]+' '+p1[1]+'A'+R+' '+R+' 0 0 1 '+p2[0]+' '+p2[1]+'Z" fill="#00a0e9" fill-opacity=".35" stroke="#00a0e9" stroke-width="1.5"/><circle cx="'+q[0]+'" cy="'+q[1]+'" r="7" fill="#00a0e9" stroke="#fff" stroke-width="2.5"/>'}
 hints.rv='파란 선이 로드뷰를 볼 수 있는 길이에요 · 선 근처를 클릭하세요';
 $('rvBtn').onclick=()=>{if(mode==='rv'){rvClose();return}setMode('rv')};
 $('rvX').onclick=rvClose;
@@ -1309,7 +1311,7 @@ function dropGhost(g){if(!g||!g.isConnected)return;const imgs=[...$('tiles').que
   const chk=()=>{if(!g.isConnected)return;const left=imgs.filter(i=>i.isConnected&&!i.complete).length;if(left&&Date.now()-t0<900){setTimeout(chk,60);return}
     g.style.transition='opacity .22s';g.style.opacity='0';setTimeout(()=>{g.remove();if(!wrap.querySelector('.zghost'))mapEl.classList.remove('zanim')},240)};chk()}
 zoomAt=function(dz,x=Wd()/2,y=Hd()/2){const nz=Math.min(19,Math.max(5,M.z+dz));if(nz===M.z)return;
-  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){_za(dz,x,y);return}
+  if((window.rvClip&&window.rvClip())||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){_za(dz,x,y);return}
   finish();wrap.querySelectorAll('.zghost').forEach(g=>g.remove());lastZ=Date.now();
   const k=2**(nz-M.z),o=x.toFixed(1)+'px '+y.toFixed(1)+'px',mr=mapEl.getBoundingClientRect(),wr=wrap.getBoundingClientRect();
   const g=document.createElement('div');g.className='zghost';g.style.cssText='position:absolute;left:'+(mr.left-wr.left)+'px;top:'+(mr.top-wr.top)+'px;width:'+mr.width+'px;height:'+mr.height+'px;overflow:hidden;pointer-events:none;background:#1b2327;transform-origin:'+o;
@@ -1320,7 +1322,7 @@ zoomAt=function(dz,x=Wd()/2,y=Hd()/2){const nz=Math.min(19,Math.max(5,M.z+dz));i
   mapEl.style.transition=g.style.transition='transform '+DUR+'ms '+EASE;mapEl.style.transform='scale(1)';g.style.transform='scale('+k+')';
   anim={g,k,t:setTimeout(finish,DUR+20)}};
 window.animView=function(lat,lng,z){z=Math.min(19,Math.max(5,Math.round(z)));const dz=z-M.z;
-  if(Math.abs(dz)>5||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){setView(lat,lng,z);render();return}
+  if(Math.abs(dz)>5||(window.rvClip&&window.rvClip())||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){setView(lat,lng,z);render();return}
   finish();wrap.querySelectorAll('.zghost').forEach(g=>g.remove());lastZ=Date.now();
   const k=2**dz,c=pt(lat,lng),tx=Wd()/2-c[0]*k,ty=Hd()/2-c[1]*k,gt='translate('+tx.toFixed(1)+'px,'+ty.toFixed(1)+'px) scale('+k+')',mr=mapEl.getBoundingClientRect(),wr=wrap.getBoundingClientRect();
   const g=document.createElement('div');g.className='zghost';g.style.cssText='position:absolute;left:'+(mr.left-wr.left)+'px;top:'+(mr.top-wr.top)+'px;width:'+mr.width+'px;height:'+mr.height+'px;overflow:hidden;pointer-events:none;background:#1b2327;transform-origin:0 0';
