@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-23-b35">
+<meta name="build" content="2026-12-23-b36">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -257,7 +257,7 @@ body.cmdErase #map{cursor:pointer!important}
 /* rvArrowSize: 카카오맵과 비슷한 화살표 크기·위치 */
 #rvView [id^="_al_"]{transform:scale(.62)!important;transform-origin:50% 53%!important}
 #rvView [id^="_at_"]>[id^="rtxt_"]{transform:scale(1.35)!important;transform-origin:50% 50%!important}
-.hyw{overflow:auto;max-height:300px;min-width:0}#tkO .hyt td,#tkO .hyt th{padding:3px 4px}.hyt{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}.hyt th{font-weight:600;opacity:.75;font-size:11px;position:sticky;top:0}.hyt th,.hyt td{padding:4px 5px;text-align:right;border-bottom:1px solid rgba(128,128,128,.25);white-space:nowrap}.hyt th:first-child,.hyt td:first-child{text-align:left}.hyt tr[data-i]{cursor:pointer}.hyt tr[data-i]:hover{background:rgba(128,128,128,.14)}.hyt tr.on{background:rgba(34,211,238,.22)}.hyt .sum td{font-weight:700}.hyt small{opacity:.7}#tkM:empty,#hyM2:empty,#hyM3:empty,#hyNote:empty{display:none!important}.hyn{width:64px!important;flex:none!important}
+.hyw{overflow:auto;max-height:300px;min-width:0}#tkO .hyt td,#tkO .hyt th{padding:3px 4px}.hyt{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}.hyt th{font-weight:600;opacity:.75;font-size:11px;position:sticky;top:0}.hyt th,.hyt td{padding:4px 5px;text-align:right;border-bottom:1px solid rgba(128,128,128,.25);white-space:nowrap}.hyt th:first-child,.hyt td:first-child{text-align:left}.hyt tr[data-i]{cursor:pointer}.hyt tr[data-i]:hover{background:rgba(128,128,128,.14)}.hyt tr.on{background:rgba(34,211,238,.22)}.hyt .sum td{font-weight:700}.hyt small{opacity:.7}#flM:empty,#tkM:empty,#hyM2:empty,#hyM3:empty,#hyNote:empty{display:none!important}.hyn{width:64px!important;flex:none!important}
 </style>
 </head>
 <body>
@@ -363,6 +363,21 @@ body.cmdErase #map{cursor:pointer!important}
     <div class="flex"><button id="tkX" style="flex:1">엑셀로 복사</button><button id="tkD" style="flex:1">CSV 받기</button></div><button id="tkA" style="width:100%">24개 유역 전체 표 복사</button>
     <div class="status">수자원장기종합계획(2011~2020) 연구보고서 표 Ⅲ-4-27, 28의 값이에요. 토양수분 저류구조 4단 탱크모형용이고, 장기유출 계산에 써요. 토양수분 변수 S1·S2·K1·K2는 보고서에 숫자가 없어요.</div>
   </section>
+
+  <section>
+    <h2>유황분석</h2>
+    <input type="file" id="flF" accept=".xls,.xlsx,.xlsm,.csv,.txt" style="display:none"><button id="flB" class="ui-pri" style="width:100%">일유량 파일 열기 (엑셀·CSV)</button>
+    <textarea id="flT" rows="2" placeholder="또는 엑셀에서 일자·유량 두 열을 복사해 여기에 붙여 넣기" style="width:100%;box-sizing:border-box;margin:8px 0;resize:vertical"></textarea>
+    <label class="row">이름<input type="text" id="flN" style="flex:1;min-width:0"></label>
+    <label class="row"><span><input type="checkbox" id="flZ" checked> 유량 0은 결측으로 보기</span></label>
+    <label class="row">평균에서 뺄 결측일 (초과)<input type="number" id="flX" class="hyn" value="36" min="0"></label>
+    <label class="row">의심 기간 시작<input type="date" id="flS"></label><label class="row">의심 기간 끝<input type="date" id="flE"></label>
+    <div class="status" id="flM"></div><div id="flO"></div>
+    <label class="row">관측소 유역면적 (km²)<input type="number" step="any" id="flA" class="hyn" placeholder="선택"></label><div id="flP" class="hyw"></div>
+    <div class="flex"><button id="flC" style="flex:1">엑셀로 복사</button><button id="flD" style="flex:1">엑셀 파일 받기</button></div>
+    <div class="status">풍수량 95일, 평수량 185일, 저수량 275일, 갈수량 355일이에요. 결측이 있는 해는 순위를 자료일수에 비례해 조정해요. 지점별 유황은 면적비로 환산한 값이에요.</div>
+  </section>
+
 
 
   <section>
@@ -1081,8 +1096,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
 /* ---------- 레이아웃 B (다크 아이콘 레일) + 밀어서 접는 패널 ---------- */
 (()=>{const app=document.querySelector('.app'),side=document.querySelector('.side');if(!app||!side)return;
   const P=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
-  const IC={'탱크 매개변수':P('<path d="M5 3v5h11V3M5 10v4h11v-4M5 16v4h11v-4"/><path d="M16 7h4M16 13h4M16 19h4"/>'),'여유고·둑마루폭':P('<path d="M2 19L9 7h6l7 12z"/><path d="M9 3.500h6"/>'),'매닝 계산':P('<path d="M2 6l5 12h10l5-12"/><path d="M4.500 11h15"/>'),'기점수위':P('<path d="M12 3v10M8 9.500l4 4 4-4"/><path d="M3 18c2 0 2-1.500 4.500-1.500S10 18 12 18s2-1.500 4.500-1.500S19 18 21 18"/>'),'유역 특성표':P('<path d="M4 5h16v14H4z"/><path d="M4 10h16M4 14.5h16M10 5v14"/>'),'티센 가중치':P('<path d="M12 12L4 7M12 12l8-4M12 12v9"/><path d="M4 4h16v17H4z"/>'),'측점 찍기':P('<path d="M3 18L21 6"/><path d="M5 12l4 7M10 9l4 7M15 5.500l4 7"/>'),'폭풍해일고':P('<path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M12 3v7M9 7l3 3 3-3"/>'),'위치 찾기':P('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),'배경 영상':P('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 5 5 3-3 5 5"/>'),'지적도':P('<path d="M3 3h18v18H3zM3 12h18M12 3v18"/>'),'전국하천유역':P('<path d="M4 20c4-2 4-8 8-10s6-6 8-6"/><path d="M3 9c3 0 5 2 9 1"/>'),'소하천':P('<path d="M3 10c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/>'),'관측소':P('<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/>'),'유역 만들기':P('<path d="M12 3l8 6-3 11H7L4 9z"/>'),'연속주제도':P('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),'거리·반경 재기':P('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),'표기 추가':P('<path d="M4 20h16M6 16l10-10 2 2L8 18H6z"/>'),'출력':P('<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>'),_:P('<circle cx="12" cy="12" r="8"/>')};
-  const LB={'유역 특성표':'유역특성','티센 가중치':'티센','측점 찍기':'측점','탱크 매개변수':'탱크','여유고·둑마루폭':'여유고','매닝 계산':'매닝','기점수위':'기점수위','폭풍해일고':'해일고','위치 찾기':'위치','배경 영상':'영상','지적도':'지적','전국하천유역':'하천유역','소하천':'소하천','관측소':'관측소','유역 만들기':'유역생성','연속주제도':'주제도','거리·반경 재기':'측정','표기 추가':'표기','출력':'출력'};
+  const IC={'유황분석':P('<path d="M4 4v16h16"/><path d="M7 6c1 7 4 9 13 11"/>'),'탱크 매개변수':P('<path d="M5 3v5h11V3M5 10v4h11v-4M5 16v4h11v-4"/><path d="M16 7h4M16 13h4M16 19h4"/>'),'여유고·둑마루폭':P('<path d="M2 19L9 7h6l7 12z"/><path d="M9 3.500h6"/>'),'매닝 계산':P('<path d="M2 6l5 12h10l5-12"/><path d="M4.500 11h15"/>'),'기점수위':P('<path d="M12 3v10M8 9.500l4 4 4-4"/><path d="M3 18c2 0 2-1.500 4.500-1.500S10 18 12 18s2-1.500 4.500-1.500S19 18 21 18"/>'),'유역 특성표':P('<path d="M4 5h16v14H4z"/><path d="M4 10h16M4 14.5h16M10 5v14"/>'),'티센 가중치':P('<path d="M12 12L4 7M12 12l8-4M12 12v9"/><path d="M4 4h16v17H4z"/>'),'측점 찍기':P('<path d="M3 18L21 6"/><path d="M5 12l4 7M10 9l4 7M15 5.500l4 7"/>'),'폭풍해일고':P('<path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M12 3v7M9 7l3 3 3-3"/>'),'위치 찾기':P('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),'배경 영상':P('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 5 5 3-3 5 5"/>'),'지적도':P('<path d="M3 3h18v18H3zM3 12h18M12 3v18"/>'),'전국하천유역':P('<path d="M4 20c4-2 4-8 8-10s6-6 8-6"/><path d="M3 9c3 0 5 2 9 1"/>'),'소하천':P('<path d="M3 10c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/>'),'관측소':P('<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/>'),'유역 만들기':P('<path d="M12 3l8 6-3 11H7L4 9z"/>'),'연속주제도':P('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),'거리·반경 재기':P('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),'표기 추가':P('<path d="M4 20h16M6 16l10-10 2 2L8 18H6z"/>'),'출력':P('<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>'),_:P('<circle cx="12" cy="12" r="8"/>')};
+  const LB={'유역 특성표':'유역특성','티센 가중치':'티센','측점 찍기':'측점','탱크 매개변수':'탱크','유황분석':'유황','여유고·둑마루폭':'여유고','매닝 계산':'매닝','기점수위':'기점수위','폭풍해일고':'해일고','위치 찾기':'위치','배경 영상':'영상','지적도':'지적','전국하천유역':'하천유역','소하천':'소하천','관측소':'관측소','유역 만들기':'유역생성','연속주제도':'주제도','거리·반경 재기':'측정','표기 추가':'표기','출력':'출력'};
   const secs=[...side.querySelectorAll('section')].filter(x=>x.parentNode===side&&x.querySelector(':scope>h2'));
   const nameOf=x=>x.querySelector(':scope>h2').textContent.replace('ⓘ','').trim(),byName=n=>secs.find(x=>nameOf(x)===n);
   const desk=()=>matchMedia('(min-width:821px)').matches;
@@ -1843,6 +1858,63 @@ $('tkA').onclick=()=>cp(full(),'24개 유역 전체 표를 복사했어요 · �
 $('tkD').onclick=()=>{const r=rows();if(!r)return toast('먼저 하천을 고르세요');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+r.map(x=>x.map(v=>/[",]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\r\n')],{type:'text/csv'}));a.download=(one?one.n:G.nm)+'_탱크매개변수.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)};
 window.tkGet=()=>({TK,by,L,at,one});
 }catch(e){console.warn('hyTank',e)}})();
+/* ---------- 유황분석 (hyFlow): 일유량 → 풍수·평수·저수·갈수 ---------- */
+(()=>{try{
+/*CORE*/
+const FD=[['풍수량',95],['평수량',185],['저수량',275],['갈수량',355]];
+const flDays=y=>y%4===0&&y%100!==0||y%400===0?366:365,flP=n=>String(n).padStart(2,'0');
+const flNum=v=>{if(v==null||v==='')return NaN;const s=String(v).replace(/,/g,'').trim();return s===''||!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)?NaN:+s};
+const flOk=(y,m,d)=>y>=1900&&y<=2100&&m>=1&&m<=12&&d>=1&&d<=new Date(Date.UTC(y,m,0)).getUTCDate();
+const flDate=(v,serial)=>{if(v instanceof Date)return[v.getFullYear(),v.getMonth()+1,v.getDate()];const s=String(v==null?'':v).trim();let m=s.match(/^(\d{4})(\d{2})(\d{2})$/)||s.match(/^(\d{4})\s*[-\/.년]\s*(\d{1,2})\s*[-\/.월]\s*(\d{1,2})/);if(m){const r=[+m[1],+m[2],+m[3]];return flOk(...r)?r:null}if(serial&&/^\d{5}(\.\d+)?$/.test(s)){const t=new Date(Math.round((+s-25569)*864e5));return[t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate()]}return null};
+/* 시트들 → {station, q:Map('yyyy-mm-dd'→값), years} */
+function flParse(sheets){const q=new Map(),ys=new Set();let st='';const put=(y,m,d,v)=>{ys.add(y);q.set(y+'-'+flP(m)+'-'+flP(d),v)};
+  for(const{name,rows}of sheets){const y=/^\s*(\d{4})\s*년?\s*$/.exec(String(name));const h=rows[0]||[];if(!y||!/^관측일/.test(String(h[0]||'').trim()))continue;
+    rows.forEach((r,i)=>{(r||[]).forEach((c,j)=>{if(String(c==null?'':c).trim()==='관측년'&&rows[i+1]&&!st){const n=String(rows[i+1][j+1]||'').trim();if(n&&!/^풍수량|^[\d.]+$/.test(n))st=n}})});
+    for(let d=1;d<=31;d++){const r=rows[d]||[];for(let m=1;m<=12;m++)if(flOk(+y[1],m,d))put(+y[1],m,d,flNum(r[m]))}}
+  if(ys.size)return{station:st,q,years:[...ys].sort((a,b)=>a-b),kind:'WAMIS 일자료'};
+  for(const{rows}of sheets){let dc=-1,vc=-1,nc=-1,hr=-1,ser=false;for(let i=0;i<Math.min(rows.length,40)&&dc<0;i++){const r=rows[i]||[];const H=r.map(c=>String(c==null?'':c).replace(/\s/g,'').toLowerCase());const a=H.findIndex(c=>/^(ymd|obsymd|date|일자|날짜|관측일|관측일자|년월일|일시)$/.test(c));if(a>=0){const b=H.findIndex((c,j)=>j!==a&&/^(fw|iqty|q|flow)$|유량|유입/.test(c));if(b>=0||r.length===2){dc=a;vc=b>=0?b:1-a;nc=H.findIndex(c=>/^(obsnm|damnm)$|관측소명|댐명/.test(c));hr=i;ser=true}}}
+    if(dc<0)for(let i=0;i<Math.min(rows.length,40);i++){const r=rows[i]||[],a=r.findIndex(c=>flDate(c));if(a>=0){dc=a;hr=i-1;for(let k=0;k<30&&vc<0;k++){const t=rows[i+k];if(!t)break;vc=t.findIndex((c,j)=>j>a&&isFinite(flNum(c)))}break}}
+    if(dc<0||vc<0)continue;for(let i=hr+1;i<rows.length;i++){const r=rows[i]||[],d=flDate(r[dc],ser);if(!d)continue;put(...d,flNum(r[vc]));if(!st&&nc>=0&&r[nc])st=String(r[nc]).trim()}if(ys.size)break}
+  const Y=[...ys].sort((a,b)=>a-b),A=[];if(Y.length)for(let y=Y[0];y<=Y[Y.length-1];y++)A.push(y);return{station:st,q,years:A,kind:'일자·유량 목록'}}
+const flNth=(s,k)=>{const n=s.length;if(!n)return NaN;const kk=n>=365?k:Math.max(1,Math.round(k*n/365));return s[Math.min(kk,n)-1]};
+const flMean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:NaN;
+function flRun(D,o){const R=[],all=[];for(const y of D.years){const v=[],tot=flDays(y);let sus=false;for(let m=1;m<=12;m++)for(let d=1;d<=31;d++){if(!flOk(y,m,d))continue;const k=y+'-'+flP(m)+'-'+flP(d);if(o.s0&&o.s1&&k>=o.s0&&k<=o.s1)sus=true;const x=D.q.get(k);if(x==null||!isFinite(x)||x<0||o.zero&&x===0)continue;v.push(x)}
+    for(const x of v)all.push(x);const mean=flMean(v);v.sort((a,b)=>b-a);const n=v.length,mis=tot-n,use=mis<=o.max&&n>0,f=[];if(mis>o.max)f.push('결측 '+mis+'일>'+o.max+'일: 평균 제외');else if(mis)f.push('결측 '+mis+'일: 순위 비례조정');if(sus)f.push('자료 의심 기간 포함');
+    R.push({y,n,mis,k:FD.map(x=>flNth(v,x[1])),mx:n?v[0]:NaN,mn:n?v[n-1]:NaN,av:mean,note:f.join(', '),use,sus,c:Array.from({length:365},(_,i)=>flNth(v,i+1))})}
+  const avg=L=>L.length?{n:L.length,k:FD.map((_,i)=>flMean(L.map(r=>r.k[i]))),mx:flMean(L.map(r=>r.mx)),mn:flMean(L.map(r=>r.mn)),av:flMean(L.map(r=>r.av))}:null,U=R.filter(r=>r.use);all.sort((a,b)=>b-a);const ny=all.length/365;
+  return{R,A:avg(U),B:R.some(r=>r.sus)?avg(U.filter(r=>!r.sus)):null,T:all.length?{n:all.length,k:FD.map(x=>all[Math.max(0,Math.min(all.length,Math.round(x[1]*ny))-1)])}:null,C:U.length?Array.from({length:365},(_,i)=>flMean(U.map(r=>r.c[i]))):null}}
+/*END*/
+let D=null,Z=null,fn='';const f=x=>isFinite(x)?(Math.abs(x)>=100?x.toFixed(1):Math.abs(x)>=1?x.toFixed(2):x.toFixed(3)):'–',say=t=>{$('flM').textContent=t},nm=()=>$('flN').value.trim()||'유량자료';
+let lib=null;const xl=()=>window.XLSX?Promise.resolve(window.XLSX):lib||(lib=new Promise((ok,no)=>{const s=document.createElement('script');s.src='xlsx.full.min.js';s.onload=()=>window.XLSX?ok(window.XLSX):no(Error('엑셀 모듈 오류'));s.onerror=()=>{lib=null;s.remove();no(Error('엑셀 모듈을 불러오지 못했어요. 아래 칸에 붙여 넣어 주세요'))};document.head.append(s)}));
+const txt=t=>t.replace(/^\ufeff/,'').split(/\r?\n/).filter(l=>l.trim()).map(l=>{if(l.includes('\t'))return l.split('\t');const o=[];let c='',q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===','&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o.length>1?o:l.trim().split(/\s+/)});
+function take(d,name){if(!d.years.length||![...d.q.values()].some(v=>isFinite(v))){D=Z=null;$('flO').innerHTML='';say('일유량을 찾지 못했어요. WAMIS 유량 일자료 엑셀이나, 일자와 유량이 있는 표를 넣어 주세요.');return}D=d;fn=name;$('flN').value=d.station||name.replace(/\.[^.]+$/,'');go()}
+async function open(file){say('파일을 읽는 중…');try{const b=await file.arrayBuffer();if(/\.(csv|txt)$/i.test(file.name)){let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){t=new TextDecoder('euc-kr').decode(b)}take(flParse([{name:'',rows:txt(t)}]),file.name)}else{const X=await xl(),w=X.read(b,{type:'array'});take(flParse(w.SheetNames.map(n=>({name:n,rows:X.utils.sheet_to_json(w.Sheets[n],{header:1,raw:true,defval:null,blankrows:true})}))),file.name)}}catch(e){say('파일을 읽지 못했어요: '+(e.message||e))}}
+const best=()=>Z&&(Z.B||Z.A);
+function chart(){if(!Z.C)return'';const L=Z.R.filter(r=>r.use),v=[];L.forEach(r=>r.c.forEach(x=>x>0&&v.push(x)));if(!v.length)return'';let a=Infinity,b=0;for(const x of v){if(x<a)a=x;if(x>b)b=x}const lo=Math.floor(Math.log10(a)),hi=Math.max(lo+1,Math.ceil(Math.log10(b))),X=d=>30+d/365*204,Y=q=>8+(hi-Math.log10(q))/(hi-lo)*150,P=c=>{let p='',on=false;c.forEach((q,i)=>{if(q>0){p+=(on?'L':'M')+X(i+1).toFixed(1)+' '+Y(q).toFixed(1);on=true}else on=false});return p};let h='';
+  for(let e=lo;e<=hi;e++)h+='<path d="M30 '+Y(10**e)+'H234" stroke="currentColor" opacity=".18" stroke-width=".6"/><text x="27" y="'+(Y(10**e)+3)+'" font-size="8" text-anchor="end" fill="currentColor" opacity=".75">'+(e<0?(10**e).toFixed(-e):10**e)+'</text>';
+  for(const r of L)h+='<path d="'+P(r.c)+'" fill="none" stroke="currentColor" stroke-width=".6" opacity="'+(r.sus?.15:.32)+'"/>';for(const[,d]of FD)h+='<path d="M'+X(d)+' 8V158" stroke="#facc15" stroke-width=".7" stroke-dasharray="3 2"/><text x="'+X(d)+'" y="168" font-size="8" text-anchor="middle" fill="currentColor">'+d+'</text>';
+  return'<svg viewBox="0 0 240 180" style="width:100%;display:block;margin:8px 0"><title>유황곡선</title>'+h+'<path d="'+P(Z.C)+'" fill="none" stroke="#ef4444" stroke-width="1.8"/><text x="234" y="178" font-size="7.500" text-anchor="end" fill="currentColor" opacity=".75">일수 · 세로 m³/s (로그) · 빨강 평균</text></svg>'}
+const ap=()=>{const h=window.hyGet&&window.hyGet(),A0=+$('flA').value,q=best();return h&&h.G&&A0>0&&q?h.G.n.map(x=>({n:(x.code.slice(8)||'전체')+(x.kind?' '+x.kind:''),A:x.A,k:q.k.map(v=>v*x.A/A0),r:h.G.nm})):null};
+function area(){const L=ap(),h=window.hyGet&&window.hyGet();$('flP').innerHTML=L?'<table class="hyt"><tr><th>'+esc(L[0].r)+'</th>'+FD.map(x=>'<th>'+x[0][0]+'수</th>').join('')+'</tr>'+L.map(o=>'<tr><td>'+esc(o.n)+' <small>'+o.A.toFixed(1)+'km²</small></td>'+o.k.map(v=>'<td>'+f(v)+'</td>').join('')+'</tr>').join('')+'</table>':'<div class="status">'+(h&&h.G?'관측소 유역면적을 넣으면 '+esc(h.G.nm)+' 지점별 유황이 나와요.':'「하천」에서 하천을 고르고 관측소 유역면적을 넣으면 지점별 유황이 나와요.')+'</div>'}
+function go(){if(!D)return;const mx=$('flX').value.trim();Z=flRun(D,{zero:$('flZ').checked,max:mx===''?36:Math.max(0,+mx),s0:$('flS').value,s1:$('flE').value});const q=best(),neg=[...D.q.values()].filter(v=>v===0).length;
+  say(D.years[0]+'~'+D.years[D.years.length-1]+'년 · '+D.years.length+'개년'+(neg?' · 유량 0인 날 '+neg.toLocaleString()+'일'+($('flZ').checked?'은 결측으로 봤어요':'은 실제 0으로 봤어요'):''));
+  const rw=(l,a,c)=>'<tr'+(c||'')+'><td>'+l+'</td>'+a.k.map(v=>'<td>'+f(v)+'</td>').join('')+'</tr>',hd='<tr><th></th>'+FD.map(x=>'<th>'+x[0]+'<br>'+x[1]+'일</th>').join('')+'</tr>';
+  $('flO').innerHTML=(q?'<table class="hyt">'+hd+rw('평균 <small>'+Z.A.n+'년</small>',Z.A,Z.B?'':' class="on"')+(Z.B?rw('의심 제외 <small>'+Z.B.n+'년</small>',Z.B,' class="on"'):'')+rw('<small>전기간 통합</small>',Z.T)+'</table>':'<div class="status">평균에 넣을 수 있는 해가 없어요. 결측 기준을 늘려 보세요.</div>')+chart()+'<div class="hyw" style="max-height:260px"><table class="hyt">'+hd.replace('<th></th>','<th>연도</th>')+Z.R.map(r=>'<tr title="'+esc(r.note)+'"'+(r.use&&!r.sus?'':' style="opacity:.5"')+'><td>'+r.y+(r.mis?' <small>결측'+r.mis+'</small>':'')+'</td>'+r.k.map(v=>'<td>'+f(v)+'</td>').join('')+'</tr>').join('')+'</table></div>';area()}
+const r3=x=>isFinite(x)?+x.toFixed(3):null;
+function rows(){const H=['연도','자료일수','결측일수',...FD.map(x=>x[0]+'('+x[1]+'일)'),'최대','최소','평균유량','비고'],o=[H];for(const r of Z.R)o.push([r.y,r.n,r.mis,...r.k.map(r3),r3(r.mx),r3(r.mn),r3(r.av),r.note]);const a=(l,q)=>q&&o.push([l,q.n+'개년','',...q.k.map(r3),r3(q.mx),r3(q.mn),r3(q.av),'']);a('평균(결측 기준 충족 연도)',Z.A);a('평균(의심연도 제외)',Z.B);if(Z.T)o.push(['전기간 통합(참고)',Z.T.n+'일','',...Z.T.k.map(r3),'','','','']);return o}
+const arows=L=>[['하천','지점','유역면적(km²)',...FD.map(x=>x[0]+'(m³/s)')]].concat(L.map(o=>[o.r,o.n,+o.A.toFixed(2),...o.k.map(r3)]));
+$('flB').onclick=()=>$('flF').click();$('flF').onchange=()=>{const x=$('flF').files[0];$('flF').value='';if(x)open(x)};
+const sec=$('flB').closest('section');sec.addEventListener('dragover',e=>e.preventDefault());sec.addEventListener('drop',e=>{const x=e.dataTransfer.files[0];if(x){e.preventDefault();e.stopPropagation();open(x)}});
+$('flT').addEventListener('input',()=>{const t=$('flT').value;if(t.trim())take(flParse([{name:'',rows:txt(t)}]),'붙여넣은 자료')});
+for(const i of['flZ','flX','flS','flE'])$(i).addEventListener('change',go);$('flA').addEventListener('input',()=>Z&&area());
+let hk='';setInterval(()=>{if(!sec.offsetParent||!Z)return;const h=window.hyGet&&window.hyGet(),k=h&&h.G?h.G.nm+h.G.code:'';if(k!==hk){hk=k;area()}},700);
+$('flC').onclick=()=>{if(!Z)return toast('먼저 유량 파일을 넣으세요');const L=ap(),s=rows().concat(L?[[]].concat(arows(L)):[]).map(r=>r.map(v=>v==null?'':v).join('\t')).join('\n');(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast('유황 표를 복사했어요 · 엑셀에 붙여 넣으세요'),()=>window.prompt('Ctrl+C로 복사하세요',s))};
+$('flD').onclick=async()=>{if(!Z)return toast('먼저 유량 파일을 넣으세요');try{const X=await xl(),w=X.utils.book_new(),add=(n,a,c)=>{const s=X.utils.aoa_to_sheet(a);if(c)s['!cols']=c.map(v=>({wch:v}));X.utils.book_append_sheet(w,s,n)};
+  add('연도별 유황',[[nm()+' 유황분석 ('+D.years[0]+'~'+D.years[D.years.length-1]+')'],['단위: m³/s'],[]].concat(rows()),[26,9,9,12,12,12,12,10,9,10,34]);const U=Z.R;add('유황곡선',[['일수','평균유황',...U.map(r=>r.y)]].concat(Array.from({length:365},(_,i)=>[i+1,Z.C?r3(Z.C[i]):null,...U.map(r=>r3(r.c[i]))])));
+  const L=ap();if(L)add('지점별 유황',arows(L),[12,12,14,14,14,14,14]);add('일유량(정리)',[['일자','유량(m³/s)']].concat([...D.q].sort((a,b)=>a[0]<b[0]?-1:1).map(([k,v])=>[k,isFinite(v)?v:null])),[12,12]);
+  add('설명',[['자료',fn],['정의','풍수량 95일, 평수량 185일, 저수량 275일, 갈수량 355일: 일유량 내림차순 k번째 값'],['결측 판정','빈칸·문자·음수'+($('flZ').checked?'·0':' (0은 실제 0 유량으로 봄)')],['결측 연도 처리',"순위를 자료일수 비례로 조정: k' = round(k × n / 365)"],['평균 제외 기준','연 결측 '+($('flX').value||36)+'일 초과'],['자료 의심 기간',$('flS').value&&$('flE').value?$('flS').value+' ~ '+$('flE').value:'없음'],...(L?[['지점별 유황','관측소 유역면적 '+$('flA').value+' km² 기준 면적비 환산']]:[])],[16,90]);X.writeFile(w,nm().replace(/[\\/:*?"<>|]/g,' ')+'_유황분석.xlsx')}catch(e){toast('엑셀을 만들지 못했어요: '+(e.message||e))}};
+area();window.flGet=()=>({D,Z,rows,ap});
+}catch(e){console.warn('hyFlow',e)}})();
 /* ---------- 출력 칸 정리 (outTidy) ---------- */
 setTimeout(()=>{try{const crsS=$('crs'),sec=crsS&&crsS.closest('section');if(!sec)return;
   const top=id=>{let e=$(id);while(e&&e.parentNode&&e.parentNode!==sec&&!e.parentNode.classList.contains('grp'))e=e.parentNode;return e};
