@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-23-b16">
+<meta name="build" content="2026-12-23-b17">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -1214,10 +1214,13 @@ const rvLink=p=>'https://map.kakao.com/link/roadview/'+p[0].toFixed(6)+','+p[1].
 /* 화살표로 이동할 때: 새 장면의 선명한 사진이 다 올 때까지 이전 장면을 덮어 두었다가 부드럽게 넘김 */
 var rvH=null;
 function rvAfter(){clearTimeout(rvMvT);if(!rvPos)return;$('rvLink').href=rvLink(rvPos);rvInfoUpd();rvFit()}
+/* 카카오 로드뷰는 id에 스타일을 걸어 두므로, 복사본에는 계산된 값을 직접 적어 줌 */
+const RVP=['position','left','top','right','bottom','width','height','margin','padding','border','boxSizing','display','overflow','perspective','perspectiveOrigin','transform','transformStyle','transformOrigin','backfaceVisibility','opacity','visibility','zIndex','backgroundColor','backgroundImage','backgroundSize','backgroundPosition','backgroundRepeat','maxWidth','maxHeight','clipPath','fill','stroke','strokeWidth','font','color','textAlign','lineHeight'];
+function rvBake(a,b){const s=getComputedStyle(a);if(s.display==='none'){b.style.display='none';return}for(const p of RVP){const x=s[p];if(x!=null&&x!=='')b.style[p]=x}b.style.transition='none';b.style.animation='none';for(let i=0;i<a.children.length;i++)rvBake(a.children[i],b.children[i])}
 function rvDrop(){if(rvH){rvH.remove();rvH=null}}
 function rvHold(){try{const v=$('rvView'),im0=[...v.querySelectorAll('img')],cube=i=>/_cube\//.test(i.src)&&!/_100\./.test(i.src);rvDrop();const n=im0.filter(cube).length;if(!n||!$('rvBox').classList.contains('on'))return;
   const old=new Set(im0.map(i=>i.src)),h=document.createElement('div'),t0=performance.now();h.id='rvHold';h.style.cssText='position:absolute;left:'+v.offsetLeft+'px;top:'+v.offsetTop+'px;width:'+v.clientWidth+'px;height:'+v.clientHeight+'px;overflow:hidden;pointer-events:none;transition:opacity .2s linear;will-change:opacity';
-  for(const k of v.children)h.appendChild(k.cloneNode(true));h.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));h.querySelectorAll('img').forEach(i=>{i.decoding='sync'});v.after(h);rvH=h;clearTimeout(rvMvT);rvMvT=setTimeout(rvAfter,1900);
+  for(const k of v.children){const q=k.cloneNode(true);rvBake(k,q);h.appendChild(q)}h.style.perspective=getComputedStyle(v).perspective;h.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));h.querySelectorAll('img').forEach(i=>{i.decoding='sync'});v.after(h);rvH=h;clearTimeout(rvMvT);rvMvT=setTimeout(rvAfter,1900);
   const go=l=>Promise.all(l.map(i=>i.decode?i.decode().catch(()=>{}):0)).then(()=>{if(rvH!==h)return;h.style.opacity='0';setTimeout(()=>{if(rvH!==h)return;rvDrop();rvAfter()},220)});
   const chk=()=>{if(rvH!==h)return;const l=[...v.querySelectorAll('img')].filter(i=>cube(i)&&!old.has(i.src)),el=performance.now()-t0;if((l.length>=n&&l.every(i=>i.complete))||(el>700&&!l.length)||el>1500)go(l);else setTimeout(chk,30)};setTimeout(chk,60)}catch(e){console.warn('rvHold',e);rvDrop()}}
 document.addEventListener('pointerdown',e=>{if(rvH&&e.target.closest&&e.target.closest('#rvBox')){rvDrop();clearTimeout(rvMvT);rvMvT=setTimeout(rvAfter,400)}},true);
