@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-23-b39">
+<meta name="build" content="2026-12-23-b40">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -1894,8 +1894,8 @@ function flRun(D,o){const R=[],all=[];for(const y of D.years){const v=[],tot=flD
 
 /* 미리 계산해 둔 관측소 연도값 → 같은 꼴. r=[연도,자료일수,0인날,평균,최대,최소,...PD일 유량] */
 function flStn(rs,P,o){const at=(r,d)=>{let i=0;while(i<P.length-1&&P[i+1]<=d)i++;const a=r[6+i];if(i===P.length-1||P[i]===d)return a;const b=r[7+i],u=(d-P[i])/(P[i+1]-P[i]);return a>0&&b>0?Math.exp(Math.log(a)*(1-u)+Math.log(b)*u):a+(b-a)*u};
-  const R=rs.slice().sort((a,b)=>a[0]-b[0]).map(r=>{const y=r[0],n=r[1],mis=flDays(y)-n,mm=o.A>0?r[3]*31536/o.A:NaN,bad=mm>2500,sus=!!(o.s0&&o.s1&&o.s0<=y+'-12-31'&&o.s1>=y+'-01-01'),t=o.tog&&o.tog.has(y),f=[];let use=mis<=o.max&&!bad;if(mis>o.max)f.push('결측 '+mis+'일>'+o.max+'일: 평균 제외');else if(mis)f.push('결측 '+mis+'일: 순위 비례조정');if(bad)f.push('연 유출고 '+Math.round(mm).toLocaleString()+' mm: 이상치로 보고 평균 제외');else if(mm<100&&mis<=o.max)f.push('연 유출고 '+Math.round(mm)+' mm: 너무 낮음, 확인 필요');if(sus)f.push('자료 의심 기간 포함');if(t){use=!use;f.push(use?'직접 포함':'직접 제외')}
-    return{y,n,mis,k:FD.map(x=>r[6+P.indexOf(x[1])]),mx:r[4],mn:r[5],av:r[3],note:f.join(', '),use,sus,bad,low:mm<100,c:Array.from({length:365},(_,i)=>at(r,i+1))}});return flSum(R,null)}
+  const R=rs.slice().sort((a,b)=>a[0]-b[0]).map(r=>{const y=r[0],n=r[1],mis=flDays(y)-n,mm=o.A>0?r[3]*31536/o.A:NaN,bad=mm>2500,sus=!!(o.s0&&o.s1&&o.s0<=y+'-12-31'&&o.s1>=y+'-01-01'),t=o.tog&&o.tog.has(y),f=[];const now=y>=2026;let use=mis<=o.max&&!bad&&!now;if(now)f.push('아직 안 끝난 해: 평균 제외');else if(mis>o.max)f.push('결측 '+mis+'일>'+o.max+'일: 평균 제외');else if(mis)f.push('결측 '+mis+'일: 순위 비례조정');if(bad)f.push('연 유출고 '+Math.round(mm).toLocaleString()+' mm: 이상치로 보고 평균 제외');else if(mm<100&&mis<=o.max)f.push('연 유출고 '+Math.round(mm)+' mm: 너무 낮음, 확인 필요');if(sus)f.push('자료 의심 기간 포함');if(t){use=!use;f.push(use?'직접 포함':'직접 제외')}
+    return{y,n,mis,k:FD.map(x=>r[6+P.indexOf(x[1])]),mx:r[4],mn:r[5],av:r[3],note:f.join(', '),use,sus,bad,now,low:mm<100,c:Array.from({length:365},(_,i)=>at(r,i+1))}});return flSum(R,null)}
 const flAvg=L=>L.length?{n:L.length,k:FD.map((_,i)=>flMean(L.map(r=>r.k[i]))),mx:flMean(L.map(r=>r.mx)),mn:flMean(L.map(r=>r.mn)),av:flMean(L.map(r=>r.av))}:null;
 function flSum(R,T){const U=R.filter(r=>r.use);return{R,A:flAvg(U),B:R.some(r=>r.sus)?flAvg(U.filter(r=>!r.sus)):null,T,C:U.length&&U[0].c?Array.from({length:365},(_,i)=>flMean(U.map(r=>r.c[i]))):null}}
 /*END*/
@@ -1935,7 +1935,7 @@ async function go(){const k=K(),h=hg();let info='';try{
   else{if(!h){Z=null;$('flO').innerHTML='';say('「하천」에서 하천을 고르면 계산해요.');area();return}await needB();await runB();if(K()!=='b'||!sbq)return;const q=sbq.out[h.sel];if(!q||!q.R.length){Z=null;$('flO').innerHTML='';say('이 유역의 표준유역 자료가 없어요.');area();return}Z=flSum(q.R.map(r=>({...r})),null);$('flN').value=h.G.nm;fn='WAMIS 유황분석(표준유역 모의유출)';info=h.G.nm+' '+pn(h.G.n[h.sel])+' 모의값 · '+q.R[0].y+'~'+q.R[q.R.length-1].y+'년 · 표준유역 '+q.L.slice(0,4).map(o=>o.n).join(', ')+(q.L.length>4?' 외 '+(q.L.length-4)+'곳':'')}
   }catch(e){say('자료를 불러오지 못했어요: '+(e.message||e));return}
   say(info);const q=best(),rw=(l,a,c)=>'<tr'+(c||'')+'><td>'+l+'</td>'+a.k.map(v=>'<td>'+f(v)+'</td>').join('')+'</tr>',hd='<tr><th></th>'+FD.map(x=>'<th>'+x[0]+'<br>'+x[1]+'일</th>').join('')+'</tr>';
-  $('flO').innerHTML=(q?'<table class="hyt">'+hd+rw('평균 <small>'+Z.A.n+'년</small>',Z.A,Z.B?'':' class="on"')+(Z.B?rw('의심 제외 <small>'+Z.B.n+'년</small>',Z.B,' class="on"'):'')+(Z.T?rw('<small>전기간 통합</small>',Z.T):'')+'</table>':'<div class="status">평균에 넣을 수 있는 해가 없어요. 결측 기준을 늘려 보세요.</div>')+chart()+'<div class="hyw" style="max-height:260px"><table class="hyt">'+hd.replace('<th></th>','<th>연도</th>')+Z.R.map(r=>'<tr data-y="'+r.y+'" title="'+esc(r.note||'')+(k==='b'?'':'\n누르면 평균에 넣거나 빼요')+'"'+(r.use&&!r.sus?'':' style="opacity:.45"')+'><td>'+r.y+(r.bad?' <small>이상치</small>':r.mis?' <small>결측'+r.mis+'</small>':r.low?' <small>낮음</small>':'')+'</td>'+r.k.map(v=>'<td>'+f(v)+'</td>').join('')+'</tr>').join('')+'</table></div>';area();render()}
+  $('flO').innerHTML=(q?'<table class="hyt">'+hd+rw('평균 <small>'+Z.A.n+'년</small>',Z.A,Z.B?'':' class="on"')+(Z.B?rw('의심 제외 <small>'+Z.B.n+'년</small>',Z.B,' class="on"'):'')+(Z.T?rw('<small>전기간 통합</small>',Z.T):'')+'</table>':'<div class="status">평균에 넣을 수 있는 해가 없어요. 결측 기준을 늘려 보세요.</div>')+chart()+'<div class="hyw" style="max-height:260px"><table class="hyt">'+hd.replace('<th></th>','<th>연도</th>')+Z.R.map(r=>'<tr data-y="'+r.y+'" title="'+esc(r.note||'')+(k==='b'?'':'\n누르면 평균에 넣거나 빼요')+'"'+(r.use&&!r.sus?'':' style="opacity:.45"')+'><td>'+r.y+(r.now?' <small>진행 중</small>':r.bad?' <small>이상치</small>':r.mis?' <small>결측'+r.mis+'</small>':r.low?' <small>낮음</small>':'')+'</td>'+r.k.map(v=>'<td>'+f(v)+'</td>').join('')+'</tr>').join('')+'</table></div>';area();render()}
 const r3=x=>isFinite(x)?+x.toFixed(3):null;
 function rows(){const H=['연도','자료일수','결측일수',...FD.map(x=>x[0]+'('+x[1]+'일)'),'최대','최소','평균유량','비고'],o=[H];for(const r of Z.R)o.push([r.y,r.n,r.mis,...r.k.map(r3),r3(r.mx),r3(r.mn),r3(r.av),r.note]);const a=(l,q)=>q&&o.push([l,q.n+'개년','',...q.k.map(r3),r3(q.mx),r3(q.mn),r3(q.av),'']);a('평균(결측 기준 충족 연도)',Z.A);a('평균(의심연도 제외)',Z.B);if(Z.T)o.push(['전기간 통합(참고)',Z.T.n+'일','',...Z.T.k.map(r3),'','','','']);return o}
 const arows=L=>[['하천','지점','유역면적(km²)',...FD.map(x=>x[0]+'(m³/s)')]].concat(L.map(o=>[o.r,o.n,+o.A.toFixed(2),...o.k.map(r3)]));
