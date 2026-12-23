@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-23-b29">
+<meta name="build" content="2026-12-23-b30">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -358,7 +358,7 @@ body.cmdErase #map{cursor:pointer!important}
     <h2>측점 찍기</h2>
     <label class="row">하천<select id="hyR3" style="flex:1;min-width:0"></select></label>
     <div class="status" id="hyM3"></div>
-    <div class="tgrid"><label class="row">기준 선<select id="hyL" style="flex:1;min-width:0"><option value="r">고른 하천의 유로</option><option value="d">거리 재기로 그은 선</option></select></label><label class="row">번호 방향<select id="hyD" style="flex:1;min-width:0"><option value="up">하류 → 상류</option><option value="down">상류 → 하류</option></select></label><label class="row">간격 (m)<input type="number" id="hyI" value="20" min="1" class="hyn"></label><label class="row">횡단 좌안·우안 (m)<span><input type="number" id="hyWl" value="50" min="0" class="hyn"> <input type="number" id="hyWr" value="50" min="0" class="hyn"></span></label><label class="row">구간 (m)<span><input type="number" id="hyF" value="0" min="0" class="hyn"> <input type="number" id="hyE" placeholder="끝까지" class="hyn"></span></label><div class="flex"><button id="hyGo" style="flex:1">측점 찍기</button><button id="hyX">지우기</button></div><div class="flex"><button id="hyC3" style="flex:1">좌표 복사</button><button id="hyDx" style="flex:1">DXF 받기</button></div><div class="status" id="hySt">구간은 하류 끝에서 잰 거리예요. 좌안·우안은 하류를 보고 왼쪽·오른쪽이에요. 거리 재기 선은 처음 찍은 쪽을 하류로 봐요.</div></div>
+    <div class="tgrid"><label class="row">기준 선<select id="hyL" style="flex:1;min-width:0"><option value="r">고른 하천의 유로</option><option value="d">거리 재기로 그은 선</option></select></label><label class="row">번호 방향<select id="hyD" style="flex:1;min-width:0"><option value="up">하류 → 상류</option><option value="down">상류 → 하류</option></select></label><label class="row">간격 (m)<input type="number" id="hyI" value="20" min="1" class="hyn"></label><label class="row">횡단 좌안·우안 (m)<span><input type="number" id="hyWl" value="50" min="0" class="hyn"> <input type="number" id="hyWr" value="50" min="0" class="hyn"></span></label><label class="row">구간 (m)<span><input type="number" id="hyF" value="0" min="0" class="hyn"> <input type="number" id="hyE" placeholder="끝" class="hyn"></span></label><div class="flex"><button id="hyGo" style="flex:1">측점 찍기</button><button id="hyX">지우기</button></div><div class="flex"><button id="hyC3" style="flex:1">좌표 복사</button><button id="hyDx" style="flex:1">DXF 받기</button></div><div class="status" id="hySt">구간은 하류 끝에서 잰 거리예요. 좌안·우안은 하류를 보고 왼쪽·오른쪽이에요. 거리 재기 선은 처음 찍은 쪽을 하류로 봐요.</div></div>
   </section>
 
 
@@ -1667,7 +1667,7 @@ function hyPick(tiles,nm,grp){let R=[],m=0;for(const n of grp)if(n.A>m){m=n.A;R=
   return G.length?{src:'하천 선',lines:G}:null}
 
 /* ---------- 하천 설계 화면 (hyUI): 유역 특성표 · 티센 가중치 · 측점 ---------- */
-let G=null,sel=-1,thi=null,sta=null,cur='',busyK='',lastKey='-';const C=new Map(),SC=['hyR','hyR2','hyR3'].map(i=>$(i).closest('section')),RS=[$('hyR'),$('hyR2'),$('hyR3')],vi=x=>x.offsetParent&&!x.classList.contains('fold');
+let G=null,sel=-1,thi=null,sta=null,cur='',busyK=null,lastKey='-';const C=new Map(),SC=['hyR','hyR2','hyR3'].map(i=>$(i).closest('section')),RS=[$('hyR'),$('hyR2'),$('hyR3')],vi=x=>x.offsetParent&&!x.classList.contains('fold');
 const say=t=>{$('hyMsg').textContent=t;const u=G&&!/계산/.test(t)?'':t;$('hyM2').textContent=u;$('hyM3').textContent=u},ll=p=>itm5186(p[0],p[1]),r2=(v,n)=>+v.toFixed(n),kd=x=>x.kind==='전'?'합류 전':x.kind==='후'?'합류 후':'',no=x=>x.code.slice(8)||'전체';
 const row=i=>{const x=G.n[i],q=G.r[i],A=r2(x.A,2),L=q?r2(q.L/1000,2):0;return{A,L,W:L?A/L:0,F:L?A/L/L:0}};
 const cp=(rows,msg)=>{const s=rows.map(r=>r.join('\t')).join('\n');(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast(msg),()=>window.prompt('Ctrl+C로 복사하세요',s))};
@@ -1678,8 +1678,8 @@ async function load(r){const k=r[0]+'|'+r[1];if(C.has(k))return C.get(k);const t
   for(const c in g){await new Promise(z=>setTimeout(z));const P=hyPick(ts,nm,g[c]);let a=null;if(P)a=hyAnalyze(g[c],P.N=hyNet(P.lines));out.push({nm,code:c,n:g[c],src:P&&a?P.src:'',N:P&&P.N,T:a&&a.T,r:a?a.r:g[c].map(()=>null),R:g[c].map(n=>n.rings.map(q=>q.map(p=>[p[0]/1000,p[1]/1000])))})}
   C.set(k,out);return out}
 async function fill(){const L=[...bsnSel.values()],key=L.map(v=>v.r[0]+v.r[1]).join();if(key===lastKey||busyK===key)return;busyK=key;
-  if(!L.length){lastKey=key;busyK='';RS.forEach(s=>s.innerHTML='');G=null;sel=-1;thi=null;draw();say('「전국하천유역」에서 하천을 고르면 여기서 계산해요.');render();return}
-  say('계산하는 중…');try{const all=[];for(const v of L)all.push(...await load(v.r));lastKey=key;fill.all=all;const op=all.map((g,i)=>'<option value="'+i+'">'+esc(g.nm)+(g.code?' ('+g.code+')':'')+'</option>').join('');RS.forEach(s=>{s.innerHTML=op;s.value=String(Math.max(0,all.length-1))});pick()}catch(e){lastKey=key;say('계산 실패: '+(e.message||e))}busyK=''}
+  if(!L.length){lastKey=key;busyK=null;RS.forEach(s=>s.innerHTML='');G=null;sel=-1;thi=null;draw();say('「전국하천유역」에서 하천을 고르면 여기서 계산해요.');render();return}
+  say('계산하는 중…');try{const all=[];for(const v of L)all.push(...await load(v.r));lastKey=key;fill.all=all;const op=all.map((g,i)=>'<option value="'+i+'">'+esc(g.nm)+(g.code?' ('+g.code+')':'')+'</option>').join('');RS.forEach(s=>{s.innerHTML=op;s.value=String(Math.max(0,all.length-1))});pick()}catch(e){lastKey=key;say('계산 실패: '+(e.message||e))}busyK=null}
 function pick(){G=(fill.all||[])[+$('hyR').value]||null;sel=-1;thi=null;if(!G){draw();say('이 하천은 소유역 자료가 없어서 계산할 수 없어요.');render();return}
   let m=0;G.n.forEach((x,i)=>{if(x.A>m&&x.kind!=='전'){m=x.A;sel=i}});if(sel<0)sel=0;
   $('hyP').innerHTML=G.n.map((x,i)=>'<option value="'+i+'">'+esc(no(x)+' '+kd(x))+'</option>').join('');say(G.src?'유로연장은 도면의 '+G.src+(/유로/.test(G.src)?'':'')+'을 따라 잰 길이예요. 줄을 누르면 지도에 표시돼요.':'이 하천은 도면에 유로 선이 없어서 면적만 나와요.');$('hyNote').textContent=!G.src||/^유로/.test(G.src)?'':'이 도면에는 유로연장 선이 따로 없어요. '+G.src+'이 분수령까지 안 닿으면 실제 유로연장보다 짧으니 확인하고 쓰세요.';draw();doThi()}
