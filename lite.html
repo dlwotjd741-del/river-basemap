@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-23-b20">
+<meta name="build" content="2026-12-23-b21">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -253,6 +253,10 @@ body.cmdErase #map{cursor:pointer!important}
 .oBtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}.oStep .oBtns button{min-height:42px;font-weight:700}
 .oCard{border:1px solid rgba(255,255,255,.1);border-radius:8px;margin-top:8px}.oCard summary{padding:9px 12px;font-size:13px;font-weight:600;cursor:pointer}.oBody{display:flex;flex-direction:column;gap:8px;padding:2px 12px 12px}
 .oStep label.row #fscv{margin-left:0;min-width:42px;text-align:right}
+
+/* rvArrowSize: 카카오맵과 비슷한 화살표 크기·위치 */
+#rvView [id^="_al_"]{transform:scale(.62)!important;transform-origin:50% 53%!important}
+#rvView [id^="_at_"]>[id^="rtxt_"]{transform:scale(1.35)!important;transform-origin:50% 50%!important}
 </style>
 </head>
 <body>
