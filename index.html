@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-22-b10">
+<meta name="build" content="2026-12-23-b11">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -242,6 +242,14 @@ body.cmdErase #map{cursor:pointer!important}
 
 /* batch3 */
 #pqPick.on{outline:2px solid #ff4fd8}
+
+/* outTidy */
+.oStep{display:flex;flex-direction:column;gap:8px;padding:0 0 14px;margin:0 0 4px;border-bottom:1px solid rgba(255,255,255,.08)}
+.oHd{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#e6edef}.oHd b{width:18px;height:18px;border-radius:50%;background:#1f3a46;color:#7dd3fc;font-size:11px;display:grid;place-items:center}
+.oFsz{display:flex;align-items:center;gap:6px;font-size:13px;color:#cfe3e8}.oFsz input{flex:1;min-width:0;width:0;height:32px;border:1px solid #33444a;border-radius:6px;background:#0f181b;color:#e6edef;text-align:right;padding:0 8px;font:inherit}.oFsz button{flex:none;width:34px;height:32px;padding:0;display:grid;place-items:center}.oFsz button.on{color:#ffd400;border-color:#ffd400}
+.oBtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}.oStep .oBtns button{min-height:42px;font-weight:700}
+.oCard{border:1px solid rgba(255,255,255,.1);border-radius:8px;margin-top:8px}.oCard summary{padding:9px 12px;font-size:13px;font-weight:600;cursor:pointer}.oBody{display:flex;flex-direction:column;gap:8px;padding:2px 12px 12px}
+.oStep label.row #fscv{margin-left:0;min-width:42px;text-align:right}
 </style>
 </head>
 <body>
@@ -1098,7 +1106,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fbMode)fbSet(false)
   const setBox=(L,T,W,H)=>{const p=pxOf(W,H),a=toLL(L,T),c=toLL(L+W,T+H);S.outW=p[0];S.outH=p[1];if($('outW'))$('outW').value=p[0];if($('outH'))$('outH').value=p[1];S.fBox=[a.getLat(),a.getLng(),c.getLat(),c.getLng()];updFrame();sync()};
   function sync(){const r=frameRect(),m=metersOf(r.x,r.y,r.w,r.h),W=$('fszW'),H=$('fszH');if(document.activeElement!==W)W.value=Math.round(m[0]);if(document.activeElement!==H)H.value=Math.round(m[1]);
     fr.classList.toggle('flock',!!S.fLock);const l=$('fszL');l.innerHTML=S.fLock?LK:UL;l.classList.toggle('on',!!S.fLock);l.title=S.fLock?'크기 잠금 풀기':'크기 잠그기 (잠그면 옮기기만 되고, 새로 그릴 때 이 크기로 찍혀요)';
-    mvh.textContent=(S.fLock?'잠김 · ':'')+'저장 영역 · '+(+S.outW||6000)+' × '+(+S.outH||4243)+' px'}
+    mvh.textContent=(S.fLock?'잠김 · ':'')+'저장 영역 · '+(Math.max(m[0],m[1])>=10000?(m[0]/1000).toFixed(1)+' × '+(m[1]/1000).toFixed(1)+' km':Math.round(m[0]).toLocaleString()+' × '+Math.round(m[1]).toLocaleString()+' m')}
   const applyIn=()=>{const r=frameRect(),m=metersOf(r.x,r.y,r.w,r.h),wm=+$('fszW').value,hm=+$('fszH').value;if(!(wm>0&&hm>0))return;const W=r.w*wm/m[0],H=r.h*hm/m[1],cx=r.x+r.w/2,cy=r.y+r.h/2;setBox(cx-W/2,cy-H/2,W,H);render()};
   ['fszW','fszH'].forEach(id=>{const el=$(id);el.addEventListener('change',applyIn);el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyIn();el.blur()}});el.addEventListener('pointerdown',e=>e.stopPropagation())});
   $('fszL').onclick=()=>{S.fLock=!S.fLock;if(S.fLock){const r=frameRect();S.fLockM=metersOf(r.x,r.y,r.w,r.h)}save();sync();toast(S.fLock?'저장 영역 크기를 잠갔어요 · 옮기기만 돼요':'크기 잠금을 풀었어요')};
@@ -1381,7 +1389,7 @@ const CMDS=[
  ['이동(손)',['P','PAN'],()=>setMode('')],
  ['확대',['Z','ZOOM'],()=>{ask='Z'}],
  ['출력 영역 그리기',['REC','RECTANG'],()=>{if(window.rbAct)window.rbAct('출력');fbSet(true)}],
- ['CAD로 내보내기',['QW','PLOT','EXP','EXPORT'],()=>{const b=$('tbSave');if(b)b.click()}],
+ ['출력 칸 열기',['QW','PLOT','EXP','EXPORT'],()=>{const b=$('tbSave');if(b)b.click()}],
  ['레이어',['LA','LAYER'],()=>{if(window.rbAct)window.rbAct('배경 영상')}],
  ['로드뷰',['RV'],()=>{const b=$('rvBtn');if(b)b.click()}],
  ['되돌리기',['U','UNDO'],()=>cmdUndo()],
@@ -1520,6 +1528,26 @@ async function search(){const q=$('pqIn').value.trim();if(!q)return;$('pqRes').i
     const lat=+it.point.y,lng=+it.point.x;(window.animView||((a,b,c)=>{setView(a,b,c);render()}))(lat,lng,Math.max(M.z,17));query(lat,lng)}catch(e){$('pqRes').innerHTML='<div class="status">검색 실패: '+esc(e.message||e)+'</div>'}}
 $('pqGo').onclick=search;$('pqIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search()}});
 })();
+/* ---------- 출력 칸 정리 (outTidy) ---------- */
+setTimeout(()=>{try{const crsS=$('crs'),sec=crsS&&crsS.closest('section');if(!sec)return;
+  const top=id=>{let e=$(id);while(e&&e.parentNode&&e.parentNode!==sec&&!e.parentNode.classList.contains('grp'))e=e.parentNode;return e};
+  const E={draw:top('fbDraw'),crs:top('crs'),opt:$('dxScale').closest('.tgrid'),dst:$('dst'),fsc:sec.querySelector('[data-k="fsc"]').closest('label'),outw:top('outW'),hqz:top('hqZ'),hqzi:$('hqZi'),fname:top('fname'),dir:$('dirRow'),dirst:$('dirSt'),fsz:document.querySelector('#frame .fsz')};
+  const oldCards=[...sec.querySelectorAll(':scope>.grp')],tgs=[...sec.querySelectorAll(':scope>.tg')],work=top('wkSave'),btns=top('dxf');
+  const mk=(c,h)=>{const d=document.createElement('div');d.className=c;if(h)d.innerHTML=h;return d};
+  const step=(n,t,els)=>{const d=mk('oStep','<div class="oHd"><b>'+n+'</b>'+t+'</div>');els.filter(Boolean).forEach(e=>d.appendChild(e));return d};
+  const card=(k,t,els)=>{const d=document.createElement('details');d.className='oCard';const s=document.createElement('summary');s.textContent=t;d.appendChild(s);const b=mk('oBody');els.filter(Boolean).forEach(e=>b.appendChild(e));d.appendChild(b);try{d.open=localStorage.getItem('rbOut_'+k)==='1'}catch(e){}d.addEventListener('toggle',()=>{try{localStorage.setItem('rbOut_'+k,d.open?'1':'0')}catch(e){}});return d};
+  if(E.fsz)E.fsz.classList.add('oFsz');
+  const main=mk('oBtns'),etc=mk('oBtns');['dxf','dxfimg'].forEach(i=>main.appendChild($(i)));['shp','ptCsv','wkSave','wkLoad'].forEach(i=>etc.appendChild($(i)));
+  const w=$('wld');if(w)w.style.display='none';
+  const out=[step(1,'영역',[E.draw,E.fsz]),step(2,'도면 설정',[E.crs,E.fsc,E.opt]),step(3,'받기',[main,E.dst]),
+    card('hq','사진 화질',[E.hqz,E.outw,E.hqzi]),card('nm','파일 이름·폴더',[E.fname,E.dir,E.dirst]),card('etc','기타 (SHP · 지점 CSV · 작업 파일)',[etc])];
+  const h2=sec.querySelector('h2');let at=h2;out.forEach(e=>{at.after(e);at=e});
+  tgs.forEach(e=>e.remove());oldCards.concat([work,btns]).forEach(e=>{if(e)e.style.display='none'});
+  const oS=E.outw.querySelector('span');if(oS)oS.textContent='사진 크기(px)';
+  if(E.dst)E.dst.textContent=E.dst.textContent.replace(/\s*위치파일[^]*$/,'');
+  const hi=h2.querySelector('.hinfo');if(hi)for(const a of [...hi.attributes])if(/위치파일/.test(a.value))hi.setAttribute(a.name,'영역을 정하고 DXF를 받으세요. DXF·SHP는 항목별 레이어로 나뉘어요.');
+  const tb=$('tbSave');if(tb){tb.textContent='출력';tb.title='출력 칸 열기'}updFrame();
+}catch(e){console.warn('outTidy',e)}},260);
 /* ---------- 거리·반경 재기 (카카오맵 방식) ---------- */
 var msCur=null,msPend=null,msHover=null;
 const MSC='#db4040',MSB='#00a0e9';
