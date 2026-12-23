@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-23-b30">
+<meta name="build" content="2026-12-23-b31">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -360,6 +360,32 @@ body.cmdErase #map{cursor:pointer!important}
     <div class="status" id="hyM3"></div>
     <div class="tgrid"><label class="row">기준 선<select id="hyL" style="flex:1;min-width:0"><option value="r">고른 하천의 유로</option><option value="d">거리 재기로 그은 선</option></select></label><label class="row">번호 방향<select id="hyD" style="flex:1;min-width:0"><option value="up">하류 → 상류</option><option value="down">상류 → 하류</option></select></label><label class="row">간격 (m)<input type="number" id="hyI" value="20" min="1" class="hyn"></label><label class="row">횡단 좌안·우안 (m)<span><input type="number" id="hyWl" value="50" min="0" class="hyn"> <input type="number" id="hyWr" value="50" min="0" class="hyn"></span></label><label class="row">구간 (m)<span><input type="number" id="hyF" value="0" min="0" class="hyn"> <input type="number" id="hyE" placeholder="끝" class="hyn"></span></label><div class="flex"><button id="hyGo" style="flex:1">측점 찍기</button><button id="hyX">지우기</button></div><div class="flex"><button id="hyC3" style="flex:1">좌표 복사</button><button id="hyDx" style="flex:1">DXF 받기</button></div><div class="status" id="hySt">구간은 하류 끝에서 잰 거리예요. 좌안·우안은 하류를 보고 왼쪽·오른쪽이에요. 거리 재기 선은 처음 찍은 쪽을 하류로 봐요.</div></div>
   </section>
+
+  <section>
+    <h2>여유고·둑마루폭</h2>
+    <label class="row">계획홍수량 (m³/s)<input type="number" step="any" id="lvQ" class="hyn" ></label><label class="row">계획홍수위 (EL. m)<input type="number" step="any" id="lvH" class="hyn" placeholder="선택"></label><label class="row">제내지반고 (EL. m)<input type="number" step="any" id="lvG" class="hyn" placeholder="선택"></label>
+    <label class="row"><span><input type="checkbox" id="lvK"> 굴입하도</span></label>
+    <div id="lvO" class="hyw"></div><button id="lvC">엑셀로 복사</button>
+    <div class="status">KDS 51 50 05 하천제방의 최솟값이에요. 파랑고가 여유고보다 크면 파랑고를 쓰고, 배수구간 둑마루폭은 본류 제방보다 좁으면 안 돼요.</div>
+  </section>
+
+  <section>
+    <h2>매닝 계산</h2>
+    <label class="row">구할 값<select id="mnM" style="flex:1;min-width:0"><option value="q">수심 (유량을 알 때)</option><option value="y">유량 (수심을 알 때)</option></select></label><label class="row"><span id="mnXl">유량 (m³/s)</span><input type="number" step="any" id="mnX" class="hyn" ></label><label class="row">바닥폭 (m)<input type="number" step="any" id="mnB" class="hyn" ></label><label class="row">비탈 좌·우 (1:n)<span><input type="number" step="any" id="mnL" class="hyn" > <input type="number" step="any" id="mnR" class="hyn" ></span></label><label class="row">경사<input id="mnS" class="hyn" placeholder="1/500"></label><label class="row">조도계수 n<input type="number" step="any" id="mnN" class="hyn" ></label>
+    <label class="row">n 참고값<select id="mnP" style="flex:1;min-width:0"><option value="">고르면 위에 들어가요</option><option value="0.015">콘크리트 0.015</option><option value="0.030">자연하천, 곧고 깨끗 0.030</option><option value="0.035">자연하천, 돌·잡초 0.035</option><option value="0.040">자연하천, 굽고 깨끗 0.040</option><option value="0.045">자연하천, 굽고 돌·잡초 0.045</option></select></label><label class="row">하상고 (EL. m)<input type="number" step="any" id="mnZ" class="hyn" placeholder="선택"></label>
+    <div id="mnO" class="hyw" style="max-height:none"></div><div class="flex"><button id="mnC" style="flex:1">엑셀로 복사</button><button id="mnTo" style="flex:1">여유고로 보내기</button></div>
+    <div class="status">사다리꼴 단단면 등류 계산이에요. 비탈을 0으로 두면 직사각형이고, 복단면은 계산하지 않아요. n 참고값은 Chow 표의 보통값이라 계획에는 하천기본계획 값을 쓰세요.</div>
+  </section>
+
+  <section>
+    <h2>기점수위</h2>
+    <label class="row">하류 끝<select id="bsT" style="flex:1;min-width:0"><option value="sea">바다 (하구)</option><option value="tri">본류 합류점 (지류)</option></select></label>
+    <div id="bsSea"><label class="row">대조평균만조위<input type="number" step="any" id="bsM" class="hyn" ></label><label class="row">약최고만조위<input type="number" step="any" id="bsA" class="hyn" ></label><label class="row">기왕 최고조위<input type="number" step="any" id="bsP" class="hyn" ></label><label class="row">해일고 (m)<span><button type="button" id="bsSg">가져오기</button> <input type="number" step="any" id="bsG" class="hyn" placeholder="선택"></span></label></div>
+    <div id="bsTri"><label class="row">경우<select id="bsC" style="flex:1;min-width:0"><option value="m">본류가 계획홍수량</option><option value="t">지류만 계획홍수량</option><option value="s">지류가 본류보다 아주 작음</option></select></label><label class="row">본류 계획홍수위<input type="number" step="any" id="bsH" class="hyn" ></label><label class="row" id="bsH2r">지류 첨두 때 본류 수위<input type="number" step="any" id="bsH2" class="hyn" ></label><button type="button" id="bsGet" style="width:100%">지류 값을 매닝에서 가져오기</button><label class="row">지류 유량 (m³/s)<input type="number" step="any" id="bsQ" class="hyn" ></label><label class="row">합류점 하상고<input type="number" step="any" id="bsZ" class="hyn" ></label><label class="row">바닥폭 (m)<input type="number" step="any" id="bsB" class="hyn" ></label><label class="row">비탈 좌·우 (1:n)<span><input type="number" step="any" id="bsL" class="hyn" > <input type="number" step="any" id="bsR" class="hyn" ></span></label><label class="row">경사<input id="bsS" class="hyn" placeholder="1/500"></label><label class="row">조도계수 n<input type="number" step="any" id="bsN" class="hyn" ></label></div>
+    <div id="bsO" class="hyw"></div><button id="bsCp">엑셀로 복사</button>
+    <div class="status">KDS 51 14 20 하도 계획을 따랐어요. 수위는 모두 EL.(인천 평균해수면) 기준 m예요. 조석표의 기본수준면 값은 EL.로 바꿔서 넣으세요.</div>
+  </section>
+
 
 
   <section>
@@ -1043,8 +1069,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
 /* ---------- 레이아웃 B (다크 아이콘 레일) + 밀어서 접는 패널 ---------- */
 (()=>{const app=document.querySelector('.app'),side=document.querySelector('.side');if(!app||!side)return;
   const P=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
-  const IC={'유역 특성표':P('<path d="M4 5h16v14H4z"/><path d="M4 10h16M4 14.5h16M10 5v14"/>'),'티센 가중치':P('<path d="M12 12L4 7M12 12l8-4M12 12v9"/><path d="M4 4h16v17H4z"/>'),'측점 찍기':P('<path d="M3 18L21 6"/><path d="M5 12l4 7M10 9l4 7M15 5.500l4 7"/>'),'폭풍해일고':P('<path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M12 3v7M9 7l3 3 3-3"/>'),'위치 찾기':P('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),'배경 영상':P('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 5 5 3-3 5 5"/>'),'지적도':P('<path d="M3 3h18v18H3zM3 12h18M12 3v18"/>'),'전국하천유역':P('<path d="M4 20c4-2 4-8 8-10s6-6 8-6"/><path d="M3 9c3 0 5 2 9 1"/>'),'소하천':P('<path d="M3 10c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/>'),'관측소':P('<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/>'),'유역 만들기':P('<path d="M12 3l8 6-3 11H7L4 9z"/>'),'연속주제도':P('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),'거리·반경 재기':P('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),'표기 추가':P('<path d="M4 20h16M6 16l10-10 2 2L8 18H6z"/>'),'출력':P('<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>'),_:P('<circle cx="12" cy="12" r="8"/>')};
-  const LB={'유역 특성표':'유역특성','티센 가중치':'티센','측점 찍기':'측점','폭풍해일고':'해일고','위치 찾기':'위치','배경 영상':'영상','지적도':'지적','전국하천유역':'하천유역','소하천':'소하천','관측소':'관측소','유역 만들기':'유역생성','연속주제도':'주제도','거리·반경 재기':'측정','표기 추가':'표기','출력':'출력'};
+  const IC={'여유고·둑마루폭':P('<path d="M2 19L9 7h6l7 12z"/><path d="M9 3.500h6"/>'),'매닝 계산':P('<path d="M2 6l5 12h10l5-12"/><path d="M4.500 11h15"/>'),'기점수위':P('<path d="M12 3v10M8 9.500l4 4 4-4"/><path d="M3 18c2 0 2-1.500 4.500-1.500S10 18 12 18s2-1.500 4.500-1.500S19 18 21 18"/>'),'유역 특성표':P('<path d="M4 5h16v14H4z"/><path d="M4 10h16M4 14.5h16M10 5v14"/>'),'티센 가중치':P('<path d="M12 12L4 7M12 12l8-4M12 12v9"/><path d="M4 4h16v17H4z"/>'),'측점 찍기':P('<path d="M3 18L21 6"/><path d="M5 12l4 7M10 9l4 7M15 5.500l4 7"/>'),'폭풍해일고':P('<path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M12 3v7M9 7l3 3 3-3"/>'),'위치 찾기':P('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),'배경 영상':P('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 5 5 3-3 5 5"/>'),'지적도':P('<path d="M3 3h18v18H3zM3 12h18M12 3v18"/>'),'전국하천유역':P('<path d="M4 20c4-2 4-8 8-10s6-6 8-6"/><path d="M3 9c3 0 5 2 9 1"/>'),'소하천':P('<path d="M3 10c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/>'),'관측소':P('<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/>'),'유역 만들기':P('<path d="M12 3l8 6-3 11H7L4 9z"/>'),'연속주제도':P('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),'거리·반경 재기':P('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),'표기 추가':P('<path d="M4 20h16M6 16l10-10 2 2L8 18H6z"/>'),'출력':P('<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>'),_:P('<circle cx="12" cy="12" r="8"/>')};
+  const LB={'유역 특성표':'유역특성','티센 가중치':'티센','측점 찍기':'측점','여유고·둑마루폭':'여유고','매닝 계산':'매닝','기점수위':'기점수위','폭풍해일고':'해일고','위치 찾기':'위치','배경 영상':'영상','지적도':'지적','전국하천유역':'하천유역','소하천':'소하천','관측소':'관측소','유역 만들기':'유역생성','연속주제도':'주제도','거리·반경 재기':'측정','표기 추가':'표기','출력':'출력'};
   const secs=[...side.querySelectorAll('section')].filter(x=>x.parentNode===side&&x.querySelector(':scope>h2'));
   const nameOf=x=>x.querySelector(':scope>h2').textContent.replace('ⓘ','').trim(),byName=n=>secs.find(x=>nameOf(x)===n);
   const desk=()=>matchMedia('(min-width:821px)').matches;
@@ -1678,7 +1704,7 @@ async function load(r){const k=r[0]+'|'+r[1];if(C.has(k))return C.get(k);const t
   for(const c in g){await new Promise(z=>setTimeout(z));const P=hyPick(ts,nm,g[c]);let a=null;if(P)a=hyAnalyze(g[c],P.N=hyNet(P.lines));out.push({nm,code:c,n:g[c],src:P&&a?P.src:'',N:P&&P.N,T:a&&a.T,r:a?a.r:g[c].map(()=>null),R:g[c].map(n=>n.rings.map(q=>q.map(p=>[p[0]/1000,p[1]/1000])))})}
   C.set(k,out);return out}
 async function fill(){const L=[...bsnSel.values()],key=L.map(v=>v.r[0]+v.r[1]).join();if(key===lastKey||busyK===key)return;busyK=key;
-  if(!L.length){lastKey=key;busyK=null;RS.forEach(s=>s.innerHTML='');G=null;sel=-1;thi=null;draw();say('「전국하천유역」에서 하천을 고르면 여기서 계산해요.');render();return}
+  if(!L.length){lastKey=key;busyK=null;RS.forEach(s=>s.innerHTML='<option value="">하천 메뉴에서 먼저 고르세요</option>');G=null;sel=-1;thi=null;draw();say('「전국하천유역」에서 하천을 고르면 여기서 계산해요.');render();return}
   say('계산하는 중…');try{const all=[];for(const v of L)all.push(...await load(v.r));lastKey=key;fill.all=all;const op=all.map((g,i)=>'<option value="'+i+'">'+esc(g.nm)+(g.code?' ('+g.code+')':'')+'</option>').join('');RS.forEach(s=>{s.innerHTML=op;s.value=String(Math.max(0,all.length-1))});pick()}catch(e){lastKey=key;say('계산 실패: '+(e.message||e))}busyK=null}
 function pick(){G=(fill.all||[])[+$('hyR').value]||null;sel=-1;thi=null;if(!G){draw();say('이 하천은 소유역 자료가 없어서 계산할 수 없어요.');render();return}
   let m=0;G.n.forEach((x,i)=>{if(x.A>m&&x.kind!=='전'){m=x.A;sel=i}});if(sel<0)sel=0;
@@ -1729,6 +1755,49 @@ try{const op=()=>{window.rbAct&&window.rbAct('측점 찍기')};CMDS.push(['측�
 window.hyGet=()=>({G,sel,thi,sta,row});
 
 }catch(e){console.warn('hyDesign',e)}})();
+/* ---------- 여유고·매닝·기점수위 (hyCalc) ---------- */
+(()=>{try{
+
+/* 단면·등류·한계수심 (m, m³/s) */
+const chG=9.81,chSec=(b,l,r,y)=>{const A=(b+(l+r)*y/2)*y,P=b+y*(Math.hypot(1,l)+Math.hypot(1,r)),T=b+(l+r)*y;return{A,P,T,R:P>0?A/P:0}};
+const chQ=(b,l,r,n,S,y)=>{const s=chSec(b,l,r,y);return s.A*Math.pow(s.R,2/3)*Math.sqrt(S)/n};
+const chBis=(f)=>{let a=0,b=1;while(f(b)<0&&b<1e5)b*=2;for(let i=0;i<80;i++){const m=(a+b)/2;f(m)<0?a=m:b=m}return(a+b)/2};
+const chYn=(b,l,r,n,S,Q)=>chBis(y=>chQ(b,l,r,n,S,y)-Q),chYc=(b,l,r,Q)=>chBis(y=>{const s=chSec(b,l,r,y);return chG*s.A*s.A*s.A-Q*Q*s.T});
+const chS=t=>{const m=String(t).replace(/\s|,/g,'').match(/^([\d.]+)(?:[\/:]([\d.]+))?$/);if(!m)return NaN;return m[2]?m[1]/m[2]:+m[1]};
+/* KDS 51 50 05 표 4.1-1, 4.1-2 */
+const lvF=(Q,cut)=>cut&&Q>=500?1:Q<200?0.6:Q<500?0.8:Q<2000?1:Q<5000?1.2:Q<10000?1.5:2,lvW=Q=>Q<200?4:Q<5000?5:Q<10000?6:7;
+
+const v=i=>{const t=$(i).value.trim();return t===''?NaN:+t},f=(x,n=2)=>isFinite(x)?x.toFixed(n):'–',tb=(rows,hd)=>'<table class="hyt">'+(hd?'<tr>'+hd.map(h=>'<th>'+h+'</th>').join('')+'</tr>':'')+rows.map(r=>'<tr'+(r.on?' class="on"':'')+'>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table>',msg=t=>'<div class="status">'+t+'</div>';
+let cpy={};const copy=(k)=>{const r=cpy[k];if(!r)return toast('먼저 값을 넣어 주세요');const s=r.map(x=>x.map(c=>String(c).replace(/<[^>]*>/g,'')).join('\t')).join('\n');(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast('복사했어요 · 엑셀에 붙여 넣으세요'),()=>window.prompt('Ctrl+C로 복사하세요',s))};
+/* 여유고·둑마루폭 */
+function lv(){const Q=v('lvQ'),H=v('lvH'),g=v('lvG'),cut=$('lvK').checked,o=$('lvO');cpy.lv=null;if(!(Q>0)){o.innerHTML=msg('계획홍수량을 넣으면 바로 나와요.');return}
+  const F=lvF(Q,cut),W=lvW(Q),r=[['여유고','<b>'+F.toFixed(1)+' m</b> 이상'],['둑마루폭','<b>'+W.toFixed(1)+' m</b> 이상'],['비탈경사','1:3 또는 더 완만']];if(isFinite(H)){r.push(['계획 둑마루고','<b>EL. '+f(H+F)+' m</b> 이상']);if(isFinite(g)){r.push(['제방고 (제내지 기준)',f(H+F-g)+' m']);if(H+F>g)r.push(['바닥폭 (양쪽 1:3)',f(W+6*(H+F-g))+' m'])}}
+  const n=[];if(isFinite(H)&&isFinite(g)&&H<g&&!cut)n.push('계획홍수위가 제내지반보다 낮아요. 굴입하도면 위 칸을 체크하세요.');if(cut&&Q>=500)n.push('굴입하도라서 500 m³/s 이상은 1.0 m로 봤어요.');if(Q<=50)n.push('제방고가 1.0 m 이하면 여유고를 0.3 m까지 낮출 수 있어요.');
+  o.innerHTML=tb(r)+(n.length?msg(n.join('<br>')):'');cpy.lv=[['계획홍수량(m³/s)',Q]].concat(r)}
+/* Manning */
+function sec(p){const b=v(p+'B'),l=v(p+'L'),r=v(p+'R'),n=v(p+'N'),S=chS($(p+'S').value);if(!(b>=0)||!(l>=0)||!(r>=0)||b+l+r<=0)throw '바닥폭과 비탈경사를 넣어 주세요.';if(!(n>0))throw '조도계수를 넣어 주세요.';if(!(S>0))throw '경사를 1/500 또는 0.002처럼 넣어 주세요.';return{b,l,r,n,S}}
+let mnR=null;function mn(){const o=$('mnO'),q=$('mnM').value==='q';$('mnXl').textContent=q?'유량 (m³/s)':'수심 (m)';cpy.mn=null;mnR=null;try{const s=sec('mn'),x=v('mnX');if(!(x>0))throw q?'유량을 넣으면 수심이 나와요.':'수심을 넣으면 유량이 나와요.';const y=q?chYn(s.b,s.l,s.r,s.n,s.S,x):x,a=chSec(s.b,s.l,s.r,y),Q=q?x:chQ(s.b,s.l,s.r,s.n,s.S,y),V=Q/a.A,yc=chYc(s.b,s.l,s.r,Q),Fr=V/Math.sqrt(chG*a.A/a.T),z=v('mnZ');mnR={...s,Q,y,H:z+y,z};
+  const r=[['유량 Q','<b>'+f(Q)+' m³/s</b>'],['수심 (등류수심)','<b>'+f(y,3)+' m</b>'],['유속 V','<b>'+f(V)+' m/s</b>']];if(isFinite(z))r.push(['수위','<b>EL. '+f(z+y)+' m</b>']);r.push(['단면적 A',f(a.A)+' m²'],['윤변 P',f(a.P)+' m'],['동수반경 R',f(a.R,3)+' m'],['수면폭 T',f(a.T)+' m'],['한계수심',f(yc,3)+' m'],['프루드수',f(Fr)+(Math.abs(Fr-1)<0.01?' (한계류)':Fr<1?' (상류)':' (사류)')]);
+  const w=a.T,k=Math.min(200/w,80/y),hh=y*1.18,X=d=>(120+(d-w/2)*k).toFixed(1),Y=h=>(96-h*k).toFixed(1),e=hh-y;o.innerHTML='<svg viewBox="0 0 240 104" style="width:100%;display:block"><path d="M'+X(0)+' '+Y(y)+'L'+X(s.l*y)+' '+Y(0)+'L'+X(s.l*y+s.b)+' '+Y(0)+'L'+X(w)+' '+Y(y)+'Z" fill="#38bdf8" opacity=".35"/><path d="M'+X(-s.l*e)+' '+Y(hh)+'L'+X(s.l*y)+' '+Y(0)+'L'+X(s.l*y+s.b)+' '+Y(0)+'L'+X(w+s.r*e)+' '+Y(hh)+'" fill="none" stroke="currentColor" stroke-width="2"/><path d="M'+X(0)+' '+Y(y)+'H'+X(w)+'" stroke="#38bdf8" stroke-width="2"/></svg>'+tb(r);
+  cpy.mn=[['바닥폭(m)',s.b],['비탈 좌',s.l],['비탈 우',s.r],['경사',s.S],['조도계수',s.n]].concat(r)}catch(e){o.innerHTML=msg(typeof e==='string'?e:'계산하지 못했어요: '+e.message)}}
+/* 기점수위 */
+function bs(){const sea=$('bsT').value==='sea',o=$('bsO');$('bsSea').style.display=sea?'':'none';$('bsTri').style.display=sea?'none':'';cpy.bs=null;
+  if(sea){const L=[['대조평균만조위',v('bsM')],['약최고만조위',v('bsA')],['기왕 최고조위',v('bsP')]].filter(r=>isFinite(r[1])),s=v('bsG'),h=isFinite(s);if(!L.length){o.innerHTML=msg('조위를 하나 이상 넣어 주세요. 모두 EL. 기준이에요.');return}const m=Math.max(...L.map(r=>r[1]));const R=L.map(r=>{const a=[r[0],f(r[1])];if(h)a.push(r[0]==='기왕 최고조위'?'–':f(r[1]+s));a.on=r[1]===m;return a}),hd=['조위','EL. m'].concat(h?['+해일고']:[]);
+    o.innerHTML=tb(R,hd)+msg('가장 높은 값(안전측)을 칠했어요. 기준은 셋 중 경제적이고 안전한 값을 고르게 해서, 최종 선택은 주변 중요도를 보고 하세요.'+(h?' 기왕 최고조위에는 해일이 이미 들어 있을 수 있어서 해일고를 더하지 않았어요.':''));cpy.bs=[hd].concat(R);return}
+  try{const c=$('bsC').value,H=v('bsH'),h2=v('bsH2');$('bsH2r').style.display=c==='t'?'':'none';if(!isFinite(H))throw '본류 계획홍수위를 넣어 주세요.';const R=[['본류 계획홍수위','EL. '+f(H)]];let s=null;try{s=sec('bs')}catch(e){if(c==='s')throw '지류 값을 넣어 주세요. '+e}const Q=v('bsQ'),z=v('bsZ');let N=NaN,K=NaN;if(s&&Q>0&&isFinite(z)){N=z+chYn(s.b,s.l,s.r,s.n,s.S,Q);K=z+chYc(s.b,s.l,s.r,Q);R.push(['지류 등류수위 (합류점)','EL. '+f(N)],['지류 한계수위 (합류점)','EL. '+f(K)])}else if(c==='s')throw '지류 유량과 합류점 하상고를 넣어 주세요.';
+    let B,t='';if(c==='m'){B=H;t='본류가 계획홍수량일 때는 본류 계획홍수위를 써요.'}else if(c==='t'){if(!isFinite(h2))throw '지류 첨두 때의 본류 수위를 넣어 주세요.';B=h2;R.push(['지류 첨두 때 본류 수위','EL. '+f(h2)]);t='지류만 계획홍수량일 때는 그 시각의 본류 수위를 써요.'}else{const x=(H-N)/s.S;if(x>0){B=H;R.push(['두 수위가 만나는 곳','합류점에서 '+Math.round(x).toLocaleString()+' m 상류']);t='그 지점까지는 본류 배수 구간(EL. '+f(H)+'), 위쪽은 지류 등류수위예요. 하상경사가 일정하다고 본 값이에요.'}else{B=N;t='지류 등류수위가 본류 계획홍수위보다 높아서 등류수위로 봤어요.'}}
+    if(c!=='s'&&isFinite(N)&&N>B)t+=' 지류 등류수위가 더 높으니 본류 배수 영향은 거의 없어요.';const a=['기점수위','<b>EL. '+f(B)+' m</b>'];a.on=true;R.push(a);o.innerHTML=tb(R)+msg(t);cpy.bs=R}catch(e){o.innerHTML=msg(typeof e==='string'?e:'계산하지 못했어요: '+e.message)}}
+const ID=['lvQ','lvH','lvG','mnM','mnX','mnB','mnL','mnR','mnS','mnN','mnZ','bsT','bsM','bsA','bsP','bsG','bsC','bsH','bsH2','bsQ','bsZ','bsB','bsL','bsR','bsS','bsN'],KY='hyCalc.v1';
+try{const d=JSON.parse(localStorage.getItem(KY)||'{}');for(const i of ID)if(d[i]!=null)$(i).value=d[i];$('lvK').checked=!!d.lvK}catch(e){}
+const all=()=>{lv();mn();bs()},ch=()=>{all();try{const d={lvK:$('lvK').checked};for(const i of ID)d[i]=$(i).value;localStorage.setItem(KY,JSON.stringify(d))}catch(e){}};
+for(const i of ID.concat('lvK')){$(i).addEventListener('input',ch);$(i).addEventListener('change',ch)}
+$('mnP').onchange=()=>{if($('mnP').value){$('mnN').value=$('mnP').value;$('mnP').value='';ch()}};
+$('mnTo').onclick=()=>{if(!mnR)return toast('먼저 계산해 주세요');$('lvQ').value=+mnR.Q.toFixed(2);if(isFinite(mnR.z))$('lvH').value=+mnR.H.toFixed(2);ch();window.rbAct&&window.rbAct('여유고·둑마루폭')};
+$('bsGet').onclick=()=>{if(!mnR)return toast('「매닝」에서 먼저 계산해 주세요');for(const k of['B','L','R','S','N'])$('bs'+k).value=$('mn'+k).value;$('bsQ').value=+mnR.Q.toFixed(2);if(isFinite(mnR.z))$('bsZ').value=mnR.z;ch();toast('매닝 값을 가져왔어요')};
+$('bsSg').onclick=()=>{const g=window.sgGet&&window.sgGet(),r=g&&g.res;if(!r||!r.b||!r.b.length)return toast('「해일고」에서 먼저 위치를 찾아 주세요');const b=r.b[r.sel||0];$('bsG').value=b[3];ch();toast('해일고 '+(+b[3]).toFixed(2)+' m를 가져왔어요')};
+$('lvC').onclick=()=>copy('lv');$('mnC').onclick=()=>copy('mn');$('bsCp').onclick=()=>copy('bs');all();
+
+}catch(e){console.warn('hyCalc',e)}})();
 /* ---------- 출력 칸 정리 (outTidy) ---------- */
 setTimeout(()=>{try{const crsS=$('crs'),sec=crsS&&crsS.closest('section');if(!sec)return;
   const top=id=>{let e=$(id);while(e&&e.parentNode&&e.parentNode!==sec&&!e.parentNode.classList.contains('grp'))e=e.parentNode;return e};
