@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-23-b28">
+<meta name="build" content="2026-12-23-b29">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -257,7 +257,7 @@ body.cmdErase #map{cursor:pointer!important}
 /* rvArrowSize: 카카오맵과 비슷한 화살표 크기·위치 */
 #rvView [id^="_al_"]{transform:scale(.62)!important;transform-origin:50% 53%!important}
 #rvView [id^="_at_"]>[id^="rtxt_"]{transform:scale(1.35)!important;transform-origin:50% 50%!important}
-.hyw{overflow:auto;max-height:300px;min-width:0}.hyt{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}.hyt th{font-weight:600;opacity:.75;font-size:11px;position:sticky;top:0}.hyt th,.hyt td{padding:4px 5px;text-align:right;border-bottom:1px solid rgba(128,128,128,.25);white-space:nowrap}.hyt th:first-child,.hyt td:first-child{text-align:left}.hyt tr[data-i]{cursor:pointer}.hyt tr[data-i]:hover{background:rgba(128,128,128,.14)}.hyt tr.on{background:rgba(34,211,238,.22)}.hyt .sum td{font-weight:700}.hyt small{opacity:.7}.hyn{width:70px!important;flex:none!important}
+.hyw{overflow:auto;max-height:300px;min-width:0}.hyt{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}.hyt th{font-weight:600;opacity:.75;font-size:11px;position:sticky;top:0}.hyt th,.hyt td{padding:4px 5px;text-align:right;border-bottom:1px solid rgba(128,128,128,.25);white-space:nowrap}.hyt th:first-child,.hyt td:first-child{text-align:left}.hyt tr[data-i]{cursor:pointer}.hyt tr[data-i]:hover{background:rgba(128,128,128,.14)}.hyt tr.on{background:rgba(34,211,238,.22)}.hyt .sum td{font-weight:700}.hyt small{opacity:.7}#hyM2:empty,#hyM3:empty,#hyNote:empty{display:none!important}.hyn{width:64px!important;flex:none!important}
 </style>
 </head>
 <body>
@@ -358,7 +358,7 @@ body.cmdErase #map{cursor:pointer!important}
     <h2>측점 찍기</h2>
     <label class="row">하천<select id="hyR3" style="flex:1;min-width:0"></select></label>
     <div class="status" id="hyM3"></div>
-    <div class="tgrid"><label class="row">기준 선<select id="hyL" style="flex:1;min-width:0"><option value="r">고른 하천의 유로</option><option value="d">거리 재기로 그은 선</option></select></label><label class="row">번호 방향<select id="hyD" style="flex:1;min-width:0"><option value="up">하류 → 상류</option><option value="down">상류 → 하류</option></select></label><label class="row">간격 (m)<input type="number" id="hyI" value="20" min="1" class="hyn"></label><label class="row">횡단 좌안·우안 (m)<span><input type="number" id="hyWl" value="50" min="0" class="hyn"> <input type="number" id="hyWr" value="50" min="0" class="hyn"></span></label><label class="row">구간, 하류 끝에서 (m)<span><input type="number" id="hyF" value="0" min="0" class="hyn"> <input type="number" id="hyE" placeholder="끝까지" class="hyn"></span></label><div class="flex"><button id="hyGo" style="flex:1">측점 찍기</button><button id="hyX">지우기</button></div><div class="flex"><button id="hyC3" style="flex:1">좌표 복사</button><button id="hyDx" style="flex:1">DXF 받기</button></div><div class="status" id="hySt">좌안·우안은 하류를 보고 왼쪽·오른쪽이에요. 거리 재기 선은 처음 찍은 쪽을 하류로 봐요.</div></div>
+    <div class="tgrid"><label class="row">기준 선<select id="hyL" style="flex:1;min-width:0"><option value="r">고른 하천의 유로</option><option value="d">거리 재기로 그은 선</option></select></label><label class="row">번호 방향<select id="hyD" style="flex:1;min-width:0"><option value="up">하류 → 상류</option><option value="down">상류 → 하류</option></select></label><label class="row">간격 (m)<input type="number" id="hyI" value="20" min="1" class="hyn"></label><label class="row">횡단 좌안·우안 (m)<span><input type="number" id="hyWl" value="50" min="0" class="hyn"> <input type="number" id="hyWr" value="50" min="0" class="hyn"></span></label><label class="row">구간 (m)<span><input type="number" id="hyF" value="0" min="0" class="hyn"> <input type="number" id="hyE" placeholder="끝까지" class="hyn"></span></label><div class="flex"><button id="hyGo" style="flex:1">측점 찍기</button><button id="hyX">지우기</button></div><div class="flex"><button id="hyC3" style="flex:1">좌표 복사</button><button id="hyDx" style="flex:1">DXF 받기</button></div><div class="status" id="hySt">구간은 하류 끝에서 잰 거리예요. 좌안·우안은 하류를 보고 왼쪽·오른쪽이에요. 거리 재기 선은 처음 찍은 쪽을 하류로 봐요.</div></div>
   </section>
 
 
@@ -1697,7 +1697,7 @@ $('hyC2').onclick=()=>{if(!G)return toast('먼저 하천을 고르세요');const
   cp([['지점','구분','유역면적(km²)',...nm.map(s=>s.n),'합계']].concat(G.n.map((x,i)=>{const w=wr(T[i]),m=new Map(T[i].map((o,j)=>[o.s,w[j]]));return[no(x),kd(x),row(i).A.toFixed(2),...nm.map(s=>m.has(s)?m.get(s).toFixed(4):''),'1.0000']})),'모든 지점의 가중치를 복사했어요 · 엑셀에 붙여 넣으세요')};
 /* 측점: 물길을 하류에서 상류로 따라가며 간격마다 */
 function base(){if($('hyL').value==='d'){const d=items.filter(i=>i.t==='dist'&&i.pts.length>1).pop();if(!d)throw Error('먼저 「거리 재기」로 하천 중심을 따라 선을 그어 주세요');return d.pts.map(p=>tm(p[0],p[1],5186))}
-  if(!G||!G.T)throw Error(G?'이 하천은 유로 선이 없어요. 「거리 재기」로 그은 선을 쓰세요':'먼저 「전국하천유역」에서 하천을 고르세요');let i=-1,m=0;G.n.forEach((x,k)=>{if(G.r[k]&&x.A>m){m=x.A;i=k}});if(i<0)throw Error('유로를 찾지 못했어요');let a=G.r[i].far;const P=[];while(a>=0){P.push(G.N.V[a]);a=G.T.P[a]}return P.reverse()}
+  if(!G||!G.T)throw Error(G?'이 하천은 유로 선이 없어요. 「거리 재기」로 그은 선을 쓰세요':'먼저 「전국하천유역」에서 하천을 고르세요');let i=-1,m=0;G.n.forEach((x,k)=>{if(G.r[k]&&x.A>m){m=x.A;i=k}});if(i<0)throw Error('유로를 찾지 못했어요');let a=G.r[i].far;const P=[];while(a>=0){P.push(G.N.V[a]);a=G.T.P[a]}P.reverse();let c=G.r[i].s;while(c>0.01&&P.length>2){const d=Math.hypot(P[1][0]-P[0][0],P[1][1]-P[0][1]);if(d<=c){c-=d;P.shift()}else{const u=c/d;P[0]=[P[0][0]+(P[1][0]-P[0][0])*u,P[0][1]+(P[1][1]-P[0][1])*u];c=0}}return P}
 function mark(){const iv=+$('hyI').value,wl=+$('hyWl').value||0,wr0=+$('hyWr').value||0;if(!(iv>0))throw Error('간격을 0보다 크게 넣어 주세요');let P=base().filter((p,i,l)=>!i||Math.hypot(p[0]-l[i-1][0],p[1]-l[i-1][1])>1e-6);const D=[0];for(let i=1;i<P.length;i++)D.push(D[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const tot=D[D.length-1];
   const f0=Math.max(0,+$('hyF').value||0),f1=$('hyE').value===''?tot:Math.min(tot,+$('hyE').value);if(!(f1>f0))throw Error('구간을 다시 확인해 주세요 (전체 길이 '+Math.round(tot)+' m)');const len=f1-f0;if(len/iv>5000)throw Error('측점이 5,000개를 넘어요. 간격을 넓히거나 구간을 줄여 주세요');
   const at=s=>{s=Math.max(0,Math.min(tot,s));let a=0,b=D.length-1;while(b-a>1){const m=(a+b)>>1;D[m]<=s?a=m:b=m}const u=D[b]>D[a]?(s-D[a])/(D[b]-D[a]):0;return[P[a][0]+(P[b][0]-P[a][0])*u,P[a][1]+(P[b][1]-P[a][1])*u]};
