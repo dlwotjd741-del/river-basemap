@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-23-b24">
+<meta name="build" content="2026-12-23-b25">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -257,6 +257,7 @@ body.cmdErase #map{cursor:pointer!important}
 /* rvArrowSize: 카카오맵과 비슷한 화살표 크기·위치 */
 #rvView [id^="_al_"]{transform:scale(.62)!important;transform-origin:50% 53%!important}
 #rvView [id^="_at_"]>[id^="rtxt_"]{transform:scale(1.35)!important;transform-origin:50% 50%!important}
+.hyw{overflow:auto;max-height:300px;min-width:0}.hyt{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}.hyt th{font-weight:600;opacity:.75;font-size:11px;position:sticky;top:0}.hyt th,.hyt td{padding:4px 5px;text-align:right;border-bottom:1px solid rgba(128,128,128,.25);white-space:nowrap}.hyt th:first-child,.hyt td:first-child{text-align:left}.hyt tr[data-i]{cursor:pointer}.hyt tr[data-i]:hover{background:rgba(128,128,128,.14)}.hyt tr.on{background:rgba(34,211,238,.22)}.hyt .sum td{font-weight:700}.hyt small{opacity:.7}.hyn{width:70px!important;flex:none!important}
 </style>
 </head>
 <body>
@@ -338,6 +339,16 @@ body.cmdErase #map{cursor:pointer!important}
     <div class="flex" style="margin-top:8px"><button id="oload" style="flex:3">현재 화면 관측소 불러오기</button><button id="oclr">지우기</button></div>
     <div class="status" id="ost">강우·우량·수위관측소와 티센망이에요. 체크하고 불러오세요. 넓게 축소한 화면에서도 돼요.</div>
   </section>
+
+  <section>
+    <h2>하천 설계</h2>
+    <label class="row">하천<select id="hyR" style="flex:1;min-width:0"></select></label>
+    <div class="status" id="hyMsg">「전국하천유역」에서 하천을 고르면 여기서 계산해요.</div>
+    <div class="tg">유역 특성표</div><div class="tgrid"><div id="hyT" class="hyw"></div><div class="status" id="hyNote"></div><button id="hyC1">엑셀로 복사</button></div>
+    <div class="tg">티센 가중치</div><div class="tgrid"><label class="row">관측소<select id="hyS" style="flex:1;min-width:0"><option value="B">지역빈도해석 지점 (615곳)</option><option value="R">강우관측소 전체</option><option value="K">기상청</option><option value="M">환경부</option><option value="W">수자원공사</option></select></label><label class="row">지점<select id="hyP" style="flex:1;min-width:0"></select></label><div id="hyTT" class="hyw"></div><button id="hyC2">모든 지점 엑셀로 복사</button></div>
+    <div class="tg">측점 찍기 (No.)</div><div class="tgrid"><label class="row">기준 선<select id="hyL" style="flex:1;min-width:0"><option value="r">고른 하천의 유로</option><option value="d">거리 재기로 그은 선</option></select></label><label class="row">번호 방향<select id="hyD" style="flex:1;min-width:0"><option value="up">하류 → 상류</option><option value="down">상류 → 하류</option></select></label><label class="row">간격 (m)<input type="number" id="hyI" value="20" min="1" class="hyn"></label><label class="row">횡단 좌안·우안 (m)<span><input type="number" id="hyWl" value="50" min="0" class="hyn"> <input type="number" id="hyWr" value="50" min="0" class="hyn"></span></label><label class="row">구간, 하류 끝에서 (m)<span><input type="number" id="hyF" value="0" min="0" class="hyn"> <input type="number" id="hyE" placeholder="끝까지" class="hyn"></span></label><div class="flex"><button id="hyGo" style="flex:1">측점 찍기</button><button id="hyX">지우기</button></div><div class="flex"><button id="hyC3" style="flex:1">좌표 복사</button><button id="hyDx" style="flex:1">DXF 받기</button></div><div class="status" id="hySt">좌안·우안은 하류를 보고 왼쪽·오른쪽이에요. 거리 재기 선은 처음 찍은 쪽을 하류로 봐요.</div></div>
+  </section>
+
 
   <section>
     <h2 title="눌러서 펼치기·접기">유역 만들기</h2>
@@ -1020,8 +1031,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
 /* ---------- 레이아웃 B (다크 아이콘 레일) + 밀어서 접는 패널 ---------- */
 (()=>{const app=document.querySelector('.app'),side=document.querySelector('.side');if(!app||!side)return;
   const P=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
-  const IC={'폭풍해일고':P('<path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M12 3v7M9 7l3 3 3-3"/>'),'위치 찾기':P('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),'배경 영상':P('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 5 5 3-3 5 5"/>'),'지적도':P('<path d="M3 3h18v18H3zM3 12h18M12 3v18"/>'),'전국하천유역':P('<path d="M4 20c4-2 4-8 8-10s6-6 8-6"/><path d="M3 9c3 0 5 2 9 1"/>'),'소하천':P('<path d="M3 10c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/>'),'관측소':P('<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/>'),'유역 만들기':P('<path d="M12 3l8 6-3 11H7L4 9z"/>'),'연속주제도':P('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),'거리·반경 재기':P('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),'표기 추가':P('<path d="M4 20h16M6 16l10-10 2 2L8 18H6z"/>'),'출력':P('<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>'),_:P('<circle cx="12" cy="12" r="8"/>')};
-  const LB={'폭풍해일고':'해일고','위치 찾기':'위치','배경 영상':'영상','지적도':'지적','전국하천유역':'하천유역','소하천':'소하천','관측소':'관측소','유역 만들기':'유역생성','연속주제도':'주제도','거리·반경 재기':'측정','표기 추가':'표기','출력':'출력'};
+  const IC={'하천 설계':P('<path d="M4 20L20 4"/><path d="M5 13l6 6M9 9l6 6M13 5l6 6"/>'),'폭풍해일고':P('<path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M12 3v7M9 7l3 3 3-3"/>'),'위치 찾기':P('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),'배경 영상':P('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 5 5 3-3 5 5"/>'),'지적도':P('<path d="M3 3h18v18H3zM3 12h18M12 3v18"/>'),'전국하천유역':P('<path d="M4 20c4-2 4-8 8-10s6-6 8-6"/><path d="M3 9c3 0 5 2 9 1"/>'),'소하천':P('<path d="M3 10c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/>'),'관측소':P('<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/>'),'유역 만들기':P('<path d="M12 3l8 6-3 11H7L4 9z"/>'),'연속주제도':P('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),'거리·반경 재기':P('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),'표기 추가':P('<path d="M4 20h16M6 16l10-10 2 2L8 18H6z"/>'),'출력':P('<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>'),_:P('<circle cx="12" cy="12" r="8"/>')};
+  const LB={'하천 설계':'하천설계','폭풍해일고':'해일고','위치 찾기':'위치','배경 영상':'영상','지적도':'지적','전국하천유역':'하천유역','소하천':'소하천','관측소':'관측소','유역 만들기':'유역생성','연속주제도':'주제도','거리·반경 재기':'측정','표기 추가':'표기','출력':'출력'};
   const secs=[...side.querySelectorAll('section')].filter(x=>x.parentNode===side&&x.querySelector(':scope>h2'));
   const nameOf=x=>x.querySelector(':scope>h2').textContent.replace('ⓘ','').trim(),byName=n=>secs.find(x=>nameOf(x)===n);
   const desk=()=>matchMedia('(min-width:821px)').matches;
@@ -1031,7 +1042,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
   const ft=document.createElement('footer');ft.id='stbar';ft.innerHTML='<span id="stCrs"></span><span id="stXY">지도 위에 마우스를 올리면 좌표가 나와요</span><span id="stZ" style="margin-left:auto"></span>';app.after(ft);
   /* 아이콘 줄 */
   const rail=document.createElement('nav');rail.id='rail';rail.setAttribute('aria-label','도구');app.insertBefore(rail,side);
-  const GR=[['하천',['전국하천유역','소하천','관측소'],P('<path d="M4 20c4-2 4-8 8-10s6-6 8-6"/><path d="M3 9c3 0 5 2 9 1"/>')],['레이어',['배경 영상','지적도','연속주제도'],P('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>')]];
+  const GR=[['하천',['전국하천유역','소하천','관측소','하천 설계'],P('<path d="M4 20c4-2 4-8 8-10s6-6 8-6"/><path d="M3 9c3 0 5 2 9 1"/>')],['레이어',['배경 영상','지적도','연속주제도'],P('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>')]];
   const grpOf=n=>GR.find(g=>g[1].includes(n));const lastIn={};try{Object.assign(lastIn,JSON.parse(localStorage.getItem('rbLast')||'{}'))}catch(e){}
   const tabs=document.createElement('div');tabs.id='ptabs';side.insertBefore(tabs,side.firstChild);
   const gDone=new Set();
@@ -1600,6 +1611,112 @@ async function search(){const q=$('pqIn').value.trim();if(!q)return;$('pqRes').i
     const lat=+it.point.y,lng=+it.point.x;(window.animView||((a,b,c)=>{setView(a,b,c);render()}))(lat,lng,Math.max(M.z,17));query(lat,lng)}catch(e){$('pqRes').innerHTML='<div class="status">검색 실패: '+esc(e.message||e)+'</div>'}}
 $('pqGo').onclick=search;$('pqIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search()}});
 })();
+/* ---------- 하천 설계 (hyDesign): 유역 특성표·티센·측점 ---------- */
+(()=>{try{
+/* ---------- 하천 설계 계산 (hyCore): 좌표는 GRS80 중부원점 m ---------- */
+const hyKey=l=>String(l||'').replace(/-\d+$/,'').replace(/\(.*?\)/g,'').trim()||'기타';
+const hySeg=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let u=L?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L:0;u=u<0?0:u>1?1:u;const x=a[0]+u*dx,y=a[1]+u*dy;return[Math.hypot(p[0]-x,p[1]-y),u,x,y]};
+const hyIn=(rs,p)=>{let c=false;for(const r of rs)for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+/* 도면에서 그 하천의 유로 선 모으기 (유로연장 > 유로 > 물선 > 기타 > 중심선) */
+function hyLines(tiles,nm){const G={},seen=new Set(),rk=l=>/유로연장/.test(l)?0:/유로/.test(l)?1:/물선/.test(l)?2:/중심선/.test(l)?4:3;
+  for(const t of tiles)for(const f of t.f){if(f[0]!=='C')continue;const l=t.L[f[2]],k0=hyKey(f[1]),k=k0.replace(/^\.?유로연장-/,'');if(k!==nm)continue;const e=f[4],key=e[0]+','+e[1]+','+e.length;if(seen.has(key))continue;seen.add(key);let x=e[0],y=e[1];const p=[[x/1000,y/1000]];for(let i=2;i<e.length;i+=2){x+=e[i];y+=e[i+1];p.push([x/1000,y/1000])}if(p.length<2)continue;const r=rk(l+k0);(G[r]=G[r]||[]).push(p)}
+  return Object.keys(G).sort().map(r=>({src:['유로연장','유로','물선','유로선','중심선'][r],lines:G[r]}))}
+/* 선들을 이어 하나의 물길 망으로 */
+function hyNet(lines){const V=[],A=[],add=p=>{V.push(p);A.push([]);return V.length-1},lk=(a,b)=>{if(a===b)return;const d=Math.hypot(V[a][0]-V[b][0],V[a][1]-V[b][1]);A[a].push([b,d]);A[b].push([a,d])};
+  const LN=lines.map(l=>l.map(p=>({p,n:-1}))),bb=LN.map(l=>{let a=1e12,b=1e12,c=-1e12,d=-1e12;for(const q of l){a=Math.min(a,q.p[0]);b=Math.min(b,q.p[1]);c=Math.max(c,q.p[0]);d=Math.max(d,q.p[1])}return[a,b,c,d]}),J=[];
+  LN.forEach((l,i)=>[0,l.length-1].forEach(ei=>{const q=l[ei];let B=null;LN.forEach((m,j)=>{if(i===j)return;const b=bb[j];if(q.p[0]<b[0]-30||q.p[0]>b[2]+30||q.p[1]<b[1]-30||q.p[1]>b[3]+30)return;for(let s=1;s<m.length;s++){const h=hySeg(q.p,m[s-1].p,m[s].p);if(h[0]<30&&(!B||h[0]<B.d))B={d:h[0],j,a:m[s-1],b:m[s],u:h[1],x:h[2],y:h[3]}}});if(B)J.push([q,B])}));
+  const ins=new Map();for(const[q,B]of J){let t;if(B.u<=0.001)t=B.a;else if(B.u>=0.999)t=B.b;else{t={p:[B.x,B.y],n:-1};const k=ins.get(B.a)||[];k.push([B.u,t]);ins.set(B.a,k)}q.to=t}
+  LN.forEach((l,i)=>{const o=[];for(const q of l){o.push(q);const k=ins.get(q);if(k){k.sort((a,b)=>a[0]-b[0]);k.forEach(z=>o.push(z[1]))}}LN[i]=o});
+  for(const l of LN)for(const q of l)if(q.n<0)q.n=add(q.p);for(const l of LN)for(let s=1;s<l.length;s++)lk(l[s-1].n,l[s].n);for(const[q]of J)lk(q.n,q.to.n);
+  const comp=new Array(V.length).fill(-1);let bi=-1,bl=-1;for(let i=0;i<V.length;i++){if(comp[i]>=0)continue;const st=[i];comp[i]=i;let L=0;while(st.length){const a=st.pop();for(const[b,d]of A[a]){L+=d;if(comp[b]<0){comp[b]=i;st.push(b)}}}if(L>bl){bl=L;bi=i}}
+  return{V,A,ends:V.map((_,i)=>i).filter(i=>comp[i]===bi&&new Set(A[i].map(x=>x[0])).size===1)}}
+function hyTree(N,root){const n=N.V.length,D=new Float64Array(n).fill(Infinity),P=new Int32Array(n).fill(-1),H=[[0,root]];D[root]=0;const pop=()=>{const r=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){let m=i,a=2*i+1;if(a<H.length&&H[a][0]<H[m][0])m=a;if(a+1<H.length&&H[a+1][0]<H[m][0])m=a+1;if(m===i)break;const x=H[i];H[i]=H[m];H[m]=x;i=m}}return r},push=v=>{H.push(v);let i=H.length-1;while(i){const q=(i-1)>>1;if(H[q][0]<=H[i][0])break;const x=H[i];H[i]=H[q];H[q]=x;i=q}};
+  while(H.length){const[d,a]=pop();if(d>D[a])continue;for(const[b,w]of N.A[a])if(d+w<D[b]){D[b]=d+w;P[b]=a;push([d+w,b])}}return{D,P}}
+/* 유역 안에서 가장 긴 물길: 가장 먼 점에서 하구 쪽으로 내려오며 유역을 벗어나는 곳까지 */
+function hyLen(N,T,ins,rings){let f=-1,m=-1;for(let i=0;i<ins.length;i++)if(ins[i]&&isFinite(T.D[i])&&T.D[i]>m){m=T.D[i];f=i}if(f<0)return null;let a=f,low=f;while(T.P[a]>=0){a=T.P[a];if(ins[a])low=a}
+  let s=T.D[low];const q=T.P[low];if(q>=0){let A=N.V[low],B=N.V[q],u0=0,u1=1;for(let k=0;k<24;k++){const u=(u0+u1)/2;hyIn(rings,[A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u])?u0=u:u1=u}s-=u0*(T.D[low]-T.D[q])}
+  return{L:m-s,far:f,low,s}}
+/* 하구(하류 끝) 고르기: 지점 번호가 커질수록 하구에서 멀어지는 끝점 */
+function hyAnalyze(nests,N){const R=nests.map(n=>n.rings.map(r=>r.map(p=>[p[0]/1000,p[1]/1000]))),I=R.map(r=>{let a=1e12,b=1e12,c=-1e12,d=-1e12;for(const g of r)for(const p of g){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1])}return N.V.map(p=>p[0]>=a&&p[0]<=c&&p[1]>=b&&p[1]<=d&&hyIn(r,p))});
+  const lead=nests.map((n,i)=>i).filter(i=>nests[i].kind!=='전').sort((a,b)=>nests[b].A-nests[a].A);let best=null;const E=N.ends.length>40?N.ends.slice().sort((a,b)=>N.V[a][0]-N.V[b][0]).filter((_,i,l)=>i%Math.ceil(l.length/40)===0):N.ends;
+  for(const e of E){const T=hyTree(N,e),r=nests.map((_,i)=>hyLen(N,T,I[i],R[i]));let sc=0;const z=lead.map(i=>r[i]).filter(Boolean);for(let i=1;i<z.length;i++)sc+=z[i].s>z[i-1].s+1?1:z[i].s<z[i-1].s-1?-1:0;const l0=z[0]?z[0].L:0;const v=sc*1e9+l0-(z[0]?z[0].s:0)*2;if(!best||v>best.v)best={v,T,r,root:e,sc}}return best&&{...best,R}}
+/* 티센: 유역 다각형을 관측소별로 잘라 면적비 */
+const hyArea=p=>{let s=0;for(let i=0,j=p.length-1;i<p.length;j=i++)s+=p[j][0]*p[i][1]-p[i][0]*p[j][1];return s/2};
+function hyThi(rings,st){const v=rings.flat();if(!v.length||!st.length)return[];let cx=0,cy=0;for(const p of v){cx+=p[0];cy+=p[1]}cx/=v.length;cy/=v.length;let rm=0;for(const p of v)rm=Math.max(rm,Math.hypot(p[0]-cx,p[1]-cy));const ds=st.map(s=>({s,d:Math.hypot(s.x-cx,s.y-cy)})).sort((a,b)=>a.d-b.d),lim=2*rm+ds[0].d+1,C=ds.filter(o=>o.d<=lim),out=[];const A0=rings.reduce((a,r)=>a+Math.abs(hyArea(r)),0);
+  for(const{s}of C){const oth=C.filter(o=>o.s!==s).map(o=>({x:o.s.x,y:o.s.y,d:Math.hypot(o.s.x-s.x,o.s.y-s.y)})).sort((a,b)=>a.d-b.d);let A=0;const pcs=[];for(const r0 of rings){let g=r0;for(const o of oth){if(g.length<3)break;if(o.d<0.5)continue;const nx=o.x-s.x,ny=o.y-s.y,mx=(o.x+s.x)/2,my=(o.y+s.y)/2,q=[];for(let i=0;i<g.length;i++){const a=g[i],b=g[(i+1)%g.length],u=(a[0]-mx)*nx+(a[1]-my)*ny,w=(b[0]-mx)*nx+(b[1]-my)*ny;if(u<=0)q.push(a);if((u<0&&w>0)||(u>0&&w<0)){const k=u/(u-w);q.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k])}}g=q}if(g.length>2){A+=Math.abs(hyArea(g));pcs.push(g)}}if(A/A0>5e-5)out.push({s,A,w:A/A0,g:pcs})}
+  return out.sort((a,b)=>b.w-a.w)}
+
+/* 그 유역(번호) 안에 있는 유로 선만: 이름이 맞는 선 먼저, 없으면 이름 없는 하천 선 */
+function hyPick(tiles,nm,grp){let R=[],m=0;for(const n of grp)if(n.A>m){m=n.A;R=n.rings.map(r=>r.map(p=>[p[0]/1000,p[1]/1000]))}
+  let a=1e12,b=1e12,c=-1e12,d=-1e12;for(const r of R)for(const p of r){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1])}
+  const near=l=>{let k=0,t=0;const s=Math.max(1,l.length/12|0);for(let i=0;i<l.length;i+=s){t++;const p=l[i];if(p[0]>=a&&p[0]<=c&&p[1]>=b&&p[1]<=d&&hyIn(R,p))k++}return k/t>=0.5};
+  for(const q of hyLines(tiles,nm)){const L=q.lines.filter(near);if(L.length)return{src:q.src,lines:L}}
+  const G=[],seen=new Set();for(const t of tiles)for(const f of t.f){if(f[0]!=='C'||!/^(지방|국가|소)?하천$|^기타$/.test(hyKey(f[1])))continue;const e=f[4],key=e[0]+','+e[1]+','+e.length;if(seen.has(key))continue;seen.add(key);let x=e[0],y=e[1];const p=[[x/1000,y/1000]];for(let i=2;i<e.length;i+=2){x+=e[i];y+=e[i+1];p.push([x/1000,y/1000])}if(p.length>1&&near(p))G.push(p)}
+  return G.length?{src:'하천 선',lines:G}:null}
+
+/* ---------- 하천 설계 화면 (hyUI): 유역 특성표 · 티센 가중치 · 측점 ---------- */
+let G=null,sel=-1,thi=null,sta=null,cur='',busyK='',lastKey='-';const C=new Map(),sec=$('hyR').closest('section');
+const say=t=>{$('hyMsg').textContent=t},ll=p=>itm5186(p[0],p[1]),r2=(v,n)=>+v.toFixed(n),kd=x=>x.kind==='전'?'합류 전':x.kind==='후'?'합류 후':'',no=x=>x.code.slice(8)||'전체';
+const row=i=>{const x=G.n[i],q=G.r[i],A=r2(x.A,2),L=q?r2(q.L/1000,2):0;return{A,L,W:L?A/L:0,F:L?A/L/L:0}};
+const cp=(rows,msg)=>{const s=rows.map(r=>r.join('\t')).join('\n');(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast(msg),()=>window.prompt('Ctrl+C로 복사하세요',s))};
+async function load(r){const k=r[0]+'|'+r[1];if(C.has(k))return C.get(k);const ts=await Promise.all(r[6].split(',').map(bfTile)),nm=r[0];let ns=[];window.hyOne=true;try{ns=bfNest(ts,nm)}finally{window.hyOne=false}
+  if(!ns.length){const rs=[];for(const t of ts)for(const f of t.f){if(f[0]!=='B'||hyKey(f[1])!==nm)continue;let x=f[4][0],y=f[4][1];const p=[[x,y]];for(let i=2;i<f[4].length;i+=2){x+=f[4][i];y+=f[4][i+1];p.push([x,y])}const e=p[p.length-1];if(p.length>3&&(f[3]||Math.hypot(e[0]-p[0][0],e[1]-p[0][1])<20000))rs.push(p)}
+    if(rs.length){const u=bfUnion(rs),A=u.reduce((s,q)=>s+Math.abs(hyArea(q)),0)/1e12;if(A>0)ns=[{code:'',kind:'',rings:u,A}]}}
+  const g={},out=[];ns.forEach(x=>{const c=x.code.slice(0,7);(g[c]=g[c]||[]).push(x)});
+  for(const c in g){await new Promise(z=>setTimeout(z));const P=hyPick(ts,nm,g[c]);let a=null;if(P)a=hyAnalyze(g[c],P.N=hyNet(P.lines));out.push({nm,code:c,n:g[c],src:P&&a?P.src:'',N:P&&P.N,T:a&&a.T,r:a?a.r:g[c].map(()=>null),R:g[c].map(n=>n.rings.map(q=>q.map(p=>[p[0]/1000,p[1]/1000])))})}
+  C.set(k,out);return out}
+async function fill(){const L=[...bsnSel.values()],key=L.map(v=>v.r[0]+v.r[1]).join();if(key===lastKey||busyK===key)return;busyK=key;const s=$('hyR');
+  if(!L.length){lastKey=key;busyK='';s.innerHTML='';G=null;sel=-1;thi=null;draw();say('「전국하천유역」에서 하천을 고르면 여기서 계산해요.');render();return}
+  say('계산하는 중…');try{const all=[];for(const v of L)all.push(...await load(v.r));lastKey=key;fill.all=all;s.innerHTML=all.map((g,i)=>'<option value="'+i+'">'+esc(g.nm)+(g.code?' ('+g.code+')':'')+'</option>').join('');s.value=String(Math.max(0,all.length-1));pick()}catch(e){lastKey=key;say('계산 실패: '+(e.message||e))}busyK=''}
+function pick(){G=(fill.all||[])[+$('hyR').value]||null;sel=-1;thi=null;if(!G){draw();say('이 하천은 소유역 자료가 없어서 계산할 수 없어요.');render();return}
+  let m=0;G.n.forEach((x,i)=>{if(x.A>m&&x.kind!=='전'){m=x.A;sel=i}});if(sel<0)sel=0;
+  $('hyP').innerHTML=G.n.map((x,i)=>'<option value="'+i+'">'+esc(no(x)+' '+kd(x))+'</option>').join('');say(G.src?'유로연장은 도면의 '+G.src+(/유로/.test(G.src)?'':'')+'을 따라 잰 길이예요. 줄을 누르면 지도에 표시돼요.':'이 하천은 도면에 유로 선이 없어서 면적만 나와요.');$('hyNote').textContent=!G.src||/^유로/.test(G.src)?'':'이 도면에는 유로연장 선이 따로 없어요. '+G.src+'이 분수령까지 안 닿으면 실제 유로연장보다 짧으니 확인하고 쓰세요.';draw();doThi()}
+function draw(){const t=$('hyT');if(!G){t.innerHTML='';$('hyNote').textContent='';$('hyP').innerHTML='';$('hyTT').innerHTML='';return}
+  t.innerHTML='<table class="hyt"><tr><th>지점</th><th>면적<br>km²</th><th>유로<br>km</th><th>평균폭<br>km</th><th>형상<br>계수</th></tr>'+G.n.map((x,i)=>{const o=row(i);return'<tr data-i="'+i+'"'+(i===sel?' class="on"':'')+'><td>'+esc(no(x))+(x.kind?' <small>'+x.kind+'</small>':'')+'</td><td>'+o.A.toFixed(2)+'</td><td>'+(o.L?o.L.toFixed(2):'–')+'</td><td>'+(o.L?o.W.toFixed(2):'–')+'</td><td>'+(o.L?o.F.toFixed(3):'–')+'</td></tr>'}).join('')+'</table>'}
+const OG={K:'기상청',M:'환경부',W:'수자원공사',E:'기타'};
+function stn(){const k=$('hyS').value,seen=new Set();return rfs().filter(s=>k==='B'?s.f==='B':s.f==='R'&&(k==='R'||s.o===k)).map(s=>{const p=tm(s.la,s.lo,5186);return{n:s.n,o:s.o,la:s.la,lo:s.lo,x:p[0],y:p[1]}}).filter(s=>{const q=Math.round(s.x)+','+Math.round(s.y);return seen.has(q)?false:seen.add(q)})}
+const wr=l=>{const w=l.map(o=>r2(o.w,4)),d=1-w.reduce((a,b)=>a+b,0);if(w.length)w[0]=r2(w[0]+d,4);return w};
+function doThi(){thi=null;if(!G||sel<0){$('hyTT').innerHTML='';render();return}$('hyP').value=String(sel);thi=hyThi(G.R[sel],stn());const w=wr(thi),A=row(sel).A;
+  $('hyTT').innerHTML='<table class="hyt"><tr><th>관측소</th><th>면적 km²</th><th>가중치</th></tr>'+thi.map((o,i)=>'<tr><td>'+esc(o.s.n)+' <small>'+(OG[o.s.o]||'')+'</small></td><td>'+(o.w*A).toFixed(2)+'</td><td>'+w[i].toFixed(4)+'</td></tr>').join('')+'<tr class="sum"><td>합계</td><td>'+A.toFixed(2)+'</td><td>'+w.reduce((a,b)=>a+b,0).toFixed(4)+'</td></tr></table>';thi.g=thi.map(o=>o.g.map(q=>q.map(ll)));render()}
+$('hyT').onclick=e=>{const t=e.target.closest('tr[data-i]');if(t){sel=+t.dataset.i;draw();doThi()}};
+$('hyR').onchange=pick;$('hyS').onchange=doThi;$('hyP').onchange=()=>{sel=+$('hyP').value;draw();doThi()};
+$('hyC1').onclick=()=>{if(!G)return toast('먼저 하천을 고르세요');cp([['하천','지점','구분','유역면적 A(km²)','유로연장 L(km)','평균폭 A/L(km)','형상계수 A/L²']].concat(G.n.map((x,i)=>{const o=row(i);return[G.nm,no(x),kd(x),o.A.toFixed(2),o.L?o.L.toFixed(2):'',o.L?o.W.toFixed(2):'',o.L?o.F.toFixed(3):'']})),'특성표를 복사했어요 · 엑셀에 붙여 넣으세요')};
+$('hyC2').onclick=()=>{if(!G)return toast('먼저 하천을 고르세요');const st=stn(),T=G.R.map(r=>hyThi(r,st)),nm=[],tot=new Map();T.forEach(l=>l.forEach(o=>tot.set(o.s,(tot.get(o.s)||0)+o.w)));for(const[s]of[...tot].sort((a,b)=>b[1]-a[1]))nm.push(s);
+  cp([['지점','구분','유역면적(km²)',...nm.map(s=>s.n),'합계']].concat(G.n.map((x,i)=>{const w=wr(T[i]),m=new Map(T[i].map((o,j)=>[o.s,w[j]]));return[no(x),kd(x),row(i).A.toFixed(2),...nm.map(s=>m.has(s)?m.get(s).toFixed(4):''),'1.0000']})),'모든 지점의 가중치를 복사했어요 · 엑셀에 붙여 넣으세요')};
+/* 측점: 물길을 하류에서 상류로 따라가며 간격마다 */
+function base(){if($('hyL').value==='d'){const d=items.filter(i=>i.t==='dist'&&i.pts.length>1).pop();if(!d)throw Error('먼저 「거리 재기」로 하천 중심을 따라 선을 그어 주세요');return d.pts.map(p=>tm(p[0],p[1],5186))}
+  if(!G||!G.T)throw Error(G?'이 하천은 유로 선이 없어요. 「거리 재기」로 그은 선을 쓰세요':'먼저 「전국하천유역」에서 하천을 고르세요');let i=-1,m=0;G.n.forEach((x,k)=>{if(G.r[k]&&x.A>m){m=x.A;i=k}});if(i<0)throw Error('유로를 찾지 못했어요');let a=G.r[i].far;const P=[];while(a>=0){P.push(G.N.V[a]);a=G.T.P[a]}return P.reverse()}
+function mark(){const iv=+$('hyI').value,wl=+$('hyWl').value||0,wr0=+$('hyWr').value||0;if(!(iv>0))throw Error('간격을 0보다 크게 넣어 주세요');let P=base().filter((p,i,l)=>!i||Math.hypot(p[0]-l[i-1][0],p[1]-l[i-1][1])>1e-6);const D=[0];for(let i=1;i<P.length;i++)D.push(D[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const tot=D[D.length-1];
+  const f0=Math.max(0,+$('hyF').value||0),f1=$('hyE').value===''?tot:Math.min(tot,+$('hyE').value);if(!(f1>f0))throw Error('구간을 다시 확인해 주세요 (전체 길이 '+Math.round(tot)+' m)');const len=f1-f0;if(len/iv>5000)throw Error('측점이 5,000개를 넘어요. 간격을 넓히거나 구간을 줄여 주세요');
+  const at=s=>{s=Math.max(0,Math.min(tot,s));let a=0,b=D.length-1;while(b-a>1){const m=(a+b)>>1;D[m]<=s?a=m:b=m}const u=D[b]>D[a]?(s-D[a])/(D[b]-D[a]):0;return[P[a][0]+(P[b][0]-P[a][0])*u,P[a][1]+(P[b][1]-P[a][1])*u]};
+  const up=$('hyD').value!=='down',h=Math.max(5,iv/2),L=[],n=Math.floor(len/iv+1e-6);const push=(d,name)=>{const s=up?f0+d:f1-d,c=at(s),a=at(s-h),b=at(s+h);let x=b[0]-a[0],y=b[1]-a[1];const q=Math.hypot(x,y)||1;x/=q;y/=q;L.push({n:name,d,c,l:[c[0]+y*wl,c[1]-x*wl],r:[c[0]-y*wr0,c[1]+x*wr0]})};
+  for(let k=0;k<=n;k++)push(k*iv,'No.'+k);const rest=len-n*iv;if(rest>0.05)push(len,'No.'+n+'+'+rest.toFixed(1));
+  const line=[at(f0)];for(let i=0;i<P.length;i++)if(D[i]>f0&&D[i]<f1)line.push(P[i]);line.push(at(f1));for(const o of L){o.C=ll(o.c);o.Lq=ll(o.l);o.Rq=ll(o.r)}
+  sta={L,line,q:line.map(ll),iv,w:wl+wr0>0,len,nm:$('hyL').value==='d'?'측점':G.nm+'_측점'}}
+$('hyGo').onclick=()=>{try{mark();$('hySt').textContent='측점 '+sta.L.length+'개 · 길이 '+(sta.len/1000).toFixed(3)+' km · DXF 저장에도 들어가요.';render()}catch(e){$('hySt').textContent=e.message}};
+$('hyX').onclick=()=>{sta=null;$('hySt').textContent='측점을 지웠어요.';render()};
+const need=()=>{if(sta)return true;$('hyGo').click();return!!sta},code=()=>crsFor(sta.L[0].C[1]);
+$('hyC3').onclick=()=>{if(!need())return;const c=code(),f=q=>{const p=tm(q[0],q[1],c);return[p[1].toFixed(3),p[0].toFixed(3)]};cp([['측점','누가거리(m)','중심 X(N)','중심 Y(E)','좌안 X(N)','좌안 Y(E)','우안 X(N)','우안 Y(E)']].concat(sta.L.map(o=>[o.n,o.d.toFixed(1),...f(o.C),...f(o.Lq),...f(o.Rq)])),'측점 좌표를 복사했어요 ('+CRSN(c)+')')};
+$('hyDx').onclick=()=>{if(!need())return;const c=code(),p=q=>tm(q[0],q[1],c),o=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LAYER','70','3'];for(const[n,k]of[['STA_LINE',1],['STA_SECTION',3],['STA_TEXT',2]])o.push('0','LAYER','2',n,'70','0','62',String(k),'6','CONTINUOUS');o.push('0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES','0','POLYLINE','8','STA_LINE','66','1','10','0','20','0','30','0','70','0');
+  for(const q of sta.q){const v=p(q);o.push('0','VERTEX','8','STA_LINE','10',v[0].toFixed(4),'20',v[1].toFixed(4),'30','0')}o.push('0','SEQEND','8','STA_LINE');const h=Math.max(1,Math.min(20,sta.iv/8));
+  for(const s of sta.L){const a=p(s.Lq),b=p(s.Rq),m=p(s.C);if(sta.w)o.push('0','LINE','8','STA_SECTION','10',a[0].toFixed(4),'20',a[1].toFixed(4),'30','0','11',b[0].toFixed(4),'21',b[1].toFixed(4),'31','0');else o.push('0','POINT','8','STA_SECTION','10',m[0].toFixed(4),'20',m[1].toFixed(4),'30','0');o.push('0','TEXT','8','STA_TEXT','10',b[0].toFixed(4),'20',b[1].toFixed(4),'30','0','40',h.toFixed(3),'1',s.n)}
+  o.push('0','ENDSEC','0','EOF');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([o.join('\r\n')+'\r\n'],{type:'application/dxf'}));a.download=sta.nm+'_'+sta.iv+'m.dxf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);toast('DXF를 받았어요 ('+CRSN(c)+')')};
+ACI.STA_LINE=1;ACI.STA_SECTION=3;ACI.STA_TEXT=2;(window.dxfExtra=window.dxfExtra||[]).push(({pl,tx,P,sc,r,mS})=>{if(!sta)return;const a=sc(r.x,r.y),b=sc(r.x+r.w,r.y+r.h),x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]),IN=q=>q[0]>=x0&&q[0]<=x1&&q[1]>=y0&&q[1]<=y1;let g=[];const fl=()=>{if(g.length>1)pl('STA_LINE',g,false);g=[]};for(const q of sta.q){const v=P(q[0],q[1]);IN(v)?g.push(v):fl()}fl();
+  const h=Math.max(0.3,Math.min((+S.tfs||12)*mS,sta.iv/5));for(const s of sta.L){const m=P(s.C[0],s.C[1]);if(!IN(m))continue;const u=P(s.Lq[0],s.Lq[1]),v=P(s.Rq[0],s.Rq[1]);if(sta.w)pl('STA_SECTION',[u,v],false);tx('STA_TEXT',v,h,s.n,0)}});
+const pth=(l,z)=>l.map((p,i)=>{const q=pt(p[0],p[1]);return(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}).join('')+(z?'Z':'');
+const shown=()=>sec.offsetParent&&!sec.classList.contains('fold');
+function hySvg(){let h='';if(G&&sel>=0&&shown()){const c=G.L||(G.L={});const rg=c['r'+sel]||(c['r'+sel]=G.R[sel].map(r=>r.map(ll)));if(thi&&thi.g&&!$('hyTT').parentNode.previousElementSibling.classList.contains('fold')){thi.g.forEach((gs,i)=>gs.forEach(g=>h+='<path d="'+pth(g,1)+'" fill="hsl('+(i*137+200)%360+' 80% 60% / .22)" stroke="#fff" stroke-width="1"/>'));thi.forEach(o=>{const q=pt(o.s.la,o.s.lo);h+='<circle cx="'+q[0]+'" cy="'+q[1]+'" r="4.5" fill="#facc15" stroke="#111" stroke-width="1.5"/><text x="'+(q[0]+8)+'" y="'+(q[1]+4)+'" font-size="12" font-weight="700" fill="#fff" stroke="#111" stroke-width="3" paint-order="stroke">'+esc(o.s.n)+' '+(o.w*100).toFixed(1)+'%</text>'})}
+    for(const r of rg)h+='<path d="'+pth(r,1)+'" fill="none" stroke="#22d3ee" stroke-width="3"/>';
+    const q=G.r[sel];if(q){let l=c['l'+sel];if(!l){l=[];let a=q.far;while(a>=0){l.push(G.N.V[a]);if(a===q.low)break;a=G.T.P[a]}const b=G.T.P[q.low];if(b>=0){const A=G.N.V[q.low],B=G.N.V[b],d=G.T.D[q.low]-G.T.D[b],u=d?(G.T.D[q.low]-q.s)/d:0;l.push([A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u])}l=c['l'+sel]=l.map(ll)}h+='<path d="'+pth(l)+'" fill="none" stroke="#fff" stroke-width="5" opacity=".7"/><path d="'+pth(l)+'" fill="none" stroke="#ef4444" stroke-width="3"/>'}}
+  if(sta){h+='<path d="'+pth(sta.q)+'" fill="none" stroke="#ef4444" stroke-width="2"/>';const a=pt(...sta.L[0].C),b=pt(...sta.L[Math.min(1,sta.L.length-1)].C),px=Math.hypot(a[0]-b[0],a[1]-b[1])||1,ev=Math.max(1,Math.ceil(46/px)),st=[1,2,5,10,20,50,100,200,500].find(v=>v>=ev)||1000,ln=px>5?1:st,W=innerWidth+200,H=innerHeight+200;
+    sta.L.forEach((s,i)=>{const e=i===sta.L.length-1;if(i%ln&&!e)return;const m=pt(...s.C);if(m[0]<-200||m[1]<-200||m[0]>W||m[1]>H)return;const u=pt(...s.Lq),v=pt(...s.Rq);h+=sta.w?'<path d="M'+u[0].toFixed(1)+' '+u[1].toFixed(1)+'L'+v[0].toFixed(1)+' '+v[1].toFixed(1)+'" stroke="#4ade80" stroke-width="1.5"/>':'<circle cx="'+m[0]+'" cy="'+m[1]+'" r="3" fill="#4ade80"/>';if(i%st===0||e&&(i%st)*px>46)h+='<text x="'+(v[0]+4)+'" y="'+(v[1]+4)+'" font-size="11" font-weight="700" fill="#fde047" stroke="#111" stroke-width="3" paint-order="stroke">'+s.n+'</text>'})}
+  return h}
+const _rs=rvSvg;rvSvg=function(){return _rs()+hySvg()};
+let vis=false;setInterval(()=>{const v=!!shown();if(v)fill();if(v!==vis){vis=v;if(G)render()}},500);sec.addEventListener('click',e=>{if(e.target.closest('.tg'))setTimeout(render)});setTimeout(()=>sec.querySelector('.tg').classList.remove('fold'),50);
+try{const op=()=>{window.rbAct&&window.rbAct('하천 설계')};CMDS.push(['측점·하천 설계',['NO','STA'],op])}catch(e){}
+window.hyGet=()=>({G,sel,thi,sta,row});
+
+}catch(e){console.warn('hyDesign',e)}})();
 /* ---------- 출력 칸 정리 (outTidy) ---------- */
 setTimeout(()=>{try{const crsS=$('crs'),sec=crsS&&crsS.closest('section');if(!sec)return;
   const top=id=>{let e=$(id);while(e&&e.parentNode&&e.parentNode!==sec&&!e.parentNode.classList.contains('grp'))e=e.parentNode;return e};
@@ -2001,7 +2118,7 @@ function bfNest(tiles,nm){const P=[],T=[],seen=new Set(),rcs=new Set();for(const
   for(const rc in byRc){const L=byRc[rc],sA=(()=>{const v3=L.filter(o=>o.s.length===3&&+o.s>0);return v3.length>0&&v3.filter(o=>+o.s%10===0).length>=v3.length*0.5})()||/* nestSeq */mem.some(m=>m.rc===rc&&m.tr===0&&m.i>0);
     for(const o of L){const v=+o.s,a3=sA&&o.s.length===3,i=a3?Math.floor(v/10):v,tr=a3?v%10:0,p=P[o.ix];let cx=0,cy=0;for(const c of p){cx+=c[0];cy+=c[1]}mem.push({k:o.ix,code:rc+'_'+(a3?String(i).padStart(2,'0')+tr:o.s.padStart(3,'0')),/* nestNum */rc,i,tr,q:[cx/p.length,cy/p.length],h:null,pr:2})}}/* nestFix */
   const sa=r=>{let s=0;for(let i=0;i<r.length-1;i++)s+=r[i][0]*r[i+1][1]-r[i+1][0]*r[i][1];return s/2};
-  const out=[];const mk=(ms,own,kind)=>{if(ms.length<2)return;const Asum=ms.reduce((s,m)=>s+Math.abs(sa(P[m.k])),0);let rings=bfUnion(ms.map(m=>P[m.k])).filter(r=>Math.abs(sa(r))>Asum*0.01);if(!rings.length)rings=ms.map(m=>P[m.k]);out.push({code:own.code,kind,rings,A:Asum/1e12,q:own.q,h:own.h,n:ms.length})};
+  const out=[];const mk=(ms,own,kind)=>{if(ms.length<(window.hyOne?1:2))return;const Asum=ms.reduce((s,m)=>s+Math.abs(sa(P[m.k])),0);let rings=bfUnion(ms.map(m=>P[m.k])).filter(r=>Math.abs(sa(r))>Asum*0.01);if(!rings.length)rings=ms.map(m=>P[m.k]);out.push({code:own.code,kind,rings,A:Asum/1e12,q:own.q,h:own.h,n:ms.length})};
   for(const rc of [...new Set(mem.map(m=>m.rc))]){const M=mem.filter(m=>m.rc===rc);{const M0=M.filter(m=>m.tr===0).sort((a,b)=>a.i-b.i);if(M.length>=2&&M0.length){const base=P[M0[0].k],ab=Math.abs(sa(base)),oth=M.filter(m=>m!==M0[0]),cen=p=>{let x=0,y=0;for(const c of p){x+=c[0];y+=c[1]}return[x/p.length,y/p.length]},ins=oth.filter(m=>pip(base,cen(P[m.k]))).length,tot=oth.reduce((v,m)=>v+Math.abs(sa(P[m.k])),0);
       const ar=M0.map(m=>Math.abs(sa(P[m.k]))),mono=M0.length>=2&&ar.every((a,i)=>!i||a<ar[i-1]*1.02);if(ins>=oth.length*0.8&&(tot>ab*1.5||mono)){/* nestMono */for(const m of M){const hasT=M.some(x=>x.i===m.i&&x.tr>0);out.push({code:m.code,kind:m.tr>0?'후':hasT?'전':'',rings:[P[m.k]],A:Math.abs(sa(P[m.k]))/1e12,q:m.q,h:m.h,n:1})}continue}}}/* nestCum */const mains=[...new Set(M.map(m=>m.i))].sort((a,b)=>a-b);
     for(const i of mains){const own0=M.find(m=>m.i===i&&m.tr===0),own=own0||M.find(m=>m.i===i),all=M.filter(m=>m.i>=i),trib=M.filter(m=>m.i===i&&m.tr>0);
