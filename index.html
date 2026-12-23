@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-23-b33">
+<meta name="build" content="2026-12-23-b34">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -257,7 +257,7 @@ body.cmdErase #map{cursor:pointer!important}
 /* rvArrowSize: 카카오맵과 비슷한 화살표 크기·위치 */
 #rvView [id^="_al_"]{transform:scale(.62)!important;transform-origin:50% 53%!important}
 #rvView [id^="_at_"]>[id^="rtxt_"]{transform:scale(1.35)!important;transform-origin:50% 50%!important}
-.hyw{overflow:auto;max-height:300px;min-width:0}.hyt{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}.hyt th{font-weight:600;opacity:.75;font-size:11px;position:sticky;top:0}.hyt th,.hyt td{padding:4px 5px;text-align:right;border-bottom:1px solid rgba(128,128,128,.25);white-space:nowrap}.hyt th:first-child,.hyt td:first-child{text-align:left}.hyt tr[data-i]{cursor:pointer}.hyt tr[data-i]:hover{background:rgba(128,128,128,.14)}.hyt tr.on{background:rgba(34,211,238,.22)}.hyt .sum td{font-weight:700}.hyt small{opacity:.7}#hyM2:empty,#hyM3:empty,#hyNote:empty{display:none!important}.hyn{width:64px!important;flex:none!important}
+.hyw{overflow:auto;max-height:300px;min-width:0}.hyt{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}.hyt th{font-weight:600;opacity:.75;font-size:11px;position:sticky;top:0}.hyt th,.hyt td{padding:4px 5px;text-align:right;border-bottom:1px solid rgba(128,128,128,.25);white-space:nowrap}.hyt th:first-child,.hyt td:first-child{text-align:left}.hyt tr[data-i]{cursor:pointer}.hyt tr[data-i]:hover{background:rgba(128,128,128,.14)}.hyt tr.on{background:rgba(34,211,238,.22)}.hyt .sum td{font-weight:700}.hyt small{opacity:.7}#tkM:empty,#hyM2:empty,#hyM3:empty,#hyNote:empty{display:none!important}.hyn{width:64px!important;flex:none!important}
 </style>
 </head>
 <body>
@@ -353,6 +353,17 @@ body.cmdErase #map{cursor:pointer!important}
     <div class="status" id="hyM2"></div>
     <div class="tgrid"><label class="row">관측소<select id="hyS" style="flex:1;min-width:0"><option value="R">지역빈도해석 전체 (615곳)</option><option value="B">기상청 (80곳)</option><option value="M">환경부 (396곳)</option><option value="W">수자원공사 (143곳)</option></select></label><label class="row">지점<select id="hyP" style="flex:1;min-width:0"></select></label><div id="hyTT" class="hyw"></div><button id="hyC2">모든 지점 엑셀로 복사</button></div>
     </section>
+
+  <section>
+    <h2>탱크 매개변수</h2>
+    <label class="row">하천<select id="hyR4" style="flex:1;min-width:0"></select></label>
+    <label class="row">지점<select id="tkP" style="flex:1;min-width:0"></select></label>
+    <button id="tkC" style="width:100%">화면 가운데 위치로 찾기</button>
+    <div class="status" id="tkM"></div><div id="tkO" class="hyw" style="max-height:none"></div>
+    <div class="flex"><button id="tkX" style="flex:1">엑셀로 복사</button><button id="tkD" style="flex:1">CSV 받기</button></div><button id="tkA" style="width:100%">24개 유역 전체 표 복사</button>
+    <div class="status">수자원장기종합계획(2011~2020) 연구보고서 표 Ⅲ-4-27, 28의 값이에요. 토양수분 저류구조 4단 탱크모형용이고, 장기유출 계산에 써요. 토양수분 변수 S1·S2·K1·K2는 보고서에 숫자가 없어요.</div>
+  </section>
+
 
   <section>
     <h2>측점 찍기</h2>
@@ -1070,8 +1081,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setMode('')});
 /* ---------- 레이아웃 B (다크 아이콘 레일) + 밀어서 접는 패널 ---------- */
 (()=>{const app=document.querySelector('.app'),side=document.querySelector('.side');if(!app||!side)return;
   const P=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
-  const IC={'여유고·둑마루폭':P('<path d="M2 19L9 7h6l7 12z"/><path d="M9 3.500h6"/>'),'매닝 계산':P('<path d="M2 6l5 12h10l5-12"/><path d="M4.500 11h15"/>'),'기점수위':P('<path d="M12 3v10M8 9.500l4 4 4-4"/><path d="M3 18c2 0 2-1.500 4.500-1.500S10 18 12 18s2-1.500 4.500-1.500S19 18 21 18"/>'),'유역 특성표':P('<path d="M4 5h16v14H4z"/><path d="M4 10h16M4 14.5h16M10 5v14"/>'),'티센 가중치':P('<path d="M12 12L4 7M12 12l8-4M12 12v9"/><path d="M4 4h16v17H4z"/>'),'측점 찍기':P('<path d="M3 18L21 6"/><path d="M5 12l4 7M10 9l4 7M15 5.500l4 7"/>'),'폭풍해일고':P('<path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M12 3v7M9 7l3 3 3-3"/>'),'위치 찾기':P('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),'배경 영상':P('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 5 5 3-3 5 5"/>'),'지적도':P('<path d="M3 3h18v18H3zM3 12h18M12 3v18"/>'),'전국하천유역':P('<path d="M4 20c4-2 4-8 8-10s6-6 8-6"/><path d="M3 9c3 0 5 2 9 1"/>'),'소하천':P('<path d="M3 10c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/>'),'관측소':P('<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/>'),'유역 만들기':P('<path d="M12 3l8 6-3 11H7L4 9z"/>'),'연속주제도':P('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),'거리·반경 재기':P('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),'표기 추가':P('<path d="M4 20h16M6 16l10-10 2 2L8 18H6z"/>'),'출력':P('<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>'),_:P('<circle cx="12" cy="12" r="8"/>')};
-  const LB={'유역 특성표':'유역특성','티센 가중치':'티센','측점 찍기':'측점','여유고·둑마루폭':'여유고','매닝 계산':'매닝','기점수위':'기점수위','폭풍해일고':'해일고','위치 찾기':'위치','배경 영상':'영상','지적도':'지적','전국하천유역':'하천유역','소하천':'소하천','관측소':'관측소','유역 만들기':'유역생성','연속주제도':'주제도','거리·반경 재기':'측정','표기 추가':'표기','출력':'출력'};
+  const IC={'탱크 매개변수':P('<path d="M5 3v5h11V3M5 10v4h11v-4M5 16v4h11v-4"/><path d="M16 7h4M16 13h4M16 19h4"/>'),'여유고·둑마루폭':P('<path d="M2 19L9 7h6l7 12z"/><path d="M9 3.500h6"/>'),'매닝 계산':P('<path d="M2 6l5 12h10l5-12"/><path d="M4.500 11h15"/>'),'기점수위':P('<path d="M12 3v10M8 9.500l4 4 4-4"/><path d="M3 18c2 0 2-1.500 4.500-1.500S10 18 12 18s2-1.500 4.500-1.500S19 18 21 18"/>'),'유역 특성표':P('<path d="M4 5h16v14H4z"/><path d="M4 10h16M4 14.5h16M10 5v14"/>'),'티센 가중치':P('<path d="M12 12L4 7M12 12l8-4M12 12v9"/><path d="M4 4h16v17H4z"/>'),'측점 찍기':P('<path d="M3 18L21 6"/><path d="M5 12l4 7M10 9l4 7M15 5.500l4 7"/>'),'폭풍해일고':P('<path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M12 3v7M9 7l3 3 3-3"/>'),'위치 찾기':P('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),'배경 영상':P('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 5 5 3-3 5 5"/>'),'지적도':P('<path d="M3 3h18v18H3zM3 12h18M12 3v18"/>'),'전국하천유역':P('<path d="M4 20c4-2 4-8 8-10s6-6 8-6"/><path d="M3 9c3 0 5 2 9 1"/>'),'소하천':P('<path d="M3 10c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/>'),'관측소':P('<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/>'),'유역 만들기':P('<path d="M12 3l8 6-3 11H7L4 9z"/>'),'연속주제도':P('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),'거리·반경 재기':P('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),'표기 추가':P('<path d="M4 20h16M6 16l10-10 2 2L8 18H6z"/>'),'출력':P('<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>'),_:P('<circle cx="12" cy="12" r="8"/>')};
+  const LB={'유역 특성표':'유역특성','티센 가중치':'티센','측점 찍기':'측점','탱크 매개변수':'탱크','여유고·둑마루폭':'여유고','매닝 계산':'매닝','기점수위':'기점수위','폭풍해일고':'해일고','위치 찾기':'위치','배경 영상':'영상','지적도':'지적','전국하천유역':'하천유역','소하천':'소하천','관측소':'관측소','유역 만들기':'유역생성','연속주제도':'주제도','거리·반경 재기':'측정','표기 추가':'표기','출력':'출력'};
   const secs=[...side.querySelectorAll('section')].filter(x=>x.parentNode===side&&x.querySelector(':scope>h2'));
   const nameOf=x=>x.querySelector(':scope>h2').textContent.replace('ⓘ','').trim(),byName=n=>secs.find(x=>nameOf(x)===n);
   const desk=()=>matchMedia('(min-width:821px)').matches;
@@ -1694,7 +1705,7 @@ function hyPick(tiles,nm,grp){let R=[],m=0;for(const n of grp)if(n.A>m){m=n.A;R=
   return G.length?{src:'하천 선',lines:G}:null}
 
 /* ---------- 하천 설계 화면 (hyUI): 유역 특성표 · 티센 가중치 · 측점 ---------- */
-let G=null,sel=-1,thi=null,sta=null,cur='',busyK=null,lastKey='-';const C=new Map(),SC=['hyR','hyR2','hyR3'].map(i=>$(i).closest('section')),RS=[$('hyR'),$('hyR2'),$('hyR3')],vi=x=>x.offsetParent&&!x.classList.contains('fold');
+let G=null,sel=-1,thi=null,sta=null,cur='',busyK=null,lastKey='-';const C=new Map(),SC=['hyR','hyR2','hyR3','hyR4'].map(i=>$(i).closest('section')),RS=[$('hyR'),$('hyR2'),$('hyR3'),$('hyR4')],vi=x=>x.offsetParent&&!x.classList.contains('fold');
 const say=t=>{$('hyMsg').textContent=t;const u=G&&!/계산/.test(t)?'':t;$('hyM2').textContent=u;$('hyM3').textContent=u},ll=p=>itm5186(p[0],p[1]),r2=(v,n)=>+v.toFixed(n),kd=x=>x.kind==='전'?'합류 전':x.kind==='후'?'합류 후':'',no=x=>x.code.slice(8)||'전체';
 const row=i=>{const x=G.n[i],q=G.r[i],A=r2(x.A,2),L=q?r2(q.L/1000,2):0;return{A,L,W:L?A/L:0,F:L?A/L/L:0}};
 const cp=(rows,msg)=>{const s=rows.map(r=>r.join('\t')).join('\n');(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast(msg),()=>window.prompt('Ctrl+C로 복사하세요',s))};
@@ -1744,7 +1755,7 @@ ACI.STA_LINE=1;ACI.STA_SECTION=3;ACI.STA_TEXT=2;(window.dxfExtra=window.dxfExtra
   const h=Math.max(0.3,Math.min((+S.tfs||12)*mS,sta.iv/5));for(const s of sta.L){const m=P(s.C[0],s.C[1]);if(!IN(m))continue;const u=P(s.Lq[0],s.Lq[1]),v=P(s.Rq[0],s.Rq[1]);if(sta.w)pl('STA_SECTION',[u,v],false);tx('STA_TEXT',v,h,s.n,0)}});
 const pth=(l,z)=>l.map((p,i)=>{const q=pt(p[0],p[1]);return(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)}).join('')+(z?'Z':'');
 const shown=()=>SC.findIndex(vi)+1;
-function hySvg(){let h='';const wh=shown();if(G&&sel>=0&&(wh===1||wh===2)){const c=G.L||(G.L={});const rg=c['r'+sel]||(c['r'+sel]=G.R[sel].map(r=>r.map(ll)));if(thi&&thi.g&&wh===2){thi.g.forEach((gs,i)=>gs.forEach(g=>h+='<path d="'+pth(g,1)+'" fill="hsl('+(i*137+200)%360+' 80% 60% / .22)" stroke="#fff" stroke-width="1"/>'));thi.forEach(o=>{const q=pt(o.s.la,o.s.lo);h+='<circle cx="'+q[0]+'" cy="'+q[1]+'" r="4.5" fill="#facc15" stroke="#111" stroke-width="1.5"/><text x="'+(q[0]+8)+'" y="'+(q[1]+4)+'" font-size="12" font-weight="700" fill="#fff" stroke="#111" stroke-width="3" paint-order="stroke">'+esc(o.s.n)+' '+(o.w<0.001?'0.1% 미만':(o.w*100).toFixed(1)+'%')+'</text>'})}
+function hySvg(){let h='';const wh=shown();if(G&&sel>=0&&(wh===1||wh===2||wh===4)){const c=G.L||(G.L={});const rg=c['r'+sel]||(c['r'+sel]=G.R[sel].map(r=>r.map(ll)));if(thi&&thi.g&&wh===2){thi.g.forEach((gs,i)=>gs.forEach(g=>h+='<path d="'+pth(g,1)+'" fill="hsl('+(i*137+200)%360+' 80% 60% / .22)" stroke="#fff" stroke-width="1"/>'));thi.forEach(o=>{const q=pt(o.s.la,o.s.lo);h+='<circle cx="'+q[0]+'" cy="'+q[1]+'" r="4.5" fill="#facc15" stroke="#111" stroke-width="1.5"/><text x="'+(q[0]+8)+'" y="'+(q[1]+4)+'" font-size="12" font-weight="700" fill="#fff" stroke="#111" stroke-width="3" paint-order="stroke">'+esc(o.s.n)+' '+(o.w<0.001?'0.1% 미만':(o.w*100).toFixed(1)+'%')+'</text>'})}
     for(const r of rg)h+='<path d="'+pth(r,1)+'" fill="none" stroke="#22d3ee" stroke-width="3"/>';
     const q=G.r[sel];if(q&&wh===1){let l=c['l'+sel];if(!l){l=[];let a=q.far;while(a>=0){l.push(G.N.V[a]);if(a===q.low)break;a=G.T.P[a]}const b=G.T.P[q.low];if(b>=0){const A=G.N.V[q.low],B=G.N.V[b],d=G.T.D[q.low]-G.T.D[b],u=d?(G.T.D[q.low]-q.s)/d:0;l.push([A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u])}l=c['l'+sel]=l.map(ll)}h+='<path d="'+pth(l)+'" fill="none" stroke="#fff" stroke-width="5" opacity=".7"/><path d="'+pth(l)+'" fill="none" stroke="#ef4444" stroke-width="3"/>'}}
   if(sta){h+='<path d="'+pth(sta.q)+'" fill="none" stroke="#ef4444" stroke-width="2"/>';const a=pt(...sta.L[0].C),b=pt(...sta.L[Math.min(1,sta.L.length-1)].C),px=Math.hypot(a[0]-b[0],a[1]-b[1])||1,ev=Math.max(1,Math.ceil(46/px)),st=[1,2,5,10,20,50,100,200,500].find(v=>v>=ev)||1000,ln=px>5?1:st,W=innerWidth+200,H=innerHeight+200;
@@ -1753,7 +1764,7 @@ function hySvg(){let h='';const wh=shown();if(G&&sel>=0&&(wh===1||wh===2)){const
 const _rs=rvSvg;rvSvg=function(){return _rs()+hySvg()};
 let vis=0;setInterval(()=>{const v=shown();if(v)fill();if(v!==vis){vis=v;if(G)render()}},500);
 try{const op=()=>{window.rbAct&&window.rbAct('측점 찍기')};CMDS.push(['측점 찍기',['NO','STA'],op])}catch(e){}
-window.hyGet=()=>({G,sel,thi,sta,row});
+window.hyGet=()=>({G,sel,thi,sta,row});window.hySel=i=>{sel=i;draw();doThi()};
 
 }catch(e){console.warn('hyDesign',e)}})();
 /* ---------- 여유고·매닝·기점수위 (hyCalc) ---------- */
@@ -1799,6 +1810,39 @@ $('bsSg').onclick=()=>{const g=window.sgGet&&window.sgGet(),r=g&&g.res;if(!r||!r
 $('lvC').onclick=()=>copy('lv');$('mnC').onclick=()=>copy('mn');$('bsCp').onclick=()=>copy('bs');all();
 
 }catch(e){console.warn('hyCalc',e)}})();
+/* ---------- 탱크모형 매개변수 (hyTank): 수자원장기종합계획(2011~2020) 연구보고서 표 Ⅲ-4-25~28 ---------- */
+(()=>{try{
+/* 유역|A2,A1,A0,B1,B0,C1,C0,D1|적용 중권역|보정 NSE,ROV|검증 NSE,ROV */
+const TK='소양강댐|0.464323,0.100000,0.224634,0.068841,0.112471,0.038349,0.021233,0.000379|1011,1012,1013,1015,1301|0.882,1.084|0.822,0.964;충주댐|0.540911,0.100001,0.184572,0.113342,0.161968,0.039675,0.021280,0.000383|1001,1002,1003,1024,1202,1302|0.871,1.066|0.832,0.996;횡성댐|0.626387,0.100000,0.200536,0.199972,0.182118,0.029091,0.038277,0.000652|1006,1021,1023|0.914,1.011|0.903,1.039;괴산댐|0.625568,0.105004,0.103412,0.110787,0.185004,0.018944,0.013051,0.000278|1004,1005,1007,1017,1018,1019,1022,1201,1303|0.702,1.174|0.754,1.007;화천댐|0.307787,0.100000,0.332064,0.080549,0.085462,0.035942,0.038248,0.001001|1008,1009,1010,1016,1020,1101|0.872,1.061|0.525,1.022;홍천|0.626064,0.100001,0.273934,0.081723,0.075624,0.001677,0.000825,0.001000|1014|0.788,1.014|;안동댐|0.673177,0.100000,0.156721,0.113019,0.195001,0.039999,0.025640,0.000404|2001,2013,2401|0.850,1.000|0.789,0.990;임하댐|0.741030,0.100001,0.100000,0.199993,0.181115,0.038757,0.022021,0.000187|2002,2008,2403|0.844,1.039|0.836,1.094;합천댐|0.404283,0.100725,0.161767,0.095998,0.184135,0.011946,0.039234,0.000636|2003,2004,2005,2006,2007,2009,2010,2011,2014,2015,2017,2019,2020,2022,2101,2301,2302,2501|0.893,1.034|0.876,1.001;남강댐|0.585236,0.114072,0.088697,0.057160,0.042371,0.003634,0.001477,0.000243|2016,2018,2503,2504|0.809,1.025|0.654,1.172;밀양댐|0.689353,0.119093,0.158270,0.199993,0.133569,0.040000,0.019690,0.000234|2021|0.889,0.982|0.905,1.015;영천댐|0.739654,0.100005,0.150000,0.195954,0.174641,0.039467,0.022424,0.000258|2012,2402|0.786,1.104|0.695,1.130;운문댐|0.765371,0.100009,0.134603,0.199997,0.173300,0.039952,0.022700,0.000288|2201,2502|0.816,1.010|0.736,1.153;대청댐|0.683434,0.113905,0.083706,0.089424,0.081945,0.001777,0.001010,0.000239|3002,3004,3005|0.902,1.000|0.859,1.004;용담댐|0.644190,0.100030,0.255762,0.188849,0.107614,0.038778,0.019759,0.000246|3001,3003|0.840,1.098|0.826,1.001;공주|0.524647,0.100231,0.059685,0.070173,0.062739,0.001769,0.001002,0.000891|3006,3007,3008,3009,3010,3012|0.826,1.095|0.795,1.094;석화|0.469246,0.100003,0.164487,0.135574,0.175515,0.016965,0.017669,0.001001|3011,3013,3014,3101,3201,3202,3301,3302|0.903,0.981|0.887,0.875;보령댐|0.700103,0.100018,0.100004,0.199983,0.186577,0.039947,0.013492,0.000162|3203|0.798,0.945|0.746,1.005;부안댐|0.660031,0.206737,0.119733,0.128375,0.180014,0.038399,0.039999,0.000374|3303|0.814,0.962|0.751,1.004;섬진강댐|0.296325,0.439564,0.100001,0.199138,0.182261,0.039273,0.039906,0.000214|4001,4002,4003,4103|0.664,1.105|0.673,1.130;주암댐|0.260563,0.366479,0.078041,0.167592,0.163411,0.008878,0.002997,0.000134|4004,4005,4006,4007,4009,4101,4102,4104,4105,4106|0.741,1.199|0.707,1.169;보성강댐|0.652126,0.151996,0.072387,0.100124,0.199999,0.009957,0.009876,0.000554|4008|0.772,1.130|;나주|0.542627,0.101179,0.050588,0.124109,0.178565,0.015665,0.008890,0.000407|5001,5002,5003,5004,5005,5006,5007,5008,5201,5202,5301,5302,5303|0.810,0.999|;장흥댐|0.676883,0.100087,0.121011,0.096004,0.128716,0.030209,0.024676,0.000314|5101|0.867,1.043|'.split(';').map(s=>{const a=s.split('|');return{n:a[0],p:a[1].split(','),m:a[2].split(','),c:a[3].split(','),v:a[4]?a[4].split(','):null}});
+const by={};TK.forEach(t=>t.m.forEach(c=>by[c]=t));
+const NM=[['A2','1단 상부 유출공 계수'],['A1','1단 하부 유출공 계수'],['A0','1단 침투공 계수'],['B1','2단 유출공 계수'],['B0','2단 침투공 계수'],['C1','3단 유출공 계수'],['C0','3단 침투공 계수'],['D1','4단 유출공 계수'],['HA2','1단 상부 유출공 높이'],['HA1','1단 하부 유출공 높이'],['HB','2단 유출공 높이'],['HC','3단 유출공 높이']],HT=['40','15','0','0'],IN=[['토양수분','240'],['1단','30'],['2단','0'],['3단','10'],['4단','500']];
+const all12=t=>t.p.concat(HT),sec=$('tkP').closest('section'),vis=()=>sec.offsetParent&&!sec.classList.contains('fold');
+const inP=(rs,x,y)=>{let c=false;for(const r of rs)for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+async function wsh(filter){const out=[];for(let pg=1;pg<=6;pg++){const d=await jsonp('https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_WKMMBSN&key='+VKEY+'&domain='+encodeURIComponent(VDOM)+'&geomFilter='+filter+'&crs=EPSG:4326&format=json&size=100&page='+pg+'&geometry=true&attribute=true'),r=d&&d.response;if(!r)throw Error('브이월드 응답이 없어요');if(r.status==='NOT_FOUND')break;if(r.status!=='OK')throw Error((r.error&&r.error.text)||r.status);const f=r.result.featureCollection.features;for(const x of f){const ps=(x.geometry.type==='Polygon'?[x.geometry.coordinates]:x.geometry.coordinates).map(q=>{let a=999,b=999,c=-999,e=-999;for(const p of q[0]){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);e=Math.max(e,p[1])}return{q,b:[a,b,c,e]}});out.push({c:String(x.properties.mbsncd),n:x.properties.mbsnnm,ps})}if(f.length<100)break}return out}
+const hit=(W,x,y)=>W.find(w=>w.ps.some(o=>x>=o.b[0]&&x<=o.b[2]&&y>=o.b[1]&&y<=o.b[3]&&inP(o.q,x,y)));
+/* 유역 안에 점을 고르게 놓고 어느 중권역인지 세기 */
+function share(R,W){let a=1e12,b=1e12,c=-1e12,d=-1e12;for(const r of R)for(const p of r){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1])}const g=Math.max(5,Math.sqrt((c-a)*(d-b)/900)),m=new Map();let n=0;for(let y=b+g/2;y<d;y+=g)for(let x=a+g/2;x<c;x+=g){if(!inP(R,x,y))continue;const q=itm5186(x,y),w=hit(W,q[1],q[0]);if(!w)continue;n++;m.set(w,(m.get(w)||0)+1)}return[...m].map(([w,k])=>({c:w.c,n:w.n,s:k/n})).filter(o=>o.s>=0.02).sort((x,y)=>y.s-x.s)}
+let G=null,key='',L=[],at=-1,pick='',one=null,run=0;const C=new WeakMap();
+const say=t=>{$('tkM').textContent=t},nm=i=>{const x=G.n[i];return(x.code.slice(8)||'전체')+(x.kind?' 합류 '+x.kind:'')};
+function show(){const S=one?[one]:(L[at]||[]),o=$('tkO');if(!S.length){o.innerHTML='';return}if(!S.some(s=>s.c===pick))pick=S[0].c;const s=S.find(q=>q.c===pick),t=by[s.c];
+  o.innerHTML='<table class="hyt"><tr><th>중권역</th><th>면적비</th><th>적용 유역</th></tr>'+S.map(q=>'<tr data-c="'+q.c+'"'+(q.c===pick?' class="on"':'')+'><td>'+q.c+' '+esc(q.n)+'</td><td>'+(one?'–':(q.s*100).toFixed(0)+'%')+'</td><td>'+(by[q.c]?by[q.c].n:'값 없음')+'</td></tr>').join('')+'</table>'+(t?'<table class="hyt" style="margin-top:8px"><tr><th>매개변수</th><th>값</th></tr>'+all12(t).map((v,i)=>'<tr><td><b>'+NM[i][0]+'</b> <small>'+NM[i][1]+'</small></td><td>'+v+'</td></tr>').join('')+'<tr><td>초기 저류고 <small>토양·1·2·3·4단</small></td><td>'+IN.map(x=>x[1]).join(' · ')+'</td></tr></table><div class="status">보정 NSE '+t.c[0]+' · ROV '+t.c[1]+(t.v?' / 검증 NSE '+t.v[0]+' · ROV '+t.v[1]:' / 검증 자료 없음')+(t.v&&+t.v[0]<0.6?'<br>검증 NSE가 낮은 편이라 실측 유량으로 확인하는 게 좋아요.':'')+'</div>':'<div class="status">보고서에 이 중권역의 매개변수가 없어요.</div>')}
+async function load(){const h=window.hyGet&&window.hyGet(),g=h&&h.G;if(!g){if(G||key!=='-'){G=null;L=[];key='-';$('tkP').innerHTML='';if(!one){say('「하천」에서 하천을 고르거나, 아래 버튼으로 화면 가운데 위치를 찾으세요.');show()}}return}
+  const k=g.nm+g.code;if(k!==key){key=k;G=g;one=null;L=[];at=h.sel;$('tkP').innerHTML=g.n.map((x,i)=>'<option value="'+i+'">'+esc(nm(i))+'</option>').join('');$('tkP').value=String(at);const id=++run;show();say('중권역을 찾는 중…');
+    try{let r=C.get(g);if(!r){let a=999,b=999,c=-999,d=-999;for(const R of g.R)for(const q of R)for(let i=0;i<q.length;i+=Math.max(1,q.length>>6)){const p=itm5186(q[i][0],q[i][1]);a=Math.min(a,p[1]);b=Math.min(b,p[0]);c=Math.max(c,p[1]);d=Math.max(d,p[0])}const W=await wsh('BOX('+[a-.005,b-.005,c+.005,d+.005].map(v=>v.toFixed(5)).join(',')+')');r=g.R.map(R=>share(R,W));C.set(g,r)}if(id!==run)return;L=r;say(L.some(x=>x.length)?'':'중권역을 찾지 못했어요.');show()}catch(e){if(id===run){say('중권역을 찾지 못했어요: '+(e.message||e));key=''; run++;stop=Date.now()+15000}}}
+  else if(h.sel!==at&&L.length){at=h.sel;one=null;say('');$('tkP').value=String(at);show()}}
+let stop=0;setInterval(()=>{if(vis()&&Date.now()>stop)load()},500);
+$('tkP').onchange=()=>{const i=+$('tkP').value;at=i;one=null;say('');window.hySel&&window.hySel(i);show()};
+$('tkO').onclick=e=>{const t=e.target.closest('tr[data-c]');if(t){pick=t.dataset.c;show()}};
+$('tkC').onclick=async()=>{say('화면 가운데 위치를 찾는 중…');try{const W=await wsh('POINT('+M.lng.toFixed(6)+'%20'+M.lat.toFixed(6)+')'),w=W[0];if(!w){say('이 위치는 중권역 밖이에요.');return}one={c:w.c,n:w.n,s:1};pick=w.c;say('화면 가운데 위치의 중권역이에요.');show()}catch(e){say('찾지 못했어요: '+(e.message||e))}};
+const HD=NM.map(x=>x[0]).concat('초기저류 토양','초기저류 1단','초기저류 2단','초기저류 3단','초기저류 4단'),vals=t=>t?all12(t).concat(IN.map(x=>x[1])):HD.map(()=>'');
+function rows(){if(one)return[['중권역','중권역명','적용 유역',...HD],[one.c,one.n,by[one.c]?by[one.c].n:'값 없음',...vals(by[one.c])]];if(!G||!L.length)return null;return[['하천','지점','면적(km²)','중권역','중권역명','면적비(%)','적용 유역',...HD]].concat(L.flatMap((S,i)=>S.map(s=>[G.nm,nm(i),G.n[i].A.toFixed(2),s.c,s.n,(s.s*100).toFixed(0),by[s.c]?by[s.c].n:'값 없음',...vals(by[s.c])])))}
+const full=()=>[['적용 유역',...HD,'보정 NSE','보정 ROV','검증 NSE','검증 ROV','적용 중권역']].concat(TK.map(t=>[t.n,...vals(t),...t.c,...(t.v||['','']),t.m.join(' ')]));
+const cp=(r,m)=>{const s=r.map(x=>x.join('\t')).join('\n');(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast(m),()=>window.prompt('Ctrl+C로 복사하세요',s))};
+$('tkX').onclick=()=>{const r=rows();r?cp(r,'매개변수를 복사했어요 · 엑셀에 붙여 넣으세요'):toast('먼저 하천을 고르세요')};
+$('tkA').onclick=()=>cp(full(),'24개 유역 전체 표를 복사했어요 · 엑셀에 붙여 넣으세요');
+$('tkD').onclick=()=>{const r=rows();if(!r)return toast('먼저 하천을 고르세요');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+r.map(x=>x.map(v=>/[",]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\r\n')],{type:'text/csv'}));a.download=(one?one.n:G.nm)+'_탱크매개변수.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)};
+window.tkGet=()=>({TK,by,L,at,one});
+}catch(e){console.warn('hyTank',e)}})();
 /* ---------- 출력 칸 정리 (outTidy) ---------- */
 setTimeout(()=>{try{const crsS=$('crs'),sec=crsS&&crsS.closest('section');if(!sec)return;
   const top=id=>{let e=$(id);while(e&&e.parentNode&&e.parentNode!==sec&&!e.parentNode.classList.contains('grp'))e=e.parentNode;return e};
