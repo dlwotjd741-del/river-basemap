@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-23-b23">
+<meta name="build" content="2026-12-23-b24">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -1222,7 +1222,7 @@ function rv3Init(){if(rv3||rv3Off)return rv3;try{const c=document.createElement(
   g.attachShader(p,sh(g.VERTEX_SHADER,'attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}'));
   g.attachShader(p,sh(g.FRAGMENT_SHADER,'precision highp float;varying vec2 v;uniform samplerCube A,B;uniform mat3 MA,MB;uniform vec2 h;uniform float d,s,D,m,b;uniform vec3 dir,up,ax;'
    +'vec3 S(vec3 r,float s){vec3 l=cross(up,dir),q=vec3(dot(r,dir),dot(r,l),dot(r,up)),o=vec3((s-.5)*D,0.,0.),a=q*ax,e=o*ax;float k=dot(a,a),n=dot(a,e),c=dot(e,e)-1.,t=(-n+sqrt(max(n*n-k*c,0.)))/k;if(q.z<-1e-4)t=min(t,2.4/-q.z);vec3 P=o+q*t,x=P+vec3(.5*D,0.,0.),y=P-vec3(.5*D,0.,0.);x=dir*x.x+l*x.y+up*x.z;y=dir*y.x+l*y.y+up*y.z;vec3 u=vec3(0.);if(m<.999)u+=textureCube(A,MA*x).rgb*(1.-m);if(m>.001)u+=textureCube(B,MB*y).rgb*m;return u;}'
-   +'void main(){vec3 r=normalize(vec3(v.x*h.x,-v.y*h.y,-d));if(b<.002){gl_FragColor=vec4(S(r,s),1.);return;}vec3 c=vec3(0.);for(int i=0;i<5;i++)c+=S(r,s+b*(float(i)-2.)*.25);gl_FragColor=vec4(c*.2,1.);}'));
+   +'void main(){vec3 r=normalize(vec3(v.x*h.x,-v.y*h.y,-d));if(b<.002){gl_FragColor=vec4(S(r,s),1.);return;}vec3 c=vec3(0.);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));for(int i=0;i<6;i++)c+=S(r,s+b*((float(i)+j)/6.-.5));gl_FragColor=vec4(c/6.,1.);}'));
   g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw new Error(g.getProgramInfoLog(p));g.useProgram(p);
   g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);const la=g.getAttribLocation(p,'a');g.enableVertexAttribArray(la);g.vertexAttribPointer(la,2,g.FLOAT,false,0,0);
   const U={};['A','B','MA','MB','h','d','s','D','m','b','dir','up','ax'].forEach(n=>U[n]=g.getUniformLocation(p,n));
@@ -1237,16 +1237,16 @@ function rv3Load(T,q,gap){if(T.key===q.key&&T.p)return T.p;T.key=q.key;T.ok=fals
     ch=ch.then(()=>b).then(m=>new Promise(res=>{const go=()=>{if(T.key===q.key&&rv3){g.bindTexture(g.TEXTURE_CUBE_MAP,T.x);g.texImage2D(g.TEXTURE_CUBE_MAP_POSITIVE_X+i,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,m)}m.close();res()};gap?setTimeout(go,gap):requestAnimationFrame(go)}))});
   T.p=ch.then(()=>{if(T.key===q.key)T.ok=true;return T.ok}).catch(()=>{if(T.key===q.key)T.key='';return false});return T.p}
 /* 도착한 자리의 사진을 미리 올려 둠 */
-function rv3Pre(n){n=n||0;clearTimeout(rv3T);if(rv3Off||!$('rvBox').classList.contains('on')||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))return;if(!rvH){const q=rv3Faces($('rvView'),i=>i.complete);if(q&&rv3Init()){rv3Load(rv3.a,q,35);return}}if(n<25)rv3T=setTimeout(()=>rv3Pre(n+1),250)}
-function rv3Go(h,sc,q0){if(!rv3||!q0||!rv3.a.ok||rv3.a.key!==q0.key||!rvPrev||!rvPos)return null;const r=Math.PI/180,dn=(rvPos[0]-rvPrev[0])*111320,de=(rvPos[1]-rvPrev[1])*111320*Math.cos(rvPos[0]*r),D=Math.hypot(dn,de);if(D<0.8||D>60)return null;
+function rv3Pre(n){n=n||0;clearTimeout(rv3T);if(rv3Off||!$('rvBox').classList.contains('on')||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))return;if(!rvH){const q=rv3Faces($('rvView'),i=>i.complete);if(q&&rv3Init()){rv3Load(rv3.a,q,35).then(k=>{/* rv3Warm: 첫 이동 때 멈칫하지 않게 한 번 미리 그림 */if(k&&rv3&&!rvH){const g=rv3.g,U=rv3.U;try{g.uniform1i(U.A,0);g.uniform1i(U.B,1);g.uniform2f(U.h,8,8);g.uniform1f(U.d,8);g.uniform1f(U.D,5);g.uniform1f(U.s,.5);g.uniform1f(U.m,.5);g.uniform1f(U.b,.05);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_CUBE_MAP,rv3.b.x);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_CUBE_MAP,rv3.a.x);const W=Math.round($('rvView').clientWidth*Math.min(window.devicePixelRatio||1,1.5)),H=Math.round($('rvView').clientHeight*Math.min(window.devicePixelRatio||1,1.5));if(rv3.c.width!==W||rv3.c.height!==H){rv3.c.width=W;rv3.c.height=H}g.viewport(0,0,W,H);g.drawArrays(g.TRIANGLES,0,3);g.flush()}catch(e){}}});return}}if(n<25)rv3T=setTimeout(()=>rv3Pre(n+1),250)}
+function rv3Go(h,sc,q0){if(!rv3||!q0||!rv3.a.ok||rv3.a.key!==q0.key||!rvPrev||!rvPos)return null;const r=Math.PI/180,dn=(rvPos[0]-rvPrev[0])*111320,de=(rvPos[1]-rvPrev[1])*111320*Math.cos(rvPos[0]*r),D0=Math.hypot(dn,de),D=D0<=12?D0:12+4*(1-Math.exp(-(D0-12)/20));if(D0<0.8||D0>80)return null;
   const g=rv3.g,U=rv3.U,c=rv3.c,W=h.clientWidth,H=h.clientHeight,k=Math.min(window.devicePixelRatio||1,1.5),u=q0.up,x=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nz=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)};
   const f=nz([u[2]*u[0],u[2]*u[1],-1+u[2]*u[2]]),rt=x(u,f),an=Math.atan2(de,dn)-rvPan*r,dir=nz([0,1,2].map(i=>f[i]*Math.cos(an)+rt[i]*Math.sin(an)));
-  c.width=Math.round(W*k);c.height=Math.round(H*k);c.style.cssText='position:absolute;left:0;top:0;width:'+W+'px;height:'+H+'px';
+  {const w=Math.round(W*k),q=Math.round(H*k);if(c.width!==w||c.height!==q){c.width=w;c.height=q}}c.style.cssText='position:absolute;left:0;top:0;width:'+W+'px;height:'+H+'px';
   g.viewport(0,0,c.width,c.height);g.uniform1i(U.A,0);g.uniform1i(U.B,1);g.uniform2f(U.h,W/2,H/2);g.uniform1f(U.d,q0.d);g.uniform1f(U.D,D);g.uniform3fv(U.dir,dir);g.uniform3fv(U.up,u);g.uniform3f(U.ax,1/Math.max(32,D*1.7),1/9,1/30);g.uniformMatrix3fv(U.MA,false,q0.M);g.uniformMatrix3fv(U.MB,false,q0.M);
   const o={s:0,v:0,t0:performance.now(),tr:0},draw=(s,m,b)=>{g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_CUBE_MAP,rv3.b.x);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_CUBE_MAP,rv3.a.x);g.uniform1f(U.s,s);g.uniform1f(U.m,m);g.uniform1f(U.b,b);g.drawArrays(g.TRIANGLES,0,3)};
-  draw(0,0,0);sc.after(c);sc.style.visibility='hidden';const T=430;let last=0;
+  draw(0,0,0);sc.after(c);sc.style.visibility='hidden';const T=400;let last=0;
   o.done=new Promise(res=>{const step=()=>{if(rvH!==h||!rv3){res(false);return}const n=performance.now();let s,m=0;if(!o.tr){const q=Math.exp(-Math.max(0,n-o.t0)/260);s=0.3*(1-q);o.v=0.3/260*q}else{const e=Math.min(1,(n-o.tr)/T);s=o.s0*(2*e**3-3*e*e+1)+o.v*T*(e**3-2*e*e+e)+(3*e*e-2*e**3);const w=Math.min(1,e/0.7);m=w*w*(3-2*w);if(e>=1){draw(1,1,0);res(true);return}}
-      draw(s,m,Math.min(0.12,Math.abs(s-last)*1.2));last=s;o.s=s;window.rv3Dbg&&rv3Dbg(n-o.t0,s,m,c);requestAnimationFrame(step)};requestAnimationFrame(step)});
+      draw(s,m,Math.min(0.07,Math.abs(s-last)*0.9));last=s;o.s=s;window.rv3Dbg&&rv3Dbg(n-o.t0,s,m,c);requestAnimationFrame(step)};requestAnimationFrame(step)});
   o.arrive=q=>{if(o.tr)return;g.uniformMatrix3fv(U.MB,false,q.M);o.s0=o.s;o.tr=performance.now()};return o}
 /* 화살표로 이동할 때: 새 장면의 선명한 사진이 다 올 때까지 이전 장면을 덮어 두었다가 부드럽게 넘김 */
 var rvH=null,rvTap=null,rvNA=null,rvPrev=null;
