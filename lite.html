@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-24-b44">
+<meta name="build" content="2026-12-24-b46">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -347,7 +347,6 @@ body.cmdErase #map{cursor:pointer!important}
 
   <section>
     <h2>우리가람</h2>
-    <button id="grP" class="ui-pri" style="width:100%">우리가람 PDF 열기</button><input type="file" id="grF" accept=".pdf,application/pdf" style="display:none">
     <div id="grS"><label class="row"><span><input type="checkbox" id="grO"> 지도 표시</span></label>
     <label class="row">진하기<input type="range" id="grA" min="10" max="100" value="100"></label>
     <label class="row">쪽 번호로 이동<input type="number" id="grN" class="hyn" min="1" max="312" placeholder="예: 131"></label></div>
@@ -355,8 +354,7 @@ body.cmdErase #map{cursor:pointer!important}
     <div id="grD"><label class="row"><span>좌표계</span><select id="grC" style="flex:1;min-width:0"></select></label>
     <button id="grD1" class="ui-pri" style="width:100%">보이는 화면 DXF 받기</button>
     <button id="grD2" style="width:100%;margin-top:6px">이 도엽 한 장 DXF 받기</button></div>
-    <button id="grX" style="width:100%">이 브라우저에서 지도 지우기</button>
-    <div class="status">국토교통부 「한국하천 안내지도(우리가람 길라잡이)」 2013년판이에요. PDF는 이 컴퓨터 안에서만 읽고 인터넷에 올리지 않아요. 화면 DXF에는 켜 둔 하천·유역 선도 같이 들어가고, 도엽 DXF에는 지도만 들어가요. 범위를 직접 잡으려면 「출력」의 DXF+우리가람을 쓰세요. 책에 외부 게재 전 발행처와 협의하라고 적혀 있어요.</div>
+    <div class="status">국토교통부 「한국하천 안내지도(우리가람 길라잡이)」 2013년판이에요. 화면 DXF에는 켜 둔 하천·유역 선도 같이 들어가고, 도엽 DXF에는 지도만 들어가요. 범위를 직접 잡으려면 「출력」의 DXF+우리가람을 쓰세요. 쓸 때는 출처(국토교통부, 한국하천 안내지도 2013)를 적어 주세요. 책에는 대외 게재 전에 발행처와 협의하라고 적혀 있어요.</div>
   </section>
 
   <section>
@@ -2012,32 +2010,15 @@ $('rcV').onclick=e=>{const t=e.target.closest('tr[data-c]'),x=t&&IX.get(t.datase
 $('rcW').onclick=()=>window.open('https://river.go.kr/map/rimMap.do','_blank','noopener');
 clear();window.rcGet=()=>({n:themes.filter(mine).length,LD,IX});
 }catch(e){console.warn('hyRim',e)}})();
-/* ---------- 우리가람 길라잡이 지도 (hyGar): 내 PC의 PDF에서 바로 읽음. 지도 자체는 어디에도 올리지 않음 ---------- */
+/* ---------- 우리가람 길라잡이 지도 (hyGar): 국토교통부 2013년판 도엽 156장(garam/*.avif, s*.avif는 축소본) ---------- */
 let GAR=null;const satNm=()=>GAR&&GAR.on()?'우리가람':'위성사진';
 (()=>{try{
-const SIZE=222196066,OFF=[[30969519,609114],[31579245,541148],[32120956,785916],[32907437,809170],[33717172,814823],[34532560,428533],[34961659,1003526],[35965751,1050733],[37017050,1161462],[38179078,1007817],[39187460,778577],[39966602,377927],[40345094,918958],[41264618,1246942],[42512126,1180576],[43693268,1217847],[44911680,968557],[45880802,983824],[46865191,353132],[47218888,420934],[47640434,919205],[48560252,1293668],[49854486,1231616],[51086668,1149959],[52237193,1037312],[53275070,985593],[54261228,678155],[54939948,197580],[55138093,775231],[55913890,1358980],[57273439,1308493],[58582503,1242022],[59825096,1024746],[60850412,995129],[61846156,780549],[62627275,298991],[62926836,632349],[63559756,1331955],[64892282,1298963],[66191816,1214339],[67406726,1161290],[68568587,1074243],[69643401,1020131],[70664102,516697],[71181369,434378],[71616317,842453],[72459341,1141939],[73601851,1233607],[74836076,1031192],[75867839,1110324],[76978734,1126633],[78105938,1006034],[79112542,759254],[79872366,733306],[80606243,1202604],[81809418,1338224],[83148213,1296477],[84445261,1162875],[85608707,1159946],[86769224,1202471],[87972266,1124018],[89096854,679128],[89776552,389363],[90166486,1187593],[91354650,1339986],[92695207,1365441],[94061219,1243344],[95305134,1252226],[96557931,1269051],[97827553,1185660],[99013783,683811],[99698164,209784],[99908519,1051697],[100960787,1390084],[102351442,1351971],[103703984,1255919],[104960474,1229663],[106190708,1152641],[107343920,1066748],[108411238,567181],[108978989,305184],[109284743,837810],[110123124,1289462],[111413157,1251499],[112665227,1158249],[113824045,1182879],[115007495,1127617],[116135683,1150823],[117287074,866720],[118154364,682449],[118837384,1234747],[120072702,1230107],[121303426,933531],[122237528,1186217],[123424316,1284851],[124709738,1247770],[125958078,912300],[126870948,991214],[127862731,1287073],[129150375,1271909],[130422855,1264288],[131687714,1354527],[133042810,1234209],[134277590,1199863],[135478023,939931],[136418524,403255],[136822350,1273915],[138096836,1296551],[139393958,1349221],[140743750,1232190],[141976511,1365159],[143342241,1349387],[144692199,1261493],[145954260,698390],[146653220,668535],[147322326,1343850],[148666747,1357815],[150025133,1279549],[151305253,1294995],[152600819,1398338],[153999728,1184279],[155184578,1289665],[156474813,389856],[156865239,681061],[157546871,1316349],[158863791,1279259],[160143619,876502],[161020692,1074525],[162095788,1016241],[163112599,801380],[163914549,436628],[164351747,651421],[165003739,1181933],[166186243,1139717],[167326530,835361],[168162461,785404],[168948435,483331],[169432336,570560],[170003466,353846],[170357882,818055],[171176508,1052953],[172230031,748001],[172978602,691270],[173670442,422714],[174093726,308422],[174402718,341836],[174745122,583788],[175329480,362895],[175692945,285665],[175979178,273904],[176253652,259752],[176513974,629328],[177143872,380741],[177525183,310863],[177836616,737711],[178574897,315829]],PW=3083,FL=59,FT=145,FR=2893,FB=2076,SC=12.7,CW=36000,CH=24525,CR=5186;
+const PW=2830,PH=1928,FL=-2,FT=-2,SC=12.7,CW=36000,CH=24525,CR=5186;
 /* 도엽 배치 [행,시작 열,시작 번호,개수] · 원점은 하천 물선 자료와 맞춰 구함 */
 const SH=[];{const E0=76076,N0=642896;[[0,3,3,5],[1,3,13,5],[2,1,23,8],[3,1,39,8],[4,1,55,8],[5,1,71,9],[6,1,89,9],[7,1,107,9],[8,1,125,9],[9,1,143,9],[10,1,161,9],[11,2,179,8],[12,2,195,8],[13,1,211,9],[14,1,229,8],[15,0,245,8],[16,0,261,8],[17,0,277,6],[18,0,289,5],[19,2,299,1]].forEach(([r,c,n,k])=>{for(let i=0;i<k;i++)SH.push({n:n+2*i,e:E0+(c+i)*CW,t:N0-r*CH})});SH.push({n:1,e:303297,t:667421});[[0,301],[1,307]].forEach(([r,n])=>{for(let i=0;i<3;i++)SH.push({n:n+2*i,e:135270+(i-1)*CW,t:113745-r*CH})})}
 const BY=new Map(SH.map(s=>[s.n,s]));
-/* 작업자: 4색(YCCK) JPEG를 비트 그대로 색(YCbCr)과 먹(K) 두 장으로 갈라 브라우저가 풀게 한 뒤 곱함 */
-const WK=`const mk=(L,V)=>{const t=new Uint16Array(65536),C=[];let c=0,p=0;for(let k=1;k<=16;k++){for(let j=0;j<L[k-1];j++){const v=V[p++];C[v]=[c,k];const a=c<<16-k;t.fill(k<<8|v,a,a+(1<<16-k));c++}c<<=1}return{t,C}};
-function split(d){let i=2,q=[],h=[],sof=null,sos=null,dri=null,H={},W=0,HH=0;for(;;){const m=d[i+1],L=d[i+2]<<8|d[i+3],s=d.subarray(i,i+2+L);if(m===0xdb)q.push(s);else if(m===0xdd)dri=s;else if(m===0xc0)sof=s;else if(m===0xda)sos=s;else if(m===0xc4){h.push(s);let p=4;while(p<s.length){const id=s[p],l=s.subarray(p+1,p+17);let n=0;for(const x of l)n+=x;H[id]=mk(l,s.subarray(p+17,p+17+n));p+=17+n}}i+=2+L;if(m===0xda)break}
- const nc=sof[9];if(nc===3)return[d];HH=sof[5]<<8|sof[6];W=sof[7]<<8|sof[8];const cx=Math.ceil(W/16),cy=Math.ceil(HH/16),ri=dri?dri[4]<<8|dri[5]:0,N=cx*cy;
- const O=[0,1].map(()=>({b:new Uint8Array(d.length+N*2),n:0,a:0,c:0}));const put=(o,v,n)=>{while(n>0){const k=Math.min(n,8-o.c);o.a=o.a<<k|v>>>n-k&(1<<k)-1;o.c+=k;n-=k;if(o.c===8){o.b[o.n++]=o.a;if(o.a===255)o.b[o.n++]=0;o.a=0;o.c=0}}};const flush=o=>{if(o.c)put(o,(1<<8-o.c)-1,8-o.c)};
- let bb=0,bc=0;const fill=()=>{while(bc<=16){let x=0;if(i<d.length){x=d[i];if(x===255){if(d[i+1]===0)i+=2;else x=255}else i++}bb=(bb<<8|x)>>>0;bc+=8}};
- const T=[0,1,2,3].map(k=>sos[6+2*k]),dc=T.map(t=>H[t>>4]),ac=T.map(t=>H[16+(t&15)]),z=[dc[1].C[0],ac[1].C[0]];
- const sym=(t,o)=>{fill();const e=t[bb>>>bc-16&65535],l=e>>8;if(!l)throw Error('jpeg');put(o,bb>>>bc-l&(1<<l)-1,l);bc-=l;return e&255};const ext=(n,o)=>{if(!n)return;fill();put(o,bb>>>bc-n&(1<<n)-1,n);bc-=n};
- const blk=(k,o)=>{ext(sym(dc[k].t,o),o);const t=ac[k].t;for(let j=1;j<64;){const v=sym(t,o),r=v>>4,s=v&15;if(!s){if(r<15)break;j+=16;continue}j+=r+1;ext(s,o)}};
- for(let m=0,rs=0;m<N;m++){if(ri&&m&&m%ri===0){bc=0;bb=0;while(!(d[i]===255&&d[i+1]>=0xd0&&d[i+1]<=0xd7))i++;i+=2;for(const o of O){flush(o);o.b[o.n++]=255;o.b[o.n++]=0xd0+rs}rs=rs+1&7}
-  blk(0,O[0]);blk(0,O[0]);blk(0,O[0]);blk(0,O[0]);blk(1,O[0]);blk(2,O[0]);const o=O[1];blk(3,o);blk(3,o);blk(3,o);blk(3,o);put(o,z[0][0],z[0][1]);put(o,z[1][0],z[1][1]);put(o,z[0][0],z[0][1]);put(o,z[1][0],z[1][1])}
- const hd=y=>[new Uint8Array([255,0xd8]),...q,...(dri?[dri]:[]),new Uint8Array([255,0xc0,0,17,8,HH>>8,HH&255,W>>8,W&255,3,1,0x22,sof[y?21:12],2,0x11,sof[15],3,0x11,sof[18]]),...h,new Uint8Array([255,0xda,0,12,3,1,T[y?3:0],2,T[1],3,T[y?1:2],0,63,0])];
- return O.map((o,y)=>{flush(o);return new Blob([...hd(y),o.b.subarray(0,o.n),new Uint8Array([255,0xd9])],{type:'image/jpeg'})})}
-let LU=null;const lut=()=>{if(LU)return LU;LU=new Uint32Array(262144);const K=[[54,54,57],[237,28,36],[0,166,80],[255,242,0],[46,49,146],[236,0,140],[0,173,239],[255,255,255]];for(let b=0;b<64;b++)for(let g=0;g<64;g++)for(let r=0;r<64;r++){const o=[0,0,0];for(let k=0;k<8;k++){const w=(k&1?r:63-r)*(k&2?g:63-g)*(k&4?b:63-b)/250047;if(w)for(let j=0;j<3;j++)o[j]+=w*K[k][j]}LU[b<<12|g<<6|r]=(255<<24|Math.round(o[2])<<16|Math.round(o[1])<<8|Math.round(o[0]))>>>0}return LU};
-onmessage=async e=>{const{id,b,small}=e.data;try{const d=new Uint8Array(await b.arrayBuffer());if(d[0]!==255||d[1]!==0xd8)throw Error('이 PDF의 지도를 읽을 수 없어요');const p=split(d);const im=await createImageBitmap(p.length===1?b:p[0]);let c=new OffscreenCanvas(im.width,im.height),g=c.getContext('2d');g.drawImage(im,0,0);if(p.length===2){const T=lut(),I=g.getImageData(0,0,c.width,c.height),u=new Uint32Array(I.data.buffer);for(let i=0,n=u.length;i<n;i++){const v=u[i];u[i]=T[v>>>2&63|(v>>>10&63)<<6|(v>>>18&63)<<12]}g.putImageData(I,0,0);const k=await createImageBitmap(p[1]),c2=new OffscreenCanvas(k.width,k.height),h=c2.getContext('2d');h.fillStyle='#fff';h.fillRect(0,0,k.width,k.height);h.globalCompositeOperation='difference';h.drawImage(k,0,0);g.globalCompositeOperation='multiply';g.drawImage(c2,0,0)}
- const s=small?await createImageBitmap(c,{resizeWidth:Math.round(c.width/4),resizeHeight:Math.round(c.height/4),resizeQuality:'high'}):c.transferToImageBitmap();postMessage({id,s},[s])}catch(x){postMessage({id,err:x.message||String(x)})}}`;
-let pdf=null,err='';const LR=[new Map(),new Map()],CAP=[9,70],wait=new Map(),Q=[];let ws=null;
-const workers=()=>ws||(ws=[0,1].map(()=>{const w=new Worker(URL.createObjectURL(new Blob([WK],{type:'text/javascript'})));w.onmessage=e=>{const j=w.j;w.j=null;wait.delete(j.k);if(e.data.err)j.no.forEach(f=>f(Error(e.data.err)));else{const m=LR[j.s];m.set(j.n,e.data.s);while(m.size>CAP[j.s]){const o=m.keys().next().value;m.get(o).close();m.delete(o)}j.ok.forEach(f=>f(e.data.s))}pump()};return w}));
-function pump(){for(const w of workers())if(!w.j&&Q.length){const j=Q.pop(),o=OFF[(j.n+9)/2-5];w.j=j;w.postMessage({id:j.k,b:pdf.slice(o[0],o[0]+o[1],'image/jpeg'),small:j.s})}}
+let err='';const LR=[new Map(),new Map()],CAP=[10,160],wait=new Map(),Q=[];let run=0;
+function pump(){while(run<6&&Q.length){const j=Q.pop();run++;fetch('garam/'+(j.s?'s':'')+String(j.n).padStart(3,'0')+'.avif').then(r=>{if(!r.ok)throw Error(r.status);return r.blob()}).then(b=>createImageBitmap(b)).then(b=>{wait.delete(j.k);err='';const m=LR[j.s];m.set(j.n,b);while(m.size>CAP[j.s]){const o=m.keys().next().value;m.get(o).close();m.delete(o)}j.ok.forEach(f=>f(b))},e=>{wait.delete(j.k);j.no.forEach(f=>f(Error('우리가람 지도를 불러오지 못했어요 ('+e.message+')')))}).finally(()=>{run--;pump()})}}
 const has=(n,s)=>{const m=LR[s],b=m.get(n);if(b){m.delete(n);m.set(n,b)}return b};
 const get=(n,s)=>{const b=has(n,s);if(b)return Promise.resolve(b);const k=n+'/'+s;let j=wait.get(k);if(!j){wait.set(k,j={k,n,s,ok:[],no:[]});Q.push(j);pump()}return new Promise((ok,no)=>{j.ok.push(ok);j.no.push(no)})};
 /* 화면 네모(세계 픽셀)와 겹치는 도엽 */
@@ -2045,7 +2026,7 @@ const box=(z,x,y,w,h)=>{const P=[[x,y],[x+w,y],[x,y+h],[x+w,y+h],[x+w/2,y],[x+w/
 const inBox=b=>SH.filter(s=>s.e<b[2]&&s.e+CW>b[0]&&s.t>b[1]&&s.t-CH<b[3]);
 const full=(z,x,y,w,h)=>[[x,y],[x+w,y],[x,y+h],[x+w,y+h]].every(p=>{const l=unmerc(p[0],p[1],z),t=tm(l[0],l[1],CR);return SH.some(s=>t[0]>=s.e&&t[0]<=s.e+CW&&t[1]<=s.t&&t[1]>=s.t-CH)});
 /* 도엽 한 장을 256px 조각마다 좌표 변환해서 그림 */
-function paint(g,z,ox,oy,W,H,s,im){const k=im.width/PW,cx=(FL+1.6)*k,cy=(FT+1.6)*k,cw=(FR-FL-3.2)*k,ch=(FB-FT-3.2)*k;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+function paint(g,z,ox,oy,W,H,s,im){const k=im.width/PW,cx=0,cy=0,cw=im.width,ch=im.height;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
   for(let X=Math.floor(ox/256)*256;X<ox+W;X+=256)for(let Y=Math.floor(oy/256)*256;Y<oy+H;Y+=256){const q=[[X,Y],[X+256,Y],[X,Y+256]].map(p=>{const l=unmerc(p[0],p[1],z),t=tm(l[0],l[1],CR);return[t[0]-s.e,s.t-t[1]]}),q3=[q[1][0]+q[2][0]-q[0][0],q[1][1]+q[2][1]-q[0][1]],xs=[...q.map(p=>p[0]),q3[0]],ys=[...q.map(p=>p[1]),q3[1]],x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);if(x1<0||y1<0||x0>CW||y0>CH)continue;
     g.save();g.beginPath();g.rect(X-ox,Y-oy,256,256);g.clip();
     const go=(ax,ay,bx,by)=>{/* 땅 좌표(m) → 원본 px : x*ax+bx */const p=q.map(v=>[v[0]*ax+bx,v[1]*ay+by]),a=(p[1][0]-p[0][0])/256,b=(p[1][1]-p[0][1])/256,c=(p[2][0]-p[0][0])/256,d=(p[2][1]-p[0][1])/256,D=a*d-b*c;g.setTransform(d/D,-b/D,-c/D,a/D,0,0);const e=(-p[0][0]*d+p[0][1]*c)/D+X-ox,f=(p[0][0]*b-p[0][1]*a)/D+Y-oy;g.setTransform(d/D,-b/D,-c/D,a/D,e,f);
@@ -2053,7 +2034,7 @@ function paint(g,z,ox,oy,W,H,s,im){const k=im.width/PW,cx=(FL+1.6)*k,cy=(FT+1.6)
     if(x0<60||y0<60||x1>CW-60||y1>CH-60)go(cw/(CW+30),ch/(CH+30),cx+cw*15/(CW+30),cy+ch*15/(CH+30));go(k/SC,k/SC,FL*k,FT*k);g.restore()}}
 /* 화면 */
 const lay=document.createElement('div');lay.id='grl';$('tiles').after(lay);const css=document.createElement('style');css.textContent='#grl,.zghost .grl{position:absolute;inset:0;pointer-events:none;will-change:transform}#grl canvas,.zghost .grl canvas{position:absolute}body.gron #sido,body.gron #sggl,body.gron #sidol{display:none}#grS{margin-top:8px}';document.head.appendChild(css);
-const on=()=>!!(S.grOn&&pdf),al=()=>Math.max(.1,Math.min(1,(S.grA==null?100:+S.grA)/100)),els=new Map();
+const on=()=>!!S.grOn,al=()=>Math.max(.1,Math.min(1,(S.grA==null?100:+S.grA)/100)),els=new Map();
 const redo=(c,z)=>{const s=z<=11?1:0,g=c.getContext('2d');c._w=[];for(const h of c._s){const im=has(h.n,s);if(im)paint(g,z,c._x,c._y,256,256,h,im);else c._w.push(h.n)}};
 function draw(){const o=on(),z=M.z===13?14:M.z,low=M.z<9;document.body.classList.toggle('gron',o&&al()>=.5&&!low);if(!o||low||!window.TA||TA.z!==z){if(els.size){els.forEach(c=>c.remove());els.clear()}return}
   const t=TL(),fz=2**(z-M.z),ts=256/fz,T0=t[0]*fz,T1=t[1]*fz,want=new Set(),need=new Set();lay.style.transform=$('tiles').style.transform;lay.style.opacity=al();
@@ -2061,36 +2042,30 @@ function draw(){const o=on(),z=M.z===13?14:M.z,low=M.z<9;document.body.classList
     c._w.forEach(n=>need.add(n));c.style.left=Math.round((x*256-TA.x)/fz)+'px';c.style.top=Math.round((y*256-TA.y)/fz)+'px';c.style.width=c.style.height=ts+'px'}
   els.forEach((c,k)=>{if(!want.has(k)){c.remove();els.delete(k)}});
   const s=z<=11?1:0;for(let i=Q.length-1;i>=0;i--)if(!Q[i].x&&!(Q[i].s===s&&need.has(Q[i].n))){wait.delete(Q[i].k);Q.splice(i,1)}
-  for(const n of need)if(!wait.has(n+'/'+s))get(n,s).then(()=>{els.forEach(c=>{if((c._z<=11?1:0)===s&&c._w.includes(n))redo(c,c._z)});ui()},e=>{err=e.message;ui()})}
+  for(const n of need)if(!wait.has(n+'/'+s))get(n,s).then(()=>{els.forEach(c=>{if((c._z<=11?1:0)===s&&c._w.includes(n))redo(c,c._z)});ui()},e=>{err=e.message;ui();setTimeout(()=>{if(err)render()},5000)})}
 const _dt=drawTiles;drawTiles=function(){_dt();try{draw();ui()}catch(e){console.warn('gar',e)}};
 /* 저장: 위성 대신(또는 위에) 우리가람 */
 GAR={on:()=>on(),skip:(z,x,y)=>on()&&al()===1&&full(z,x*256,y*256,256,256),async out(g,z,ox,oy,W,H){if(!on())return;const s=z<=11?1:0,L=inBox(box(z,ox,oy,W,H));if(!L.length)return;let c=null,h=g;if(al()<1){c=document.createElement('canvas');c.width=W;c.height=H;h=c.getContext('2d')}let i=0;for(const q of L){busy('우리가람 도엽 '+(++i)+'/'+L.length+' 그리는 중…',i/L.length);const p=get(q.n,s);const j=wait.get(q.n+'/'+s);if(j)j.x=1;paint(h,z,ox,oy,W,H,q,await p)}if(c){g.save();g.globalAlpha=al();g.drawImage(c,0,0);g.restore();c.width=c.height=0}},
   copy(b){if(!els.size)return;const d=document.createElement('div');d.className='grl';d.style.transform=lay.style.transform;d.style.opacity=lay.style.opacity;els.forEach(c=>{const k=c.cloneNode();k.getContext('2d').drawImage(c,0,0);d.appendChild(k)});b.appendChild(d)}};
 /* 패널에서 바로 DXF 받기 */
 $('grC').innerHTML=$('crs').innerHTML;$('grC').value=$('crs').value;$('grC').onchange=()=>{$('crs').value=$('grC').value;$('crs').dispatchEvent(new Event('change',{bubbles:true}))};
-$('grD1').onclick=async()=>{if(!pdf)return;if(M.z<9)return toast('조금 더 확대한 뒤 받아 주세요 (9레벨부터)',1);if(!S.grOn)setOn(true);const k={b:S.fBox,w:S.outW,h:S.outH,z:S.hqZ},w=Wd(),h=Hd(),a=toLL(0,0),b=toLL(w,h),m=Math.min(4,20000/w);
+$('grD1').onclick=async()=>{if(M.z<9)return toast('조금 더 확대한 뒤 받아 주세요 (9레벨부터)',1);if(!S.grOn)setOn(true);const k={b:S.fBox,w:S.outW,h:S.outH,z:S.hqZ},w=Wd(),h=Hd(),a=toLL(0,0),b=toLL(w,h),m=Math.min(4,20000/w);
   try{S.fBox=[a.getLat(),a.getLng(),b.getLat(),b.getLng()];S.outW=Math.round(w*m);S.outH=Math.round(h*m);S.hqZ=Math.max(M.z,Math.min(14,M.z+3));$('dst').textContent='';await $('dxfimg').onclick();say($('dst').textContent)}finally{S.fBox=k.b;S.outW=k.w;S.outH=k.h;S.hqZ=k.z;save();render()}};
-$('grD2').onclick=async()=>{const h=here();if(!pdf||!h)return toast('도엽 위로 이동한 뒤 받아 주세요',1);try{const ok=await dirReady();busy('우리가람 '+h.n+'쪽 도엽 만드는 중…',.2);const im=await get(h.n,0),W=FR-FL-4,Hh=FB-FT-3,c=document.createElement('canvas');c.width=W;c.height=Hh;c.getContext('2d').drawImage(im,-(FL+2),-(FT+2));
+$('grD2').onclick=async()=>{const h=here();if(!h)return toast('도엽 위로 이동한 뒤 받아 주세요',1);try{const ok=await dirReady();busy('우리가람 '+h.n+'쪽 도엽 만드는 중…',.2);const im=await get(h.n,0),W=PW,Hh=PH,c=document.createElement('canvas');c.width=W;c.height=Hh;c.getContext('2d').drawImage(im,0,0);
     const ll=itm5186(h.e+CW/2,h.t-CH/2),code=crsFor(ll[1]),q=(e,n)=>{const l=itm5186(e,n);return tm(l[0],l[1],code)},x0=h.e+2*SC,y1=h.t-2*SC,tl=q(x0,y1),tr=q(x0+W*SC,y1),bl=q(x0,y1-Hh*SC),br=q(x0+W*SC,y1-Hh*SC),xs=[tl[0],tr[0],bl[0],br[0]],ys=[tl[1],tr[1],bl[1],br[1]],u=[(br[0]-bl[0]+tr[0]-tl[0])/2/W,(br[1]-bl[1]+tr[1]-tl[1])/2/W],v=[(tl[0]-bl[0]+tr[0]-br[0])/2/Hh,(tl[1]-bl[1]+tr[1]-br[1])/2/Hh];
     const nm='우리가람_'+String(h.n).padStart(3,'0')+'_'+code,file='garam_'+String(h.n).padStart(3,'0')+'.jpg',d=buildDXF2000({w:W,h:Hh,ins:bl,u,v,px:Math.hypot(u[0],u[1]),file,key:'garam_'+h.n,ext:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]},code,'0\r\nSECTION\r\n2\r\nENTITIES\r\n0\r\nENDSEC\r\n0\r\nEOF');
     const jb=await new Promise((r,j)=>c.toBlob(x=>x?r(x):j(Error('이미지를 만들지 못했어요')),'image/jpeg',.92)),wh=await saveBlob(zipStore([{name:nm+'.dxf',data:new TextEncoder().encode(d.txt)},{name:file,data:new Uint8Array(await jb.arrayBuffer())}]),nm+'.zip',ok);busy(false);toast('도엽 DXF 저장 완료 → '+wh+' · EPSG:'+code+' ('+CRSN(code)+')')}catch(e){busy(false);toast('저장 실패: '+e.message,1)}};
 /* 패널 */
 const say=t=>{if($('grM').textContent!==t)$('grM').textContent=t};
 const here=()=>{const t=tm(M.lat,M.lng,CR);return SH.find(s=>t[0]>=s.e&&t[0]<s.e+CW&&t[1]<=s.t&&t[1]>s.t-CH)};
-let was=null;function ui(){const o=!!pdf;if(was!==o){was=o;$('grP').textContent=o?'다른 PDF 열기':'우리가람 PDF 열기';$('grP').classList.toggle('ui-pri',!o);$('grS').style.display=$('grD').style.display=$('grX').style.display=o?'':'none'}
-  if(o){const h1=here();$('grD2').disabled=!h1;const t1=h1?h1.n+'·'+(h1.n+1)+'쪽 도엽 DXF 받기':'이 도엽 한 장 DXF 받기';if($('grD2').textContent!==t1)$('grD2').textContent=t1;if($('grC').value!==$('crs').value)$('grC').value=$('crs').value}
-  const b=$('dxfimg'),n=on()?'DXF+우리가람':'DXF+위성사진';if(b&&b.textContent!==n)b.textContent=n;if(!o){if(!err)say('갖고 계신 「우리가람_길라잡이.pdf」를 한 번만 열어 주세요. 다음부터는 바로 떠요.');else say(err);return}
+function ui(){{const h1=here();$('grD2').disabled=!h1;const t1=h1?h1.n+'·'+(h1.n+1)+'쪽 도엽 DXF 받기':'이 도엽 한 장 DXF 받기';if($('grD2').textContent!==t1)$('grD2').textContent=t1;if($('grC').value!==$('crs').value)$('grC').value=$('crs').value}
+  const b=$('dxfimg'),n=on()?'DXF+우리가람':'DXF+위성사진';if(b&&b.textContent!==n)b.textContent=n;
   if(err)return say(err);if(!S.grOn)return say('지도 표시를 켜면 보여요.');if(M.z<9)return say('조금 더 확대하면 보여요 (9레벨부터).');const h=here();say((wait.size?'도엽 불러오는 중… · ':'')+(h?'가운데 도엽 '+h.n+'·'+(h.n+1)+'쪽':'가운데는 도엽 밖이에요')+' · 1:75,000')}
 const setOn=v=>{S.grOn=v;$('grO').checked=v;save();render()};
-async function use(f,keep){if(f.size!==SIZE){err='이 PDF는 앱이 아는 「우리가람 길라잡이」(2013, 222MB) 파일과 달라요.';ui();return false}
-  LR.forEach(m=>{m.forEach(b=>b.close());m.clear()});pdf=f;err='';ui();if(keep){try{const d=await navigator.storage.getDirectory(),h=await d.getFileHandle('garam.pdf',{create:true}),w=await h.createWritable();await f.stream().pipeTo(w);const g=await h.getFile();if(g.size===SIZE)pdf=g;try{navigator.storage.persist&&navigator.storage.persist()}catch(e){}toast('우리가람 지도를 이 브라우저에 저장했어요. 다음부터 바로 떠요')}catch(e){toast('이번에는 볼 수 있지만, 다음에 열 때 PDF를 다시 골라야 해요')}}return true}
-$('grP').onclick=()=>$('grF').click();$('grF').onchange=async()=>{const f=$('grF').files[0];$('grF').value='';if(!f)return;const p=use(f,true);if(f.size===SIZE)setOn(true);await p};
-const sec=$('grP').closest('section');sec.addEventListener('dragover',e=>e.preventDefault());sec.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f&&/\.pdf$/i.test(f.name)){e.preventDefault();e.stopPropagation();const p=use(f,true);if(f.size===SIZE)setOn(true)}});
 $('grO').checked=!!S.grOn;$('grO').onchange=()=>setOn($('grO').checked);$('grA').value=S.grA==null?100:S.grA;$('grA').oninput=()=>{S.grA=+$('grA').value;save();render()};
 $('grN').addEventListener('change',()=>{const v=Math.round(+$('grN').value);if(!v)return;const s=BY.get(v%2?v:v-1);if(!s)return toast('1:75,000 도엽은 1~312쪽이에요');$('grN').value='';const l=itm5186(s.e+CW/2,s.t-CH/2);if(!S.grOn)setOn(true);setView(l[0],l[1],12);render()});
-$('grX').onclick=async()=>{pdf=null;err='';try{(await navigator.storage.getDirectory()).removeEntry('garam.pdf')}catch(e){}render();ui();toast('이 브라우저에 저장한 지도를 지웠어요')};
-ui();(async()=>{try{const d=await navigator.storage.getDirectory(),h=await d.getFileHandle('garam.pdf'),f=await h.getFile();if(f.size===SIZE){pdf=f;render();ui()}}catch(e){}})();
-window.garGet=()=>({pdf,SH,wait:wait.size,use});
+ui();try{navigator.storage.getDirectory().then(d=>d.removeEntry('garam.pdf')).catch(()=>{})}catch(e){}
+window.garGet=()=>({SH,wait:wait.size,err});
 }catch(e){console.warn('hyGar',e)}})();
 /* ---------- 출력 칸 정리 (outTidy) ---------- */
 setTimeout(()=>{try{const crsS=$('crs'),sec=crsS&&crsS.closest('section');if(!sec)return;
