@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-24-b46">
+<meta name="build" content="2026-12-24-b47">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -1063,7 +1063,7 @@ $('dxfimg').onclick=async()=>{try{const ok=await dirReady();busy(satNm()+' 만�
   let bsnTx=null;if(bsnSel.size){busy('원본 유역 자료 받는 중…');bsnTx=await bfMerge(code)}
   busy('DXF 만드는 중…');await new Promise(q=>setTimeout(q,30));
   const d=buildDXF2000({w:W,h:Hh,ins:bl,u,v,px:Math.hypot(u[0],u[1]),file,key:'sat_'+Date.now().toString(36),ext:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]},code,bsnTx&&bsnTx.txt);
-  busy('사진 압축 중…');const jb=await new Promise((res,rej)=>cv.toBlob(x=>x?res(x):rej(new Error('이미지가 너무 커요')),'image/jpeg',0.9));
+  busy('사진 압축 중…');const jb=await new Promise((res,rej)=>cv.toBlob(x=>x?res(x):rej(new Error('이미지가 너무 커요')),'image/jpeg',GAR&&GAR.on()?.94:.9));
   const zip=zipStore([{name:base+'.dxf',data:new TextEncoder().encode(d.txt)},{name:file,data:new Uint8Array(await jb.arrayBuffer())}]);
   busy('ZIP 저장 중…');const where=await saveBlob(zip,base+'_dxf_sat.zip',ok);busy(false);
   $('dst').textContent=`DXF+${satNm()} 저장 → ${where} · EPSG:${code} (${CRSN(code)}) · 사진 ${W}×${Hh}px · 압축을 푼 같은 폴더에서 DXF를 여세요(사진은 SAT_IMAGE 레이어).`+(bsnTx?` · 전국하천유역은 원본 레이어·꼭짓점(선 ${bsnTx.c.nF}·글자 ${bsnTx.c.nT})`:'');toast('DXF+'+satNm()+' 저장 완료 → '+where)}
@@ -2018,7 +2018,14 @@ const PW=2830,PH=1928,FL=-2,FT=-2,SC=12.7,CW=36000,CH=24525,CR=5186;
 const SH=[];{const E0=76076,N0=642896;[[0,3,3,5],[1,3,13,5],[2,1,23,8],[3,1,39,8],[4,1,55,8],[5,1,71,9],[6,1,89,9],[7,1,107,9],[8,1,125,9],[9,1,143,9],[10,1,161,9],[11,2,179,8],[12,2,195,8],[13,1,211,9],[14,1,229,8],[15,0,245,8],[16,0,261,8],[17,0,277,6],[18,0,289,5],[19,2,299,1]].forEach(([r,c,n,k])=>{for(let i=0;i<k;i++)SH.push({n:n+2*i,e:E0+(c+i)*CW,t:N0-r*CH})});SH.push({n:1,e:303297,t:667421});[[0,301],[1,307]].forEach(([r,n])=>{for(let i=0;i<3;i++)SH.push({n:n+2*i,e:135270+(i-1)*CW,t:113745-r*CH})})}
 const BY=new Map(SH.map(s=>[s.n,s]));
 let err='';const LR=[new Map(),new Map()],CAP=[10,160],wait=new Map(),Q=[];let run=0;
-function pump(){while(run<6&&Q.length){const j=Q.pop();run++;fetch('garam/'+(j.s?'s':'')+String(j.n).padStart(3,'0')+'.avif').then(r=>{if(!r.ok)throw Error(r.status);return r.blob()}).then(b=>createImageBitmap(b)).then(b=>{wait.delete(j.k);err='';const m=LR[j.s];m.set(j.n,b);while(m.size>CAP[j.s]){const o=m.keys().next().value;m.get(o).close();m.delete(o)}j.ok.forEach(f=>f(b))},e=>{wait.delete(j.k);j.no.forEach(f=>f(Error('우리가람 지도를 불러오지 못했어요 ('+e.message+')')))}).finally(()=>{run--;pump()})}}
+/* 선명 보정: 밝기만 언샵(반경 0.8, 세기 1.0). 스캔이 150dpi라 흐린 글자·등고선을 또렷하게 */
+const WK=`onmessage=async e=>{const{id,b}=e.data;try{const m=await createImageBitmap(b),w=m.width,h=m.height,c=new OffscreenCanvas(w,h),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(m,0,0);m.close();const I=g.getImageData(0,0,w,h),d=I.data,n=w*h,Y=new Float32Array(n),T=new Float32Array(n),a=.4992,p=.2285,q=.0219;for(let i=0,k=0;i<n;i++,k+=4)Y[i]=.299*d[k]+.587*d[k+1]+.114*d[k+2];
+for(let y=0;y<h;y++){const o=y*w;for(let x=0;x<w;x++){const l=x>0?x-1:0,l2=x>1?x-2:0,r=x<w-1?x+1:w-1,r2=x<w-2?x+2:w-1;T[o+x]=a*Y[o+x]+p*(Y[o+l]+Y[o+r])+q*(Y[o+l2]+Y[o+r2])}}
+for(let y=0;y<h;y++){const o=y*w,u=(y>0?y-1:0)*w,u2=(y>1?y-2:0)*w,v=(y<h-1?y+1:h-1)*w,v2=(y<h-2?y+2:h-1)*w;for(let x=0;x<w;x++){const f=Y[o+x]-(a*T[o+x]+p*(T[u+x]+T[v+x])+q*(T[u2+x]+T[v2+x])),k=(o+x)*4;d[k]+=f;d[k+1]+=f;d[k+2]+=f}}
+g.putImageData(I,0,0);const s=c.transferToImageBitmap();postMessage({id,s},[s])}catch(x){postMessage({id,err:1})}}`;
+let ws=null,wi=0,sq=0;const sw=new Map();
+const crisp=b=>{try{if(!ws)ws=[0,1].map(()=>{const w=new Worker(URL.createObjectURL(new Blob([WK],{type:'text/javascript'})));w.onmessage=e=>{const p=sw.get(e.data.id);sw.delete(e.data.id);if(p)e.data.s?p[0](e.data.s):createImageBitmap(p[1]).then(p[0],p[2])};return w});return new Promise((ok,no)=>{const id=++sq;sw.set(id,[ok,b,no]);ws[wi++%2].postMessage({id,b})})}catch(e){return createImageBitmap(b)}};
+function pump(){while(run<6&&Q.length){const j=Q.pop();run++;fetch('garam/'+(j.s?'s':'')+String(j.n).padStart(3,'0')+'.avif').then(r=>{if(!r.ok)throw Error(r.status);return r.blob()}).then(b=>crisp(b)).then(b=>{wait.delete(j.k);err='';const m=LR[j.s];m.set(j.n,b);while(m.size>CAP[j.s]){const o=m.keys().next().value;m.get(o).close();m.delete(o)}j.ok.forEach(f=>f(b))},e=>{wait.delete(j.k);j.no.forEach(f=>f(Error('우리가람 지도를 불러오지 못했어요 ('+e.message+')')))}).finally(()=>{run--;pump()})}}
 const has=(n,s)=>{const m=LR[s],b=m.get(n);if(b){m.delete(n);m.set(n,b)}return b};
 const get=(n,s)=>{const b=has(n,s);if(b)return Promise.resolve(b);const k=n+'/'+s;let j=wait.get(k);if(!j){wait.set(k,j={k,n,s,ok:[],no:[]});Q.push(j);pump()}return new Promise((ok,no)=>{j.ok.push(ok);j.no.push(no)})};
 /* 화면 네모(세계 픽셀)와 겹치는 도엽 */
@@ -2051,8 +2058,8 @@ GAR={on:()=>on(),skip:(z,x,y)=>on()&&al()===1&&full(z,x*256,y*256,256,256),async
 $('grC').innerHTML=$('crs').innerHTML;$('grC').value=$('crs').value;$('grC').onchange=()=>{$('crs').value=$('grC').value;$('crs').dispatchEvent(new Event('change',{bubbles:true}))};
 $('grD1').onclick=async()=>{if(M.z<9)return toast('조금 더 확대한 뒤 받아 주세요 (9레벨부터)',1);if(!S.grOn)setOn(true);const k={b:S.fBox,w:S.outW,h:S.outH,z:S.hqZ},w=Wd(),h=Hd(),a=toLL(0,0),b=toLL(w,h),m=Math.min(4,20000/w);
   try{S.fBox=[a.getLat(),a.getLng(),b.getLat(),b.getLng()];S.outW=Math.round(w*m);S.outH=Math.round(h*m);S.hqZ=Math.max(M.z,Math.min(14,M.z+3));$('dst').textContent='';await $('dxfimg').onclick();say($('dst').textContent)}finally{S.fBox=k.b;S.outW=k.w;S.outH=k.h;S.hqZ=k.z;save();render()}};
-$('grD2').onclick=async()=>{const h=here();if(!h)return toast('도엽 위로 이동한 뒤 받아 주세요',1);try{const ok=await dirReady();busy('우리가람 '+h.n+'쪽 도엽 만드는 중…',.2);const im=await get(h.n,0),W=PW,Hh=PH,c=document.createElement('canvas');c.width=W;c.height=Hh;c.getContext('2d').drawImage(im,0,0);
-    const ll=itm5186(h.e+CW/2,h.t-CH/2),code=crsFor(ll[1]),q=(e,n)=>{const l=itm5186(e,n);return tm(l[0],l[1],code)},x0=h.e+2*SC,y1=h.t-2*SC,tl=q(x0,y1),tr=q(x0+W*SC,y1),bl=q(x0,y1-Hh*SC),br=q(x0+W*SC,y1-Hh*SC),xs=[tl[0],tr[0],bl[0],br[0]],ys=[tl[1],tr[1],bl[1],br[1]],u=[(br[0]-bl[0]+tr[0]-tl[0])/2/W,(br[1]-bl[1]+tr[1]-tl[1])/2/W],v=[(tl[0]-bl[0]+tr[0]-br[0])/2/Hh,(tl[1]-bl[1]+tr[1]-br[1])/2/Hh];
+$('grD2').onclick=async()=>{const h=here();if(!h)return toast('도엽 위로 이동한 뒤 받아 주세요',1);try{const ok=await dirReady();busy('우리가람 '+h.n+'쪽 도엽 만드는 중…',.2);const im=await get(h.n,0),W=PW*2,Hh=PH*2,P=SC/2,c=document.createElement('canvas');c.width=W;c.height=Hh;{const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,W,Hh)}
+    const ll=itm5186(h.e+CW/2,h.t-CH/2),code=crsFor(ll[1]),q=(e,n)=>{const l=itm5186(e,n);return tm(l[0],l[1],code)},x0=h.e+2*SC,y1=h.t-2*SC,tl=q(x0,y1),tr=q(x0+W*P,y1),bl=q(x0,y1-Hh*P),br=q(x0+W*P,y1-Hh*P),xs=[tl[0],tr[0],bl[0],br[0]],ys=[tl[1],tr[1],bl[1],br[1]],u=[(br[0]-bl[0]+tr[0]-tl[0])/2/W,(br[1]-bl[1]+tr[1]-tl[1])/2/W],v=[(tl[0]-bl[0]+tr[0]-br[0])/2/Hh,(tl[1]-bl[1]+tr[1]-br[1])/2/Hh];
     const nm='우리가람_'+String(h.n).padStart(3,'0')+'_'+code,file='garam_'+String(h.n).padStart(3,'0')+'.jpg',d=buildDXF2000({w:W,h:Hh,ins:bl,u,v,px:Math.hypot(u[0],u[1]),file,key:'garam_'+h.n,ext:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]},code,'0\r\nSECTION\r\n2\r\nENTITIES\r\n0\r\nENDSEC\r\n0\r\nEOF');
     const jb=await new Promise((r,j)=>c.toBlob(x=>x?r(x):j(Error('이미지를 만들지 못했어요')),'image/jpeg',.92)),wh=await saveBlob(zipStore([{name:nm+'.dxf',data:new TextEncoder().encode(d.txt)},{name:file,data:new Uint8Array(await jb.arrayBuffer())}]),nm+'.zip',ok);busy(false);toast('도엽 DXF 저장 완료 → '+wh+' · EPSG:'+code+' ('+CRSN(code)+')')}catch(e){busy(false);toast('저장 실패: '+e.message,1)}};
 /* 패널 */
