@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-24-b50">
+<meta name="build" content="2026-12-24-b51">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -577,12 +577,12 @@ function drawTiles(){
   for(let x=Math.floor(T0/256)-1;x<=Math.floor((T0+Wd()*fz)/256)+1;x++)for(let y=Math.floor(T1/256)-1;y<=Math.floor((T1+Hd()*fz)/256)+1;y++){/* tileMargin */if(RC&&((x+2)*ts<RC.x+t[0]||(x-1)*ts>RC.x+RC.w+t[0]||(y+2)*ts<RC.y+t[1]||(y-1)*ts>RC.y+RC.h+t[1]))continue;
     if(y<0||y>=nt)continue;const xx=((x%nt)+nt)%nt,key=`${useV}/${tz}/${xx}/${y}`;want.add(key);
     let im=tileEls.get(key);
-    if(!im){im=new Image();im.decoding='sync';im.alt='';im.onload=()=>{im.style.visibility='';tOk++;if(tOk===1)diag('')};im.onerror=()=>{if(!im.dataset.fb){im.dataset.fb=1;im.src=A(tz,xx,y)+'?r=1'}else{tErr++;im.style.visibility='hidden';const n=+(im.dataset.rt||0);if(n<6)setTimeout(()=>{if(tileEls.get(key)===im){im.dataset.rt=n+1;im.src=A(tz,xx,y)+'?rt='+Date.now()}},1500*(n+1));if(!tOk&&tErr>3)diag('위성사진 서버에 연결되지 않아요. 회사망에서 <b>xdworld.vworld.kr</b> 접속이 열려 있어야 해요.')}};im.src=A(tz,xx,y);tileEls.set(key,im);$('tiles').appendChild(im)}
+    if(!im){im=new Image();im.decoding='sync';im.alt='';im.onload=()=>{im.style.visibility='';tOk++;if(tOk===1)diag('')};im.onerror=()=>{if(!im.dataset.fb){im.dataset.fb=1;im.src=A(tz,xx,y)+'?r=1'}else{tErr++;im.style.visibility='hidden';const n=+(im.dataset.rt||0);if(n<6)setTimeout(()=>{if(tileEls.get(key)===im){im.dataset.rt=n+1;im.src=A(tz,xx,y)+'?rt='+Date.now()}},1500*(n+1));if(!tOk&&tErr>3&&!(GAR&&GAR.pure()))diag('위성사진 서버에 연결되지 않아요. 회사망에서 <b>xdworld.vworld.kr</b> 접속이 열려 있어야 해요.')}};im.src=A(tz,xx,y);tileEls.set(key,im);$('tiles').appendChild(im)}
     {const L=Math.round((x*256-TA.x)/fz),P=Math.round((y*256-TA.y)/fz);if(im._l!==L){im.style.left=L+'px';im._l=L}if(im._t!==P){im.style.top=P+'px';im._t=P}if(im._s!==ts){im.style.width=im.style.height=ts+'px';im._s=ts}}
   }
   for(const [k,im] of tileEls)if(!want.has(k)){im.remove();tileEls.delete(k)}
   drawSido(t,z,n);drawShc(t,z,n);
-  $('attr').textContent=(useV?(GAR&&GAR.on()?'지도 © 국토교통부 우리가람 길라잡이(2013) · ':'')+'영상 © 국토교통부 브이월드':'영상 © Esri, Maxar')+' · 하천 © OpenStreetMap · 검색 브이월드';
+  $('attr').textContent=(GAR&&GAR.on()?'지도 © 국토교통부 우리가람 길라잡이(2013)'+(GAR.pure()?'':' · '):'')+(GAR&&GAR.pure()?'':useV?'영상 © 국토교통부 브이월드':'영상 © Esri, Maxar')+' · 하천 © OpenStreetMap · 검색 브이월드';
 }
 const sidoEls=new Map(),SR=20037508.342789244,SGZ=9;
 function drawSido(t,z,n){
@@ -1476,7 +1476,7 @@ const _sm=setMode;setMode=function(m){_sm(m);const b=$('sgPick');if(b)b.classLis
 (()=>{const _za=zoomAt,wrap=$('wrap');let anim=null,lastZ=0;const DUR=260,EASE='cubic-bezier(.22,.7,.3,1)';
 function finish(){if(!anim)return;clearTimeout(anim.t);mapEl.style.transition=mapEl.style.transform=mapEl.style.transformOrigin='';if(anim.g){anim.g.style.transition='none';anim.g.style.transform=anim.gt||('scale('+anim.k+')')}const g=anim.g;anim=null;dropGhost(g)}
 function dropGhost(g){if(!g||!g.isConnected)return;const imgs=[...$('tiles').querySelectorAll('img')],t0=Date.now();
-  const chk=()=>{if(!g.isConnected)return;const left=imgs.filter(i=>i.isConnected&&!i.complete).length;if(left&&Date.now()-t0<900){setTimeout(chk,60);return}
+  const chk=()=>{if(!g.isConnected)return;const gp=GAR&&GAR.pure(),left=gp?garGet().wait:imgs.filter(i=>i.isConnected&&!i.complete).length;if(left&&Date.now()-t0<(gp?2000:900)){setTimeout(chk,60);return}
     g.style.transition='opacity .22s';g.style.opacity='0';setTimeout(()=>{g.remove();if(!wrap.querySelector('.zghost'))mapEl.classList.remove('zanim')},240)};chk()}
 zoomAt=function(dz,x=Wd()/2,y=Hd()/2){const nz=Math.min(19,Math.max(5,M.z+dz));if(nz===M.z)return;
   if((window.rvClip&&window.rvClip())||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){_za(dz,x,y);return}
@@ -1880,7 +1880,6 @@ $('tkO').onclick=e=>{const t=e.target.closest('tr[data-c]');if(t){pick=t.dataset
 $('tkC').onclick=async()=>{say('화면 가운데 위치를 찾는 중…');try{const W=await wsh('POINT('+M.lng.toFixed(6)+'%20'+M.lat.toFixed(6)+')'),w=W[0];if(!w){say('이 위치는 중권역 밖이에요.');return}one={c:w.c,n:w.n,s:1};pick=w.c;say('화면 가운데 위치의 중권역이에요.');show()}catch(e){say('찾지 못했어요: '+(e.message||e))}};
 const HD=NM.map(x=>x[0]).concat('초기저류 토양','초기저류 1단','초기저류 2단','초기저류 3단','초기저류 4단'),vals=t=>t?all12(t).concat(IN.map(x=>x[1])):HD.map(()=>'');
 function rows(){if(one)return[['중권역','중권역명','적용 유역',...HD],[one.c,one.n,by[one.c]?by[one.c].n:'값 없음',...vals(by[one.c])]];if(!G||!L.length)return null;return[['하천','지점','면적(km²)','중권역','중권역명','면적비(%)','적용 유역',...HD]].concat(L.flatMap((S,i)=>S.map(s=>[G.nm,nm(i),G.n[i].A.toFixed(2),s.c,s.n,(s.s*100).toFixed(0),by[s.c]?by[s.c].n:'값 없음',...vals(by[s.c])])))}
-const full=()=>[['적용 유역',...HD,'보정 NSE','보정 ROV','검증 NSE','검증 ROV','적용 중권역']].concat(TK.map(t=>[t.n,...vals(t),...t.c,...(t.v||['','']),t.m.join(' ')]));
 const cp=(r,m)=>{const s=r.map(x=>x.join('\t')).join('\n');(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast(m),()=>window.prompt('Ctrl+C로 복사하세요',s))};
 $('tkX').onclick=()=>{const r=rows();r?cp(r,'매개변수를 복사했어요 · 엑셀에 붙여 넣으세요'):toast('먼저 하천을 고르세요')};
 $('tkA').onclick=()=>cp(full(),'24개 유역 전체 표를 복사했어요 · 엑셀에 붙여 넣으세요');
@@ -2043,10 +2042,11 @@ function paint(g,z,ox,oy,W,H,s,im){const cx=0,cy=0,cw=im.width,ch=im.height,kx=c
       const ux=Math.max(cx,x0*ax+bx-3),uy=Math.max(cy,y0*ay+by-3),vx=Math.min(cx+cw,x1*ax+bx+3),vy=Math.min(cy+ch,y1*ay+by+3);if(vx>ux&&vy>uy)g.drawImage(im,ux,uy,vx-ux,vy-uy,ux,uy,vx-ux,vy-uy)};
     if(x0<0&&s.xl||y0<0&&s.xt||x1>s.w&&s.xr||y1>s.h&&s.xb){const ax=cw/(s.w+s.xl+s.xr),ay=ch/(s.h+s.xt+s.xb);go(ax,ay,s.xl*ax,s.xt*ay)}go(kx,ky,0,0);g.restore()}}
 /* 화면 */
-const lay=document.createElement('div');lay.id='grl';$('tiles').after(lay);const css=document.createElement('style');css.textContent='#grl,.zghost .grl{position:absolute;inset:0;pointer-events:none;will-change:transform}#grl canvas,.zghost .grl canvas{position:absolute}#bsw{position:absolute;z-index:465;right:64px;top:12px;display:flex;height:40px;border-radius:8px;overflow:hidden;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}#bsw button{height:40px;padding:0 14px;border:0;border-radius:0;background:#fff;color:#0f1d22;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}#bsw button+button{border-left:1px solid #d5dde1}#bsw button:hover{background:#eaf3f7}#bsw button[aria-pressed=true]{background:#38bdf8;color:#04202c}#bsw button:focus-visible{outline:2px solid #04202c;outline-offset:-4px}body.gron #sido,body.gron #sggl,body.gron #sidol{display:none}#grS{margin-top:8px}';document.head.appendChild(css);
+const lay=document.createElement('div');lay.id='grl';$('tiles').after(lay);const css=document.createElement('style');css.textContent='#grl,.zghost .grl{position:absolute;inset:0;pointer-events:none;will-change:transform}#grl canvas,.zghost .grl canvas{position:absolute}#bsw{position:absolute;z-index:465;right:64px;top:12px;display:flex;height:40px;border-radius:8px;overflow:hidden;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}#bsw button{height:40px;padding:0 14px;border:0;border-radius:0;background:#fff;color:#0f1d22;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}#bsw button+button{border-left:1px solid #d5dde1}#bsw button:hover{background:#eaf3f7}#bsw button[aria-pressed=true]{background:#38bdf8;color:#04202c}#bsw button:focus-visible{outline:2px solid #04202c;outline-offset:-4px}body.garpure #map,body.garpure .zghost{background:rgb(206,239,252)!important}body.garpure #map.zanim{background:transparent!important}body.garpure #tiles,body.garpure .zghost>div:first-child{visibility:hidden}body.gron #sido,body.gron #sggl,body.gron #sidol{display:none}#grS{margin-top:8px}';document.head.appendChild(css);
 const on=()=>!!S.grOn,al=()=>Math.max(.1,Math.min(1,(S.grA==null?100:+S.grA)/100)),els=new Map();
+const pure=()=>on()&&al()===1; /* 우리가람만: 위성을 숨기고 빈 곳은 지도의 바다색 */
 const redo=(c,z)=>{const s=lv(z),g=c.getContext('2d');c._w=[];for(const h of c._s){const im=h.c||has(h.n,s);if(im)paint(g,z,c._x,c._y,256,256,h,h.c||pic(h,im));else c._w.push(h.n)}};
-function draw(){const o=on(),z=M.z===13?14:M.z,low=M.z<9;document.body.classList.toggle('gron',o&&al()>=.5&&!low);if(!o||low||!window.TA||TA.z!==z){if(els.size){els.forEach(c=>c.remove());els.clear()}return}
+function draw(){const o=on(),z=M.z===13?14:M.z,low=false;document.body.classList.toggle('garpure',pure());document.body.classList.toggle('gron',o&&al()>=.5&&!low);if(!o||low||!window.TA||TA.z!==z){if(els.size){els.forEach(c=>c.remove());els.clear()}return}
   const t=TL(),fz=2**(z-M.z),ts=256/fz,T0=t[0]*fz,T1=t[1]*fz,want=new Set(),need=new Set();lay.style.transform=$('tiles').style.transform;lay.style.opacity=al();
   for(let x=Math.floor(T0/256);x<=Math.floor((T0+Wd()*fz)/256);x++)for(let y=Math.floor(T1/256);y<=Math.floor((T1+Hd()*fz)/256);y++){const key=z+'/'+x+'/'+y;let c=els.get(key);want.add(key);if(!c){const s=inBox(box(z,x*256,y*256,256,256),lv(z));c=document.createElement('canvas');c.width=c.height=256;c._x=x*256;c._y=y*256;c._s=s;c._z=z;redo(c,z);els.set(key,c);lay.appendChild(c)}
     c._w.forEach(n=>need.add(n));c.style.left=Math.round((x*256-TA.x)/fz)+'px';c.style.top=Math.round((y*256-TA.y)/fz)+'px';c.style.width=c.style.height=ts+'px'}
@@ -2055,11 +2055,11 @@ function draw(){const o=on(),z=M.z===13?14:M.z,low=M.z<9;document.body.classList
   for(const n of need)if(!wait.has(n+'/'+s))get(n,s).then(()=>{els.forEach(c=>{if(lv(c._z)===s&&c._w.includes(n))redo(c,c._z)});ui()},e=>{err=e.message;ui();setTimeout(()=>{if(err)render()},5000)})}
 const _dt=drawTiles;drawTiles=function(){_dt();try{draw();ui()}catch(e){console.warn('gar',e)}};
 /* 저장: 위성 대신(또는 위에) 우리가람 */
-GAR={on:()=>on(),skip:(z,x,y)=>on()&&al()===1&&full(z,x*256,y*256,256,256),async out(g,z,ox,oy,W,H){if(!on())return;const s=lv(z),L=inBox(box(z,ox,oy,W,H),s);if(!L.length)return;let c=null,h=g;if(al()<1){c=document.createElement('canvas');c.width=W;c.height=H;h=c.getContext('2d')}let i=0;for(const q of L){busy('우리가람 조각 '+(++i)+'/'+L.length+' 그리는 중…',i/L.length);if(q.c){paint(h,z,ox,oy,W,H,q,q.c);continue}const p=get(q.n,s);const j=wait.get(q.n+'/'+s);if(j)j.x=1;paint(h,z,ox,oy,W,H,q,pic(q,await p))}if(c){g.save();g.globalAlpha=al();g.drawImage(c,0,0);g.restore();c.width=c.height=0}},
+GAR={on:()=>on(),pure,skip:()=>pure(),async out(g,z,ox,oy,W,H){if(!on())return;if(pure()){g.fillStyle='rgb(206,239,252)';g.fillRect(0,0,W,H)}const s=lv(z),L=inBox(box(z,ox,oy,W,H),s);if(!L.length)return;let c=null,h=g;if(al()<1){c=document.createElement('canvas');c.width=W;c.height=H;h=c.getContext('2d')}let i=0;for(const q of L){busy('우리가람 조각 '+(++i)+'/'+L.length+' 그리는 중…',i/L.length);if(q.c){paint(h,z,ox,oy,W,H,q,q.c);continue}const p=get(q.n,s);const j=wait.get(q.n+'/'+s);if(j)j.x=1;paint(h,z,ox,oy,W,H,q,pic(q,await p))}if(c){g.save();g.globalAlpha=al();g.drawImage(c,0,0);g.restore();c.width=c.height=0}},
   copy(b){if(!els.size)return;const d=document.createElement('div');d.className='grl';d.style.transform=lay.style.transform;d.style.opacity=lay.style.opacity;els.forEach(c=>{const k=c.cloneNode();k.getContext('2d').drawImage(c,0,0);d.appendChild(k)});b.appendChild(d)}};
 /* 패널에서 바로 DXF 받기 */
 $('grC').innerHTML=$('crs').innerHTML;$('grC').value=$('crs').value;$('grC').onchange=()=>{$('crs').value=$('grC').value;$('crs').dispatchEvent(new Event('change',{bubbles:true}))};
-$('grD1').onclick=async()=>{if(M.z<9)return toast('조금 더 확대한 뒤 받아 주세요 (9레벨부터)',1);if(!S.grOn)setOn(true);const k={b:S.fBox,w:S.outW,h:S.outH,z:S.hqZ},w=Wd(),h=Hd(),a=toLL(0,0),b=toLL(w,h),m=Math.min(4,20000/w);
+$('grD1').onclick=async()=>{if(!S.grOn)setOn(true);const k={b:S.fBox,w:S.outW,h:S.outH,z:S.hqZ},w=Wd(),h=Hd(),a=toLL(0,0),b=toLL(w,h),m=Math.min(4,20000/w);
   try{S.fBox=[a.getLat(),a.getLng(),b.getLat(),b.getLng()];S.outW=Math.round(w*m);S.outH=Math.round(h*m);S.hqZ=M.z>=12?Math.max(M.z,Math.min(15,M.z+2)):M.z+3;$('dst').textContent='';await $('dxfimg').onclick();say($('dst').textContent)}finally{S.fBox=k.b;S.outW=k.w;S.outH=k.h;S.hqZ=k.z;save();render()}};
 $('grD2').onclick=async()=>{const h=here();if(!h)return toast('도엽 위로 이동한 뒤 받아 주세요',1);try{const ok=await dirReady();busy('우리가람 '+h.n+'쪽 도엽 만드는 중…',.2);const im=await Promise.all([0,1,2,3].map(i=>get('h'+String(h.n).padStart(3,'0')+'_'+i,0))),W=PW,Hh=PH,P=SC,c=document.createElement('canvas');c.width=W;c.height=Hh;{const g=c.getContext('2d');im.forEach((m,i)=>g.drawImage(m,i%2*2826,(i>>1)*1924));const E=await get('e'+String(h.n).padStart(3,'0'),0),D=q=>[(q.e-h.e-25.4)/SC,(h.t-25.4-q.t)/SC,q.w/SC,q.h/SC];for(const q of LS[0])if((q.c||q.p!=null)&&q.e>h.e-50&&q.e<h.e+CW-200&&q.t<h.t+50&&q.t>h.t-CH+200){const im=q.c||(q.n==='e'+String(h.n).padStart(3,'0')?E[q.p]:0);if(im)g.drawImage(im,...D(q))}}
     const ll=itm5186(h.e+CW/2,h.t-CH/2),code=crsFor(ll[1]),q=(e,n)=>{const l=itm5186(e,n);return tm(l[0],l[1],code)},x0=h.e+25.4,y1=h.t-25.4,tl=q(x0,y1),tr=q(x0+W*P,y1),bl=q(x0,y1-Hh*P),br=q(x0+W*P,y1-Hh*P),xs=[tl[0],tr[0],bl[0],br[0]],ys=[tl[1],tr[1],bl[1],br[1]],u=[(br[0]-bl[0]+tr[0]-tl[0])/2/W,(br[1]-bl[1]+tr[1]-tl[1])/2/W],v=[(tl[0]-bl[0]+tr[0]-br[0])/2/Hh,(tl[1]-bl[1]+tr[1]-br[1])/2/Hh];
@@ -2070,11 +2070,11 @@ const say=t=>{if($('grM').textContent!==t)$('grM').textContent=t};
 const here=()=>{const t=tm(M.lat,M.lng,CR);return SH.find(s=>t[0]>=s.e&&t[0]<s.e+CW&&t[1]<=s.t&&t[1]>s.t-CH)};
 function ui(){{const h1=here();$('grD2').disabled=!h1;const t1=h1?h1.n+'·'+(h1.n+1)+'쪽 도엽 DXF 받기':'이 도엽 한 장 DXF 받기';if($('grD2').textContent!==t1)$('grD2').textContent=t1;if($('grC').value!==$('crs').value)$('grC').value=$('crs').value}
   $('bswS').setAttribute('aria-pressed',!on());$('bswG').setAttribute('aria-pressed',on());const b=$('dxfimg'),n=on()?'DXF+우리가람':'DXF+위성사진';if(b&&b.textContent!==n)b.textContent=n;
-  if(err)return say(err);if(!S.grOn)return say('지도 표시를 켜면 보여요.');if(M.z<9)return say('조금 더 확대하면 보여요 (9레벨부터).');const h=here();say((wait.size?'도엽 불러오는 중… · ':'')+(h?'가운데 도엽 '+h.n+'·'+(h.n+1)+'쪽':(ih=>ih?'가운데는 '+ih[0].replace('-','쪽의 별도 칸 '):'가운데는 도엽 밖이에요')((t=>INS.find(q=>t[0]>=q[1]&&t[0]<q[1]+q[3]*SC&&t[1]<=q[2]&&t[1]>q[2]-q[4]*SC))(tm(M.lat,M.lng,CR))))+' · 1:75,000')}
+  if(err)return say(err);if(!S.grOn)return say('지도 표시를 켜면 보여요.');const h=here();say((wait.size?'도엽 불러오는 중… · ':'')+(h?'가운데 도엽 '+h.n+'·'+(h.n+1)+'쪽':(ih=>ih?'가운데는 '+ih[0].replace('-','쪽의 별도 칸 '):'가운데는 도엽 밖이에요')((t=>INS.find(q=>t[0]>=q[1]&&t[0]<q[1]+q[3]*SC&&t[1]<=q[2]&&t[1]>q[2]-q[4]*SC))(tm(M.lat,M.lng,CR))))+' · 1:75,000')}
 const setOn=v=>{S.grOn=v;$('grO').checked=v;save();render()};
 /* 지도 위 전환 버튼: 위성 / 우리가람 */
 $('bsw').addEventListener('pointerdown',e=>e.stopPropagation());$('bsw').addEventListener('dblclick',e=>e.stopPropagation());
-$('bswS').onclick=()=>setOn(false);$('bswG').onclick=()=>{S.grA=100;$('grA').value=100;if(M.z<9)setView(M.lat,M.lng,9);setOn(true)};
+$('bswS').onclick=()=>setOn(false);$('bswG').onclick=()=>{S.grA=100;$('grA').value=100;setOn(true)};
 $('grO').checked=!!S.grOn;$('grO').onchange=()=>setOn($('grO').checked);$('grA').value=S.grA==null?100:S.grA;$('grA').oninput=()=>{S.grA=+$('grA').value;save();render()};
 $('grN').addEventListener('change',()=>{const v=Math.round(+$('grN').value);if(!v)return;const s=BY.get(v%2?v:v-1);if(!s)return toast('1:75,000 도엽은 1~312쪽이에요');$('grN').value='';const l=itm5186(s.e+CW/2,s.t-CH/2);if(!S.grOn)setOn(true);setView(l[0],l[1],12);render()});
 ui();try{navigator.storage.getDirectory().then(d=>d.removeEntry('garam.pdf')).catch(()=>{})}catch(e){}
