@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta name="build" content="2026-12-24-b47">
+<meta name="build" content="2026-12-24-b48">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위성지도</title>
@@ -2010,56 +2010,52 @@ $('rcV').onclick=e=>{const t=e.target.closest('tr[data-c]'),x=t&&IX.get(t.datase
 $('rcW').onclick=()=>window.open('https://river.go.kr/map/rimMap.do','_blank','noopener');
 clear();window.rcGet=()=>({n:themes.filter(mine).length,LD,IX});
 }catch(e){console.warn('hyRim',e)}})();
-/* ---------- 우리가람 길라잡이 지도 (hyGar): 국토교통부 2013년판 도엽 156장(garam/*.avif, s*.avif는 축소본) ---------- */
+/* ---------- 우리가람 길라잡이 지도 (hyGar): 국토교통부 2013년판 도엽 156장, 300dpi. garam2/ h=원본 해상도 4조각, m=1/3, s=1/8 축소본 ---------- */
 let GAR=null;const satNm=()=>GAR&&GAR.on()?'우리가람':'위성사진';
 (()=>{try{
-const PW=2830,PH=1928,FL=-2,FT=-2,SC=12.7,CW=36000,CH=24525,CR=5186;
+const PW=5660,PH=3856,SC=6.35,CW=36000,CH=24525,CR=5186;
 /* 도엽 배치 [행,시작 열,시작 번호,개수] · 원점은 하천 물선 자료와 맞춰 구함 */
 const SH=[];{const E0=76076,N0=642896;[[0,3,3,5],[1,3,13,5],[2,1,23,8],[3,1,39,8],[4,1,55,8],[5,1,71,9],[6,1,89,9],[7,1,107,9],[8,1,125,9],[9,1,143,9],[10,1,161,9],[11,2,179,8],[12,2,195,8],[13,1,211,9],[14,1,229,8],[15,0,245,8],[16,0,261,8],[17,0,277,6],[18,0,289,5],[19,2,299,1]].forEach(([r,c,n,k])=>{for(let i=0;i<k;i++)SH.push({n:n+2*i,e:E0+(c+i)*CW,t:N0-r*CH})});SH.push({n:1,e:303297,t:667421});[[0,301],[1,307]].forEach(([r,n])=>{for(let i=0;i<3;i++)SH.push({n:n+2*i,e:135270+(i-1)*CW,t:113745-r*CH})})}
 const BY=new Map(SH.map(s=>[s.n,s]));
-let err='';const LR=[new Map(),new Map()],CAP=[10,160],wait=new Map(),Q=[];let run=0;
-/* 선명 보정: 밝기만 언샵(반경 0.8, 세기 1.0). 스캔이 150dpi라 흐린 글자·등고선을 또렷하게 */
-const WK=`onmessage=async e=>{const{id,b}=e.data;try{const m=await createImageBitmap(b),w=m.width,h=m.height,c=new OffscreenCanvas(w,h),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(m,0,0);m.close();const I=g.getImageData(0,0,w,h),d=I.data,n=w*h,Y=new Float32Array(n),T=new Float32Array(n),a=.4992,p=.2285,q=.0219;for(let i=0,k=0;i<n;i++,k+=4)Y[i]=.299*d[k]+.587*d[k+1]+.114*d[k+2];
-for(let y=0;y<h;y++){const o=y*w;for(let x=0;x<w;x++){const l=x>0?x-1:0,l2=x>1?x-2:0,r=x<w-1?x+1:w-1,r2=x<w-2?x+2:w-1;T[o+x]=a*Y[o+x]+p*(Y[o+l]+Y[o+r])+q*(Y[o+l2]+Y[o+r2])}}
-for(let y=0;y<h;y++){const o=y*w,u=(y>0?y-1:0)*w,u2=(y>1?y-2:0)*w,v=(y<h-1?y+1:h-1)*w,v2=(y<h-2?y+2:h-1)*w;for(let x=0;x<w;x++){const f=Y[o+x]-(a*T[o+x]+p*(T[u+x]+T[v+x])+q*(T[u2+x]+T[v2+x])),k=(o+x)*4;d[k]+=f;d[k+1]+=f;d[k+2]+=f}}
-g.putImageData(I,0,0);const s=c.transferToImageBitmap();postMessage({id,s},[s])}catch(x){postMessage({id,err:1})}}`;
-let ws=null,wi=0,sq=0;const sw=new Map();
-const crisp=b=>{try{if(!ws)ws=[0,1].map(()=>{const w=new Worker(URL.createObjectURL(new Blob([WK],{type:'text/javascript'})));w.onmessage=e=>{const p=sw.get(e.data.id);sw.delete(e.data.id);if(p)e.data.s?p[0](e.data.s):createImageBitmap(p[1]).then(p[0],p[2])};return w});return new Promise((ok,no)=>{const id=++sq;sw.set(id,[ok,b,no]);ws[wi++%2].postMessage({id,b})})}catch(e){return createImageBitmap(b)}};
-function pump(){while(run<6&&Q.length){const j=Q.pop();run++;fetch('garam/'+(j.s?'s':'')+String(j.n).padStart(3,'0')+'.avif').then(r=>{if(!r.ok)throw Error(r.status);return r.blob()}).then(b=>crisp(b)).then(b=>{wait.delete(j.k);err='';const m=LR[j.s];m.set(j.n,b);while(m.size>CAP[j.s]){const o=m.keys().next().value;m.get(o).close();m.delete(o)}j.ok.forEach(f=>f(b))},e=>{wait.delete(j.k);j.no.forEach(f=>f(Error('우리가람 지도를 불러오지 못했어요 ('+e.message+')')))}).finally(()=>{run--;pump()})}}
+/* 확대 단계별 조각: 0=원본 해상도(도엽당 4장, 이웃과 8px 겹침) 1=축소 2=중간. e,t=왼쪽 위 좌표, w,h=크기(m), x*=가장자리 틈 메움(m) */
+const LS=[[],[],[]];for(const s of SH){const p=String(s.n).padStart(3,'0'),e=s.e+25.4,t=s.t-25.4;for(let r=0;r<2;r++)for(let q=0;q<2;q++)LS[0].push({n:'h'+p+'_'+(r*2+q),e:e+q*2826*SC,t:t-r*1924*SC,w:2834*SC,h:1932*SC,xl:q?0:40,xr:q?49:0,xt:r?0:40,xb:r?30:0});for(const[l,c]of[[1,'s'],[2,'m']])LS[l].push({n:c+p,e,t,w:PW*SC,h:PH*SC,xl:40,xr:49,xt:40,xb:30})}
+const lv=z=>z<=11?1:z<=12?2:0;
+let err='';const LR=[new Map(),new Map(),new Map()],CAP=[16,160,30],wait=new Map(),Q=[];let run=0;
+function pump(){while(run<6&&Q.length){const j=Q.pop();run++;fetch('garam2/'+j.n+'.avif').then(r=>{if(!r.ok)throw Error(r.status);return r.blob()}).then(b=>createImageBitmap(b)).then(b=>{wait.delete(j.k);err='';const m=LR[j.s];m.set(j.n,b);while(m.size>CAP[j.s]){const o=m.keys().next().value;m.get(o).close();m.delete(o)}j.ok.forEach(f=>f(b))},e=>{wait.delete(j.k);j.no.forEach(f=>f(Error('우리가람 지도를 불러오지 못했어요 ('+e.message+')')))}).finally(()=>{run--;pump()})}}
 const has=(n,s)=>{const m=LR[s],b=m.get(n);if(b){m.delete(n);m.set(n,b)}return b};
 const get=(n,s)=>{const b=has(n,s);if(b)return Promise.resolve(b);const k=n+'/'+s;let j=wait.get(k);if(!j){wait.set(k,j={k,n,s,ok:[],no:[]});Q.push(j);pump()}return new Promise((ok,no)=>{j.ok.push(ok);j.no.push(no)})};
 /* 화면 네모(세계 픽셀)와 겹치는 도엽 */
 const box=(z,x,y,w,h)=>{const P=[[x,y],[x+w,y],[x,y+h],[x+w,y+h],[x+w/2,y],[x+w/2,y+h]].map(p=>{const l=unmerc(p[0],p[1],z);return tm(l[0],l[1],CR)});return[Math.min(...P.map(p=>p[0])),Math.min(...P.map(p=>p[1])),Math.max(...P.map(p=>p[0])),Math.max(...P.map(p=>p[1]))]};
-const inBox=b=>SH.filter(s=>s.e<b[2]&&s.e+CW>b[0]&&s.t>b[1]&&s.t-CH<b[3]);
+const inBox=(b,l)=>LS[l].filter(s=>s.e-s.xl<b[2]&&s.e+s.w+s.xr>b[0]&&s.t+s.xt>b[1]&&s.t-s.h-s.xb<b[3]);
 const full=(z,x,y,w,h)=>[[x,y],[x+w,y],[x,y+h],[x+w,y+h]].every(p=>{const l=unmerc(p[0],p[1],z),t=tm(l[0],l[1],CR);return SH.some(s=>t[0]>=s.e&&t[0]<=s.e+CW&&t[1]<=s.t&&t[1]>=s.t-CH)});
 /* 도엽 한 장을 256px 조각마다 좌표 변환해서 그림 */
-function paint(g,z,ox,oy,W,H,s,im){const k=im.width/PW,cx=0,cy=0,cw=im.width,ch=im.height;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
-  for(let X=Math.floor(ox/256)*256;X<ox+W;X+=256)for(let Y=Math.floor(oy/256)*256;Y<oy+H;Y+=256){const q=[[X,Y],[X+256,Y],[X,Y+256]].map(p=>{const l=unmerc(p[0],p[1],z),t=tm(l[0],l[1],CR);return[t[0]-s.e,s.t-t[1]]}),q3=[q[1][0]+q[2][0]-q[0][0],q[1][1]+q[2][1]-q[0][1]],xs=[...q.map(p=>p[0]),q3[0]],ys=[...q.map(p=>p[1]),q3[1]],x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);if(x1<0||y1<0||x0>CW||y0>CH)continue;
+function paint(g,z,ox,oy,W,H,s,im){const cx=0,cy=0,cw=im.width,ch=im.height,kx=cw/s.w,ky=ch/s.h;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  for(let X=Math.floor(ox/256)*256;X<ox+W;X+=256)for(let Y=Math.floor(oy/256)*256;Y<oy+H;Y+=256){const q=[[X,Y],[X+256,Y],[X,Y+256]].map(p=>{const l=unmerc(p[0],p[1],z),t=tm(l[0],l[1],CR);return[t[0]-s.e,s.t-t[1]]}),q3=[q[1][0]+q[2][0]-q[0][0],q[1][1]+q[2][1]-q[0][1]],xs=[...q.map(p=>p[0]),q3[0]],ys=[...q.map(p=>p[1]),q3[1]],x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);if(x1<-s.xl||y1<-s.xt||x0>s.w+s.xr||y0>s.h+s.xb)continue;
     g.save();g.beginPath();g.rect(X-ox,Y-oy,256,256);g.clip();
     const go=(ax,ay,bx,by)=>{/* 땅 좌표(m) → 원본 px : x*ax+bx */const p=q.map(v=>[v[0]*ax+bx,v[1]*ay+by]),a=(p[1][0]-p[0][0])/256,b=(p[1][1]-p[0][1])/256,c=(p[2][0]-p[0][0])/256,d=(p[2][1]-p[0][1])/256,D=a*d-b*c;g.setTransform(d/D,-b/D,-c/D,a/D,0,0);const e=(-p[0][0]*d+p[0][1]*c)/D+X-ox,f=(p[0][0]*b-p[0][1]*a)/D+Y-oy;g.setTransform(d/D,-b/D,-c/D,a/D,e,f);
       const ux=Math.max(cx,x0*ax+bx-3),uy=Math.max(cy,y0*ay+by-3),vx=Math.min(cx+cw,x1*ax+bx+3),vy=Math.min(cy+ch,y1*ay+by+3);if(vx>ux&&vy>uy)g.drawImage(im,ux,uy,vx-ux,vy-uy,ux,uy,vx-ux,vy-uy)};
-    if(x0<60||y0<60||x1>CW-60||y1>CH-60)go(cw/(CW+30),ch/(CH+30),cx+cw*15/(CW+30),cy+ch*15/(CH+30));go(k/SC,k/SC,FL*k,FT*k);g.restore()}}
+    if(x0<0&&s.xl||y0<0&&s.xt||x1>s.w&&s.xr||y1>s.h&&s.xb){const ax=cw/(s.w+s.xl+s.xr),ay=ch/(s.h+s.xt+s.xb);go(ax,ay,s.xl*ax,s.xt*ay)}go(kx,ky,0,0);g.restore()}}
 /* 화면 */
 const lay=document.createElement('div');lay.id='grl';$('tiles').after(lay);const css=document.createElement('style');css.textContent='#grl,.zghost .grl{position:absolute;inset:0;pointer-events:none;will-change:transform}#grl canvas,.zghost .grl canvas{position:absolute}body.gron #sido,body.gron #sggl,body.gron #sidol{display:none}#grS{margin-top:8px}';document.head.appendChild(css);
 const on=()=>!!S.grOn,al=()=>Math.max(.1,Math.min(1,(S.grA==null?100:+S.grA)/100)),els=new Map();
-const redo=(c,z)=>{const s=z<=11?1:0,g=c.getContext('2d');c._w=[];for(const h of c._s){const im=has(h.n,s);if(im)paint(g,z,c._x,c._y,256,256,h,im);else c._w.push(h.n)}};
+const redo=(c,z)=>{const s=lv(z),g=c.getContext('2d');c._w=[];for(const h of c._s){const im=has(h.n,s);if(im)paint(g,z,c._x,c._y,256,256,h,im);else c._w.push(h.n)}};
 function draw(){const o=on(),z=M.z===13?14:M.z,low=M.z<9;document.body.classList.toggle('gron',o&&al()>=.5&&!low);if(!o||low||!window.TA||TA.z!==z){if(els.size){els.forEach(c=>c.remove());els.clear()}return}
   const t=TL(),fz=2**(z-M.z),ts=256/fz,T0=t[0]*fz,T1=t[1]*fz,want=new Set(),need=new Set();lay.style.transform=$('tiles').style.transform;lay.style.opacity=al();
-  for(let x=Math.floor(T0/256);x<=Math.floor((T0+Wd()*fz)/256);x++)for(let y=Math.floor(T1/256);y<=Math.floor((T1+Hd()*fz)/256);y++){const key=z+'/'+x+'/'+y;let c=els.get(key);want.add(key);if(!c){const s=inBox(box(z,x*256,y*256,256,256));c=document.createElement('canvas');c.width=c.height=256;c._x=x*256;c._y=y*256;c._s=s;c._z=z;redo(c,z);els.set(key,c);lay.appendChild(c)}
+  for(let x=Math.floor(T0/256);x<=Math.floor((T0+Wd()*fz)/256);x++)for(let y=Math.floor(T1/256);y<=Math.floor((T1+Hd()*fz)/256);y++){const key=z+'/'+x+'/'+y;let c=els.get(key);want.add(key);if(!c){const s=inBox(box(z,x*256,y*256,256,256),lv(z));c=document.createElement('canvas');c.width=c.height=256;c._x=x*256;c._y=y*256;c._s=s;c._z=z;redo(c,z);els.set(key,c);lay.appendChild(c)}
     c._w.forEach(n=>need.add(n));c.style.left=Math.round((x*256-TA.x)/fz)+'px';c.style.top=Math.round((y*256-TA.y)/fz)+'px';c.style.width=c.style.height=ts+'px'}
   els.forEach((c,k)=>{if(!want.has(k)){c.remove();els.delete(k)}});
-  const s=z<=11?1:0;for(let i=Q.length-1;i>=0;i--)if(!Q[i].x&&!(Q[i].s===s&&need.has(Q[i].n))){wait.delete(Q[i].k);Q.splice(i,1)}
-  for(const n of need)if(!wait.has(n+'/'+s))get(n,s).then(()=>{els.forEach(c=>{if((c._z<=11?1:0)===s&&c._w.includes(n))redo(c,c._z)});ui()},e=>{err=e.message;ui();setTimeout(()=>{if(err)render()},5000)})}
+  const s=lv(z);for(let i=Q.length-1;i>=0;i--)if(!Q[i].x&&!(Q[i].s===s&&need.has(Q[i].n))){wait.delete(Q[i].k);Q.splice(i,1)}
+  for(const n of need)if(!wait.has(n+'/'+s))get(n,s).then(()=>{els.forEach(c=>{if(lv(c._z)===s&&c._w.includes(n))redo(c,c._z)});ui()},e=>{err=e.message;ui();setTimeout(()=>{if(err)render()},5000)})}
 const _dt=drawTiles;drawTiles=function(){_dt();try{draw();ui()}catch(e){console.warn('gar',e)}};
 /* 저장: 위성 대신(또는 위에) 우리가람 */
-GAR={on:()=>on(),skip:(z,x,y)=>on()&&al()===1&&full(z,x*256,y*256,256,256),async out(g,z,ox,oy,W,H){if(!on())return;const s=z<=11?1:0,L=inBox(box(z,ox,oy,W,H));if(!L.length)return;let c=null,h=g;if(al()<1){c=document.createElement('canvas');c.width=W;c.height=H;h=c.getContext('2d')}let i=0;for(const q of L){busy('우리가람 도엽 '+(++i)+'/'+L.length+' 그리는 중…',i/L.length);const p=get(q.n,s);const j=wait.get(q.n+'/'+s);if(j)j.x=1;paint(h,z,ox,oy,W,H,q,await p)}if(c){g.save();g.globalAlpha=al();g.drawImage(c,0,0);g.restore();c.width=c.height=0}},
+GAR={on:()=>on(),skip:(z,x,y)=>on()&&al()===1&&full(z,x*256,y*256,256,256),async out(g,z,ox,oy,W,H){if(!on())return;const s=lv(z),L=inBox(box(z,ox,oy,W,H),s);if(!L.length)return;let c=null,h=g;if(al()<1){c=document.createElement('canvas');c.width=W;c.height=H;h=c.getContext('2d')}let i=0;for(const q of L){busy('우리가람 조각 '+(++i)+'/'+L.length+' 그리는 중…',i/L.length);const p=get(q.n,s);const j=wait.get(q.n+'/'+s);if(j)j.x=1;paint(h,z,ox,oy,W,H,q,await p)}if(c){g.save();g.globalAlpha=al();g.drawImage(c,0,0);g.restore();c.width=c.height=0}},
   copy(b){if(!els.size)return;const d=document.createElement('div');d.className='grl';d.style.transform=lay.style.transform;d.style.opacity=lay.style.opacity;els.forEach(c=>{const k=c.cloneNode();k.getContext('2d').drawImage(c,0,0);d.appendChild(k)});b.appendChild(d)}};
 /* 패널에서 바로 DXF 받기 */
 $('grC').innerHTML=$('crs').innerHTML;$('grC').value=$('crs').value;$('grC').onchange=()=>{$('crs').value=$('grC').value;$('crs').dispatchEvent(new Event('change',{bubbles:true}))};
 $('grD1').onclick=async()=>{if(M.z<9)return toast('조금 더 확대한 뒤 받아 주세요 (9레벨부터)',1);if(!S.grOn)setOn(true);const k={b:S.fBox,w:S.outW,h:S.outH,z:S.hqZ},w=Wd(),h=Hd(),a=toLL(0,0),b=toLL(w,h),m=Math.min(4,20000/w);
-  try{S.fBox=[a.getLat(),a.getLng(),b.getLat(),b.getLng()];S.outW=Math.round(w*m);S.outH=Math.round(h*m);S.hqZ=Math.max(M.z,Math.min(14,M.z+3));$('dst').textContent='';await $('dxfimg').onclick();say($('dst').textContent)}finally{S.fBox=k.b;S.outW=k.w;S.outH=k.h;S.hqZ=k.z;save();render()}};
-$('grD2').onclick=async()=>{const h=here();if(!h)return toast('도엽 위로 이동한 뒤 받아 주세요',1);try{const ok=await dirReady();busy('우리가람 '+h.n+'쪽 도엽 만드는 중…',.2);const im=await get(h.n,0),W=PW*2,Hh=PH*2,P=SC/2,c=document.createElement('canvas');c.width=W;c.height=Hh;{const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,W,Hh)}
-    const ll=itm5186(h.e+CW/2,h.t-CH/2),code=crsFor(ll[1]),q=(e,n)=>{const l=itm5186(e,n);return tm(l[0],l[1],code)},x0=h.e+2*SC,y1=h.t-2*SC,tl=q(x0,y1),tr=q(x0+W*P,y1),bl=q(x0,y1-Hh*P),br=q(x0+W*P,y1-Hh*P),xs=[tl[0],tr[0],bl[0],br[0]],ys=[tl[1],tr[1],bl[1],br[1]],u=[(br[0]-bl[0]+tr[0]-tl[0])/2/W,(br[1]-bl[1]+tr[1]-tl[1])/2/W],v=[(tl[0]-bl[0]+tr[0]-br[0])/2/Hh,(tl[1]-bl[1]+tr[1]-br[1])/2/Hh];
+  try{S.fBox=[a.getLat(),a.getLng(),b.getLat(),b.getLng()];S.outW=Math.round(w*m);S.outH=Math.round(h*m);S.hqZ=M.z>=12?Math.max(M.z,Math.min(15,M.z+2)):M.z+3;$('dst').textContent='';await $('dxfimg').onclick();say($('dst').textContent)}finally{S.fBox=k.b;S.outW=k.w;S.outH=k.h;S.hqZ=k.z;save();render()}};
+$('grD2').onclick=async()=>{const h=here();if(!h)return toast('도엽 위로 이동한 뒤 받아 주세요',1);try{const ok=await dirReady();busy('우리가람 '+h.n+'쪽 도엽 만드는 중…',.2);const im=await Promise.all([0,1,2,3].map(i=>get('h'+String(h.n).padStart(3,'0')+'_'+i,0))),W=PW,Hh=PH,P=SC,c=document.createElement('canvas');c.width=W;c.height=Hh;{const g=c.getContext('2d');im.forEach((m,i)=>g.drawImage(m,i%2*2826,(i>>1)*1924))}
+    const ll=itm5186(h.e+CW/2,h.t-CH/2),code=crsFor(ll[1]),q=(e,n)=>{const l=itm5186(e,n);return tm(l[0],l[1],code)},x0=h.e+25.4,y1=h.t-25.4,tl=q(x0,y1),tr=q(x0+W*P,y1),bl=q(x0,y1-Hh*P),br=q(x0+W*P,y1-Hh*P),xs=[tl[0],tr[0],bl[0],br[0]],ys=[tl[1],tr[1],bl[1],br[1]],u=[(br[0]-bl[0]+tr[0]-tl[0])/2/W,(br[1]-bl[1]+tr[1]-tl[1])/2/W],v=[(tl[0]-bl[0]+tr[0]-br[0])/2/Hh,(tl[1]-bl[1]+tr[1]-br[1])/2/Hh];
     const nm='우리가람_'+String(h.n).padStart(3,'0')+'_'+code,file='garam_'+String(h.n).padStart(3,'0')+'.jpg',d=buildDXF2000({w:W,h:Hh,ins:bl,u,v,px:Math.hypot(u[0],u[1]),file,key:'garam_'+h.n,ext:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]},code,'0\r\nSECTION\r\n2\r\nENTITIES\r\n0\r\nENDSEC\r\n0\r\nEOF');
     const jb=await new Promise((r,j)=>c.toBlob(x=>x?r(x):j(Error('이미지를 만들지 못했어요')),'image/jpeg',.92)),wh=await saveBlob(zipStore([{name:nm+'.dxf',data:new TextEncoder().encode(d.txt)},{name:file,data:new Uint8Array(await jb.arrayBuffer())}]),nm+'.zip',ok);busy(false);toast('도엽 DXF 저장 완료 → '+wh+' · EPSG:'+code+' ('+CRSN(code)+')')}catch(e){busy(false);toast('저장 실패: '+e.message,1)}};
 /* 패널 */
